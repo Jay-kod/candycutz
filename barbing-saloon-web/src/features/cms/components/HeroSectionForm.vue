@@ -1,17 +1,17 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C] p-6 lg:p-8 shadow-xl">
+  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-6 lg:p-8 shadow-xl">
     <!-- Section Header -->
-    <div class="flex items-center justify-between pb-6 mb-6 border-b border-white/[0.06]">
+    <div class="flex items-center justify-between pb-6 mb-6 border-b border-theme-border">
       <div class="flex items-center gap-3.5">
         <div class="h-10 w-10 rounded-xl bg-admin/15 border border-admin/30 flex items-center justify-center text-admin shadow-[0_0_15px_rgba(255,103,0,0.15)]">
           <WindowIcon class="h-5 w-5" />
         </div>
         <div>
-          <h2 class="font-display text-xl text-white tracking-tight">Homepage Hero & CTA Section</h2>
-          <p class="text-xs text-white/50 mt-0.5">Primary visual hook, two-tone colored headline, supporting copy, action buttons, and background photography.</p>
+          <h2 class="font-display text-xl text-theme-text tracking-tight">Homepage Hero & CTA Section</h2>
+          <p class="text-xs text-theme-muted mt-0.5">Primary visual hook, two-tone colored headline, supporting copy, action buttons, and background photography.</p>
         </div>
       </div>
-      <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider bg-white/[0.03] border border-white/[0.08] text-white/40">
+      <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider bg-theme-surface-subtle border border-theme-border text-theme-muted">
         Section 01 • Hero & CTA
       </span>
     </div>
@@ -20,17 +20,17 @@
       <!-- Left: Headline, Copy & Buttons -->
       <div class="space-y-6">
         <!-- 1. Headline & Two-Tone Phrasing -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#0E1318]/90 p-4 space-y-4 shadow-lg backdrop-blur-sm">
-          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
-            <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/90">
+        <div class="rounded-2xl border border-theme-border bg-theme-bg p-4 space-y-4 shadow-lg backdrop-blur-sm">
+          <div class="flex items-center justify-between pb-2 border-b border-theme-border">
+            <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-theme-text">
               <DocumentTextIcon class="h-3.5 w-3.5 text-admin" />
               Two-Tone Hero Headline
             </label>
-            <span class="text-[10px] text-white/40 font-mono">Two Phrases • Dual Color</span>
+            <span class="text-[10px] text-theme-muted font-mono">Two Phrases • Dual Color</span>
           </div>
 
           <!-- Live Colored Headline Banner -->
-          <div class="p-3.5 rounded-xl border border-white/[0.08] bg-black/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-inner">
+          <div class="p-3.5 rounded-xl border border-white/[0.08] bg-[#0B0F13] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-inner">
             <span class="text-[10px] uppercase font-bold tracking-wider text-white/40 shrink-0">Live Headline:</span>
             <div class="text-base sm:text-lg font-display tracking-tight font-bold">
               <span :class="settings.cta_title_color_order === 'first-gold' ? 'text-[#D4AF37]' : 'text-white'">
@@ -46,24 +46,24 @@
           <!-- Two Phrase Inputs -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-semibold text-white/70">Headline Phrase One</label>
+              <label class="block text-[11px] font-semibold text-theme-muted">Headline Phrase One</label>
               <input 
                 v-model="settings.cta_title_part_one" 
                 type="text" 
                 maxlength="60"
                 @input="onPhraseInput"
-                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5 text-xs font-display text-white placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-1 focus:ring-admin/20 transition-all outline-none" 
+                class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-3.5 py-2.5 text-xs font-display text-theme-text placeholder:text-theme-muted focus:border-admin/60 focus:bg-theme-surface focus:ring-1 focus:ring-admin/20 transition-all outline-none"
                 placeholder="e.g. Fresh Cut."
               />
             </div>
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-semibold text-white/70">Headline Phrase Two</label>
+              <label class="block text-[11px] font-semibold text-theme-muted">Headline Phrase Two</label>
               <input 
                 v-model="settings.cta_title_part_two" 
                 type="text" 
                 maxlength="60"
                 @input="onPhraseInput"
-                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5 text-xs font-display text-white placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-1 focus:ring-admin/20 transition-all outline-none" 
+                class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-3.5 py-2.5 text-xs font-display text-theme-text placeholder:text-theme-muted focus:border-admin/60 focus:bg-theme-surface focus:ring-1 focus:ring-admin/20 transition-all outline-none"
                 placeholder="e.g. Zero Stress."
               />
             </div>
@@ -71,7 +71,7 @@
 
           <!-- Headline Color Order -->
           <div class="space-y-1.5 pt-1">
-            <label class="block text-[11px] font-semibold text-white/70">Headline Color Styling</label>
+            <label class="block text-[11px] font-semibold text-theme-muted">Headline Color Styling</label>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
@@ -79,12 +79,12 @@
                 :class="[
                   'px-3 py-2 rounded-xl border text-xs font-medium text-left transition-all flex items-center justify-between',
                   (settings.cta_title_color_order || 'first-white') === 'first-white'
-                    ? 'bg-admin/15 border-admin text-white shadow-sm'
-                    : 'bg-white/[0.02] border-white/[0.08] text-white/60 hover:text-white hover:bg-white/[0.05]'
+                    ? 'bg-admin/15 border-admin text-theme-text shadow-sm'
+                    : 'bg-theme-surface border-theme-border text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'
                 ]"
               >
                 <span>Phrase 1 White, Phrase 2 Gold</span>
-                <span class="h-2 w-2 rounded-full" :class="(settings.cta_title_color_order || 'first-white') === 'first-white' ? 'bg-admin' : 'bg-white/20'"></span>
+                <span class="h-2 w-2 rounded-full" :class="(settings.cta_title_color_order || 'first-white') === 'first-white' ? 'bg-admin' : 'bg-theme-border'"></span>
               </button>
 
               <button
@@ -93,36 +93,36 @@
                 :class="[
                   'px-3 py-2 rounded-xl border text-xs font-medium text-left transition-all flex items-center justify-between',
                   settings.cta_title_color_order === 'first-gold'
-                    ? 'bg-admin/15 border-admin text-white shadow-sm'
-                    : 'bg-white/[0.02] border-white/[0.08] text-white/60 hover:text-white hover:bg-white/[0.05]'
+                    ? 'bg-admin/15 border-admin text-theme-text shadow-sm'
+                    : 'bg-theme-surface border-theme-border text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'
                 ]"
               >
                 <span>Phrase 1 Gold, Phrase 2 White</span>
-                <span class="h-2 w-2 rounded-full" :class="settings.cta_title_color_order === 'first-gold' ? 'bg-admin' : 'bg-white/20'"></span>
+                <span class="h-2 w-2 rounded-full" :class="settings.cta_title_color_order === 'first-gold' ? 'bg-admin' : 'bg-theme-border'"></span>
               </button>
             </div>
           </div>
         </div>
 
         <!-- 2. Supporting Copy -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#0E1318]/90 p-4 space-y-4 shadow-lg backdrop-blur-sm">
-          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
-            <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/90">
+        <div class="rounded-2xl border border-theme-border bg-theme-bg p-4 space-y-4 shadow-lg backdrop-blur-sm">
+          <div class="flex items-center justify-between pb-2 border-b border-theme-border">
+            <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-theme-text">
               <ChatBubbleBottomCenterTextIcon class="h-3.5 w-3.5 text-admin" />
               Supporting Copy Hierarchy
             </label>
-            <span class="text-[10px] text-white/40 font-mono">Subtitle & Caption</span>
+            <span class="text-[10px] text-theme-muted font-mono">Subtitle & Caption</span>
           </div>
 
           <!-- Main Supporting Subtitle -->
           <div class="space-y-1.5">
-            <label class="block text-[11px] font-semibold text-white/70">Main Supporting Line</label>
+            <label class="block text-[11px] font-semibold text-theme-muted">Main Supporting Line</label>
             <textarea 
               v-model="settings.cta_subtitle" 
               @input="onSubtitleInput"
               rows="2" 
               maxlength="240"
-              class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5 text-xs text-white/90 placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-1 focus:ring-admin/20 resize-none transition-all outline-none leading-relaxed" 
+              class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-3.5 py-2.5 text-xs text-theme-text placeholder:text-theme-muted focus:border-admin/60 focus:bg-theme-surface focus:ring-1 focus:ring-admin/20 resize-none transition-all outline-none leading-relaxed"
               placeholder="e.g. Pick your barber, choose your style, lock your time."
             ></textarea>
           </div>
@@ -130,48 +130,48 @@
           <!-- Secondary Caption -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <label class="block text-[11px] font-semibold text-white/70">Smaller Supporting Caption</label>
-              <span class="text-[10px] text-white/40">Appears above booking buttons</span>
+              <label class="block text-[11px] font-semibold text-theme-muted">Smaller Supporting Caption</label>
+              <span class="text-[10px] text-theme-muted">Appears above booking buttons</span>
             </div>
             <textarea 
               v-model="settings.cta_caption" 
               rows="2" 
               maxlength="240"
-              class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5 text-xs text-white/80 placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-1 focus:ring-admin/20 resize-none transition-all outline-none leading-relaxed" 
+              class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-3.5 py-2.5 text-xs text-theme-text placeholder:text-theme-muted focus:border-admin/60 focus:bg-theme-surface focus:ring-1 focus:ring-admin/20 resize-none transition-all outline-none leading-relaxed"
               placeholder="e.g. Expert barbers. Fresh fades. A better kind of barbershop experience."
             ></textarea>
           </div>
         </div>
 
         <!-- 3. Action Buttons -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#0E1318]/90 p-4 space-y-3 shadow-lg backdrop-blur-sm">
-          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
-            <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/90">
+        <div class="rounded-2xl border border-theme-border bg-theme-bg p-4 space-y-3 shadow-lg backdrop-blur-sm">
+          <div class="flex items-center justify-between pb-2 border-b border-theme-border">
+            <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-theme-text">
               <SparklesIcon class="h-3.5 w-3.5 text-admin" />
               Action Button Labels
             </label>
-            <span class="text-[10px] text-white/40 font-mono">Primary & Secondary</span>
+            <span class="text-[10px] text-theme-muted font-mono">Primary & Secondary</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-semibold text-white/70">Primary Button (Booking)</label>
+              <label class="block text-[11px] font-semibold text-theme-muted">Primary Button (Booking)</label>
               <input 
                 v-model="settings.cta_primary_text" 
                 @input="onPrimaryBtnInput"
                 type="text" 
                 maxlength="40"
-                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-white placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-1 focus:ring-admin/20 transition-all outline-none" 
+                class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-3.5 py-2 text-xs font-semibold text-theme-text placeholder:text-theme-muted focus:border-admin/60 focus:bg-theme-surface focus:ring-1 focus:ring-admin/20 transition-all outline-none"
                 placeholder="e.g. Book Your Cut"
               />
             </div>
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-semibold text-white/70">Secondary Button (About)</label>
+              <label class="block text-[11px] font-semibold text-theme-muted">Secondary Button (About)</label>
               <input 
                 v-model="settings.hero_btn2_text" 
                 type="text" 
                 maxlength="40"
-                class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-white placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-1 focus:ring-admin/20 transition-all outline-none" 
+                class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-3.5 py-2 text-xs font-semibold text-theme-text placeholder:text-theme-muted focus:border-admin/60 focus:bg-theme-surface focus:ring-1 focus:ring-admin/20 transition-all outline-none"
                 placeholder="e.g. About Us"
               />
             </div>
@@ -182,17 +182,17 @@
       <!-- Right: Image Upload & Opacity -->
       <div class="space-y-5">
         <div class="flex items-center justify-between">
-          <label class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/70">
+          <label class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-theme-muted">
             <PhotoIcon class="h-3.5 w-3.5 text-admin" />
             Background Showcase Image
           </label>
-          <span v-if="(previewUrl || currentHeroImage) && !imageLoadError" class="text-xs text-white/50 font-mono">
+          <span v-if="(previewUrl || currentHeroImage) && !imageLoadError" class="text-xs text-theme-muted font-mono">
             Opacity: <strong class="text-admin font-semibold">{{ settings.hero_image_opacity ?? 22 }}%</strong>
           </span>
         </div>
         
         <div 
-          class="relative w-full aspect-video rounded-2xl border-2 border-dashed border-white/[0.12] bg-black/40 hover:border-admin/50 hover:bg-black/60 transition-all duration-300 group overflow-hidden flex flex-col items-center justify-center cursor-pointer shadow-inner"
+          class="relative w-full aspect-video rounded-2xl border-2 border-dashed border-white/[0.12] bg-[#0B0F13] hover:border-admin/50 hover:bg-[#0B0F13] transition-all duration-300 group overflow-hidden flex flex-col items-center justify-center cursor-pointer shadow-inner"
           @click="$refs.fileInput.click()"
         >
           <!-- Current/Preview Image with dynamic opacity -->
@@ -271,9 +271,9 @@
         </div>
 
         <!-- Hero Image Opacity Controller (Compact Edition) -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#0E1318]/90 p-3.5 space-y-2.5 shadow-lg backdrop-blur-sm">
+        <div class="rounded-2xl border border-theme-border bg-theme-bg p-3.5 space-y-2.5 shadow-lg backdrop-blur-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/80">
+            <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-theme-muted">
               <AdjustmentsHorizontalIcon class="h-3.5 w-3.5 text-admin" />
               Hero Image Opacity
             </label>
@@ -289,7 +289,7 @@
                     'px-1.5 py-0.5 rounded text-[10px] font-mono transition-all',
                     (settings.hero_image_opacity ?? 22) === preset
                       ? 'bg-admin text-obsidian font-bold shadow-sm'
-                      : 'bg-white/[0.03] border border-white/[0.06] text-white/60 hover:text-white hover:bg-white/[0.08]'
+                      : 'bg-theme-surface border border-theme-border text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'
                   ]"
                 >
                   {{ preset }}%
@@ -304,9 +304,9 @@
                   min="0" 
                   max="100" 
                   aria-label="Hero background image opacity percentage"
-                  class="w-full rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 text-center text-xs font-mono font-bold text-white focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
+                  class="w-full rounded-md border border-theme-border bg-[var(--color-bg-input)] px-1.5 py-0.5 text-center text-xs font-mono font-bold text-theme-text focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
                 />
-                <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-white/40 pointer-events-none font-mono">%</span>
+                <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-theme-muted pointer-events-none font-mono">%</span>
               </div>
             </div>
           </div>
@@ -319,27 +319,27 @@
             max="100" 
             step="1"
             aria-label="Hero background image opacity slider"
-            class="w-full h-1.5 rounded-lg bg-white/10 appearance-none cursor-pointer accent-[#FF6700] hover:bg-white/20 transition-colors"
+            class="w-full h-1.5 rounded-lg bg-theme-surface-subtle appearance-none cursor-pointer accent-[#FF6700] hover:bg-theme-border transition-colors"
           />
         </div>
 
         <!-- Hero Overlay Styling Controller (Compact & Professional) -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#0E1318]/90 p-3.5 space-y-3 shadow-lg backdrop-blur-sm">
+        <div class="rounded-2xl border border-theme-border bg-theme-bg p-3.5 space-y-3 shadow-lg backdrop-blur-sm">
           <!-- Card Header -->
-          <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+          <div class="flex items-center justify-between pb-2 border-b border-theme-border">
             <div class="flex items-center gap-2">
               <div class="h-6 w-6 rounded-lg bg-admin/15 border border-admin/30 flex items-center justify-center text-admin">
                 <SparklesIcon class="h-3.5 w-3.5" />
               </div>
-              <span class="text-xs font-bold uppercase tracking-wider text-white/90">Hero Overlay Styling</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-theme-text">Hero Overlay Styling</span>
             </div>
 
             <div class="flex items-center gap-2">
               <!-- Compact Status Chip -->
-              <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-white/[0.04] text-white/90 border border-white/10 shadow-sm">
+              <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-theme-surface text-theme-text border border-theme-border shadow-sm">
                 <span class="h-2 w-2 rounded-full border border-white/40 shadow-sm" :style="{ backgroundColor: settings.hero_overlay_color || '#D4AF37' }"></span>
                 <span>{{ settings.hero_overlay_color || '#D4AF37' }}</span>
-                <span class="text-white/20">•</span>
+                <span class="text-theme-muted">•</span>
                 <span class="text-admin">{{ settings.hero_overlay_opacity ?? 45 }}%</span>
               </div>
 
@@ -350,7 +350,7 @@
                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all"
                 :class="showPresetsManager
                   ? 'bg-admin text-obsidian border-admin shadow-sm font-bold'
-                  : 'bg-white/[0.04] text-admin border-admin/30 hover:bg-admin/10 hover:border-admin/50'"
+                  : 'bg-theme-surface text-admin border-admin/30 hover:bg-admin/10 hover:border-admin/50'"
                 :title="showPresetsManager ? 'Close preset editor' : 'Manage preset colors'"
               >
                 <PencilSquareIcon class="h-3 w-3" />
@@ -380,11 +380,11 @@
                   type="button"
                   @click="settings.hero_overlay_color = preset.value"
                   :title="`${preset.label} (${preset.value})`"
-                  class="group relative h-6 w-6 rounded-full border border-white/20 transition-all hover:scale-110 flex items-center justify-center shrink-0 cursor-pointer"
+                  class="group relative h-6 w-6 rounded-full border border-theme-border transition-all hover:scale-110 flex items-center justify-center shrink-0 cursor-pointer"
                   :class="[
                     (settings.hero_overlay_color || '#D4AF37').toLowerCase() === preset.value.toLowerCase()
-                      ? 'ring-2 ring-admin ring-offset-2 ring-offset-[#0E1318] scale-105'
-                      : 'hover:border-white/50'
+                      ? 'ring-2 ring-admin ring-offset-2 ring-offset-theme-bg scale-105'
+                      : 'hover:border-theme-muted'
                   ]"
                   :style="{ backgroundColor: preset.value }"
                 >
@@ -400,7 +400,7 @@
                   type="button"
                   @click="showPresetsManager = true"
                   title="Add or manage preset colors"
-                  class="h-6 w-6 rounded-full border border-dashed border-white/20 hover:border-admin/60 text-white/40 hover:text-admin flex items-center justify-center transition-colors text-xs shrink-0 cursor-pointer"
+                  class="h-6 w-6 rounded-full border border-dashed border-theme-border hover:border-admin/60 text-theme-muted hover:text-admin flex items-center justify-center transition-colors text-xs shrink-0 cursor-pointer"
                 >
                   +
                 </button>
@@ -408,11 +408,11 @@
 
               <!-- Center/Right: Active Label & Custom Hex Picker -->
               <div class="flex items-center gap-2">
-                <span class="text-[11px] font-medium text-white/60 truncate max-w-[120px]" :title="activePresetLabel">
+                <span class="text-[11px] font-medium text-theme-muted truncate max-w-[120px]" :title="activePresetLabel">
                   {{ activePresetLabel }}
                 </span>
 
-                <div class="relative h-6 w-6 rounded-md overflow-hidden border border-white/20 cursor-pointer shadow-sm shrink-0">
+                <div class="relative h-6 w-6 rounded-md overflow-hidden border border-theme-border cursor-pointer shadow-sm shrink-0">
                   <div 
                     class="w-full h-full"
                     :style="{ backgroundColor: settings.hero_overlay_color || '#D4AF37' }"
@@ -431,7 +431,7 @@
                   maxlength="7"
                   placeholder="#D4AF37"
                   aria-label="Hex color value"
-                  class="w-20 rounded-md border border-white/10 bg-black/40 px-2 py-0.5 text-center text-xs font-mono font-bold text-white uppercase focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
+                  class="w-20 rounded-md border border-theme-border bg-[var(--color-bg-input)] px-2 py-0.5 text-center text-xs font-mono font-bold text-theme-text uppercase focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
                 />
 
                 <button
@@ -439,7 +439,7 @@
                   type="button"
                   @click="settings.hero_overlay_color = '#D4AF37'"
                   title="Reset to signature gold"
-                  class="text-[10px] text-admin hover:text-white font-mono px-1.5 py-0.5 rounded bg-admin/10 border border-admin/20 hover:bg-admin/20 transition-colors"
+                  class="text-[10px] text-admin hover:text-theme-text font-mono px-1.5 py-0.5 rounded bg-admin/10 border border-admin/20 hover:bg-admin/20 transition-colors"
                 >
                   ↺ Gold
                 </button>
@@ -447,9 +447,9 @@
             </div>
 
             <!-- Compact Opacity Controls -->
-            <div class="space-y-1.5 pt-2 border-t border-white/[0.06]">
+            <div class="space-y-1.5 pt-2 border-t border-theme-border">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[10px] uppercase tracking-wider font-semibold text-white/50">Overlay Opacity:</span>
+                <span class="text-[10px] uppercase tracking-wider font-semibold text-theme-muted">Overlay Opacity:</span>
                 
                 <div class="flex items-center gap-2">
                   <!-- Quick Preset Chips -->
@@ -463,7 +463,7 @@
                         'px-1.5 py-0.5 rounded text-[10px] font-mono transition-all',
                         (settings.hero_overlay_opacity ?? 45) === preset
                           ? 'bg-admin text-obsidian font-bold shadow-sm'
-                          : 'bg-white/[0.03] border border-white/[0.06] text-white/60 hover:text-white hover:bg-white/[0.08]'
+                          : 'bg-theme-surface border border-theme-border text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'
                       ]"
                     >
                       {{ preset }}%
@@ -478,9 +478,9 @@
                       min="0" 
                       max="100" 
                       aria-label="Hero overlay opacity percentage"
-                      class="w-full rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 text-center text-xs font-mono font-bold text-white focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
+                      class="w-full rounded-md border border-theme-border bg-[var(--color-bg-input)] px-1.5 py-0.5 text-center text-xs font-mono font-bold text-theme-text focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
                     />
-                    <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-white/40 pointer-events-none font-mono">%</span>
+                    <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-theme-muted pointer-events-none font-mono">%</span>
                   </div>
                 </div>
               </div>
@@ -493,9 +493,17 @@
                 max="100" 
                 step="1"
                 aria-label="Hero overlay opacity slider"
-                class="w-full h-1.5 rounded-lg bg-white/10 appearance-none cursor-pointer accent-[#FF6700] hover:bg-white/20 transition-colors"
+                class="w-full h-1.5 rounded-lg bg-theme-surface-subtle appearance-none cursor-pointer accent-[#FF6700] hover:bg-theme-border transition-colors"
               />
             </div>
+
+            <!-- Homepage Hero Header Height -->
+            <HeroHeightControl
+              v-model="settings.hero_height"
+              :is-home="true"
+              tone="theme"
+              input-id="home-hero-height"
+            />
           </div>
         </div>
       </div>
@@ -506,6 +514,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { buildOverlayGradient, parseOverlayPresets } from '@/core/utils/heroOverlay';
+import HeroHeightControl from '@/shared/ui/HeroHeightControl.vue';
 import OverlayPresetsManager from './OverlayPresetsManager.vue';
 import { 
   WindowIcon,

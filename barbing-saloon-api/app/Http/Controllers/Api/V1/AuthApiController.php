@@ -41,7 +41,7 @@ class AuthApiController
                 'token' => $payload['token'],
             ], 'Registration successful', 201);
         } catch (RuntimeException $e) {
-            return ApiResponse::error($e->getMessage(), [], 422);
+            return ApiResponse::error($e->getMessage(), ['username' => [$e->getMessage()]], 422, 'VALIDATION_FAILED');
         }
     }
 

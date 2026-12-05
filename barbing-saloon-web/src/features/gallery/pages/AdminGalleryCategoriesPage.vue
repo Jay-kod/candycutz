@@ -52,7 +52,7 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-sm font-semibold text-theme-text">Category icon</span>
-              <span class="text-xs text-theme-text-muted">Select a real icon</span>
+              <span class="text-xs text-theme-text-muted">Choose a barbering icon</span>
             </div>
             <CategoryIconPicker
               v-model="form.icon"
@@ -162,6 +162,7 @@ import { onMounted, ref } from 'vue';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import CategoryIcon from '@/shared/ui/CategoryIcon.vue';
 import CategoryIconPicker from '@/shared/ui/CategoryIconPicker.vue';
+import { normalizeBarberCategoryIcon } from '@/shared/ui/categoryIcons';
 import { catalogueApi } from '@/features/catalogue/api';
 import { useToast } from '@/core/composables/useToast';
 import { useConfirm } from '@/core/composables/useConfirm';
@@ -172,12 +173,12 @@ const { confirm } = useConfirm();
 const publicStore = usePublicContentStore();
 
 function extractErrorMessage(error, fallback) {
-  const fieldErrors = error?.response?.data?.errors;
+  const fieldErrors = error?.fieldErrors || error?.details?.field_errors || error?.response?.data?.errors;
   if (fieldErrors && typeof fieldErrors === 'object') {
     const first = Object.values(fieldErrors).flat().find(Boolean);
     if (first) return String(first);
   }
-  return error?.response?.data?.message || fallback;
+  return error?.response?.data?.message || error?.message || fallback;
 }
 
 const categories = ref([]);
@@ -186,7 +187,7 @@ const saving = ref(false);
 const editingId = ref(null);
 const form = ref({
   name: '',
-  icon: 'camera',
+  icon: 'scissors',
   description: ''
 });
 
@@ -215,7 +216,7 @@ function resetForm() {
   editingId.value = null;
   form.value = {
     name: '',
-    icon: 'camera',
+    icon: 'scissors',
     description: ''
   };
 }
@@ -224,7 +225,7 @@ function editCategory(category) {
   editingId.value = category.id;
   form.value = {
     name: category.name,
-    icon: category.icon || 'camera',
+    icon: normalizeBarberCategoryIcon(category.icon),
     description: category.description || ''
   };
   window.scrollTo({ top: 0, behavior: 'smooth' });

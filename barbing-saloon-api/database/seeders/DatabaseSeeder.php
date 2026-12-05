@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             LoginDemoUserSeeder::class,
             DemoCatalogSeeder::class,
             NotificationSeeder::class,
+            FacilitySeeder::class,
         ]);
     }
 }

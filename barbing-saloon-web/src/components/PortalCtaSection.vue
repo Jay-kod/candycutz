@@ -4,7 +4,7 @@
     <div class="portal-cta__spotlight" aria-hidden="true"></div>
 
     <!-- Orbiting Floating Badges (10 feature cards surrounding center) -->
-    <div class="portal-cta__constellation" aria-hidden="true">
+    <div class="portal-cta__constellation" data-scroll-parallax style="--parallax-y: -44px" aria-hidden="true">
       <div
         v-for="(card, index) in cards"
         :key="card.name"
@@ -34,7 +34,11 @@
 
       <!-- Action Buttons (High contrast Primary + Glass Secondary) -->
       <div class="portal-cta__actions">
-        <RouterLink :to="primaryLink" class="portal-cta__btn portal-cta__btn--primary">
+        <RouterLink
+          v-magnetic
+          :to="primaryLink"
+          class="portal-cta__btn portal-cta__btn--primary motion-feedback"
+        >
           <span>{{ primaryText }}</span>
           <ArrowUpRightIcon class="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
         </RouterLink>
@@ -42,7 +46,7 @@
         <RouterLink
           v-if="secondaryText && secondaryLink"
           :to="secondaryLink"
-          class="portal-cta__btn portal-cta__btn--secondary"
+          class="portal-cta__btn portal-cta__btn--secondary motion-feedback"
         >
           <span>{{ secondaryText }}</span>
         </RouterLink>
@@ -68,6 +72,7 @@ import {
   WavesIcon,
   WindIcon
 } from 'lucide-vue-next';
+import { vMagnetic } from '@/core/motion/directives';
 
 defineProps({
   eyebrow: {
@@ -332,7 +337,7 @@ const cards = [
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .portal-cta__btn:hover {
@@ -345,25 +350,28 @@ const cards = [
 
 /* Primary button uses the CandyCutz gold accent. */
 .portal-cta__btn--primary {
-  background-color: var(--color-accent);
+  position: relative;
+  overflow: hidden;
+  background: var(--oled-btn-primary-bg, var(--color-accent));
   color: var(--color-accent-foreground);
-  border: 1px solid var(--color-accent);
-  box-shadow: 0 4px 20px rgba(255, 153, 0, 0.2);
+  border: 1px solid var(--oled-gold-rim, var(--color-accent));
+  box-shadow: var(--oled-btn-primary-shadow, 0 4px 20px rgba(255, 153, 0, 0.2));
 }
 
 .portal-cta__btn--primary:hover {
   background-color: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
-  box-shadow: 0 6px 28px rgba(255, 153, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 30px rgba(255, 153, 0, 0.42);
 }
 
 /* Secondary button keeps the dark surface with a gold hairline accent. */
 .portal-cta__btn--secondary {
-  background-color: var(--color-bg-secondary);
+  background: var(--oled-glass-bg, var(--color-bg-secondary));
   color: var(--color-accent);
   border: 1px solid var(--color-border);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: var(--oled-specular-rim), var(--oled-shadow-card);
 }
 
 .portal-cta__btn--secondary:hover {

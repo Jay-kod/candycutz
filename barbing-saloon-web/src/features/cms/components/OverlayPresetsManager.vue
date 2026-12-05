@@ -1,10 +1,10 @@
 <template>
-  <div class="rounded-xl border border-white/10 bg-black/40 p-3 space-y-3 shadow-inner animate-fade-in">
+  <div class="rounded-xl border border-theme-border bg-theme-bg p-3 space-y-3 shadow-inner animate-fade-in">
     <!-- Compact Header -->
-    <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
+    <div class="flex items-center justify-between gap-2 pb-2 border-b border-theme-border">
       <div class="flex items-center gap-2">
         <span class="text-xs font-bold uppercase tracking-wider text-admin">Preset Palette Manager</span>
-        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-white/[0.05] text-white/70 border border-white/10">
+        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-theme-surface-subtle text-theme-muted border border-theme-border">
           {{ localPresets.length }}
         </span>
       </div>
@@ -23,7 +23,7 @@
         <button
           type="button"
           @click="resetToDefaults"
-          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-white/60 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-colors"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-theme-muted hover:text-theme-text bg-theme-surface hover:bg-theme-surface-subtle border border-theme-border transition-colors"
           title="Restore standard 7 luxury presets"
         >
           <ArrowPathIcon class="h-3 w-3" />
@@ -46,7 +46,7 @@
       <div
         v-for="(preset, index) in localPresets"
         :key="index"
-        class="flex items-center gap-2 p-1.5 rounded-lg border border-white/[0.05] bg-white/[0.02] hover:border-white/10 transition-colors"
+        class="flex items-center gap-2 p-1.5 rounded-lg border border-theme-border bg-theme-surface hover:bg-theme-surface-subtle transition-colors"
       >
         <!-- Color Picker Box -->
         <div 
@@ -75,7 +75,7 @@
             @input="emitUpdate"
             placeholder="Preset Name"
             :aria-label="`Preset ${index + 1} label`"
-            class="w-full rounded-md border border-white/[0.08] bg-black/60 px-2 py-0.5 text-xs text-white placeholder:text-white/30 focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
+            class="w-full rounded-md border border-theme-border bg-[var(--color-bg-input)] px-2 py-0.5 text-xs text-theme-text placeholder:text-theme-muted focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
           />
         </div>
 
@@ -88,7 +88,7 @@
             maxlength="7"
             placeholder="#D4AF37"
             :aria-label="`Preset ${index + 1} hex color`"
-            class="w-full rounded-md border border-white/[0.08] bg-black/60 px-1.5 py-0.5 text-center text-xs font-mono font-bold text-white uppercase focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
+            class="w-full rounded-md border border-theme-border bg-[var(--color-bg-input)] px-1.5 py-0.5 text-center text-xs font-mono font-bold text-theme-text uppercase focus:border-admin/60 focus:outline-none focus:ring-1 focus:ring-admin/30"
           />
         </div>
 
@@ -100,7 +100,7 @@
             'px-2 py-0.5 rounded text-[10px] font-semibold border transition-all shrink-0',
             isActiveColor(preset.value)
               ? 'bg-admin/20 border-admin text-admin font-bold'
-              : 'bg-white/[0.03] border-white/10 text-white/50 hover:text-white hover:bg-white/[0.08]'
+              : 'bg-theme-surface border-theme-border text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'
           ]"
           :title="isActiveColor(preset.value) ? 'Currently active overlay tone' : 'Apply this color'"
         >
@@ -115,7 +115,7 @@
           :class="[
             'p-1 rounded border transition-colors shrink-0',
             localPresets.length <= 1
-              ? 'opacity-30 cursor-not-allowed border-white/5 text-white/30'
+              ? 'opacity-30 cursor-not-allowed border-theme-border text-theme-muted'
               : 'border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:border-rose-500/40'
           ]"
           :title="localPresets.length <= 1 ? 'At least one preset is required' : 'Delete this preset'"

@@ -12,7 +12,8 @@
         isOpen ? 'bg-[var(--color-bg-tertiary)] dark:bg-white/[0.08] text-[var(--color-text-primary)]' : ''
       ]"
       :aria-expanded="isOpen"
-      aria-haspopup="true"
+      :aria-controls="menuId"
+      aria-haspopup="menu"
       aria-label="Actions"
     >
       <slot name="trigger">
@@ -31,8 +32,12 @@
     >
       <div
         v-if="isOpen"
+        :id="menuId"
+        ref="menuRef"
+        role="menu"
+        aria-label="Actions"
         :class="[
-          'absolute z-50 mt-2 min-w-[180px] rounded-2xl border shadow-2xl backdrop-blur-xl py-1.5 focus:outline-none',
+          'action-dropdown-menu absolute z-50 mt-2 min-w-[180px] rounded-2xl border shadow-2xl backdrop-blur-xl py-1.5 focus:outline-none',
           'bg-[var(--color-bg-secondary)] dark:bg-[#151C28]',
           'border-[var(--color-border)] dark:border-white/[0.12]',
           align === 'right' ? 'right-0' : 'left-0'
@@ -49,6 +54,8 @@
           <button
             v-else
             type="button"
+            role="menuitem"
+            tabindex="-1"
             @click="handleSelect(item)"
             :disabled="item.disabled"
             :class="[
@@ -82,7 +89,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { nextTick, ref, onMounted, onUnmounted, useId } from 'vue';
 import { EllipsisVerticalIcon } from '@heroicons/vue/24/outline';
 
 defineProps({
@@ -101,18 +108,39 @@ const emit = defineEmits(['select']);
 
 const isOpen = ref(false);
 const dropdownRef = ref(null);
+const menuRef = ref(null);
+const menuId = `action-menu-${useId()}`;
 
 const toggle = () => {
-  isOpen.value = !isOpen.value;
+  if (isOpen.value) {
+    close();
+    return;
+  }
+  openMenu('first');
 };
 
-const close = () => {
+const focusItem = (position) => {
+  const items = menuRef.value?.querySelectorAll('[role="menuitem"]:not(:disabled)');
+  if (!items?.length) return;
+  const index = position === 'last' ? items.length - 1 : 0;
+  items[index].focus();
+};
+
+const openMenu = (position = 'first') => {
+  isOpen.value = true;
+  nextTick(() => focusItem(position));
+};
+
+const close = (restoreFocus = false) => {
   isOpen.value = false;
+  if (restoreFocus) {
+    nextTick(() => dropdownRef.value?.querySelector('button[aria-haspopup="menu"]')?.focus());
+  }
 };
 
 const handleSelect = (item) => {
   if (item.disabled) return;
-  close();
+  close(true);
   if (typeof item.action === 'function') {
     item.action();
   }
@@ -126,8 +154,40 @@ const handleClickOutside = (e) => {
 };
 
 const handleKeyDown = (e) => {
+  if (!dropdownRef.value?.contains(e.target)) return;
   if (e.key === 'Escape' && isOpen.value) {
+    e.preventDefault();
+    close(true);
+    return;
+  }
+  if (!isOpen.value && e.target === dropdownRef.value.querySelector('button[aria-haspopup="menu"]')) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      openMenu('first');
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      openMenu('last');
+    }
+    return;
+  }
+  if (!isOpen.value) return;
+
+  const items = [...(menuRef.value?.querySelectorAll('[role="menuitem"]:not(:disabled)') || [])];
+  if (e.key === 'Tab') {
     close();
+    return;
+  }
+  if (!items.length) return;
+
+  const currentIndex = items.indexOf(document.activeElement);
+  let nextIndex = null;
+  if (e.key === 'ArrowDown') nextIndex = (currentIndex + 1) % items.length;
+  if (e.key === 'ArrowUp') nextIndex = (currentIndex - 1 + items.length) % items.length;
+  if (e.key === 'Home') nextIndex = 0;
+  if (e.key === 'End') nextIndex = items.length - 1;
+  if (nextIndex !== null) {
+    e.preventDefault();
+    items[nextIndex].focus();
   }
 };
 

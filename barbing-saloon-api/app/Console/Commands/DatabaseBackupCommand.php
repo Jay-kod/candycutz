@@ -127,6 +127,7 @@ class DatabaseBackupCommand extends Command
 
                 $process = new Process([
                     $dumpExecutable,
+                    '--protocol=TCP',
                     '--host='.(string) $host,
                     '--port='.(string) $port,
                     '--user='.(string) $username,

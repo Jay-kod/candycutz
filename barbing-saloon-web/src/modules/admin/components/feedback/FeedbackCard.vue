@@ -49,7 +49,7 @@
         </div>
 
         <!-- Title -->
-        <h2 class="font-display text-xl text-theme-text group-hover:text-admin transition-colors leading-tight drop-shadow mb-2 break-words">
+        <h2 class="font-display text-xl text-theme-text group-hover:text-admin-dark dark:group-hover:text-admin-light transition-colors leading-tight drop-shadow mb-2 break-words">
           {{ item.title }}
         </h2>
 
@@ -60,7 +60,7 @@
 
         <!-- Customer Submitter Metadata -->
         <div class="flex items-center gap-3 pt-2 border-t border-theme-border/50">
-          <div class="h-8 w-8 rounded-full bg-admin/15 border border-admin/30 flex items-center justify-center text-admin font-display text-xs shrink-0">
+          <div class="h-8 w-8 rounded-full bg-admin/15 border border-admin/30 flex items-center justify-center text-admin-dark dark:text-admin-light font-display text-xs shrink-0">
             {{ (item.user?.name || 'C').charAt(0).toUpperCase() }}
           </div>
           <div class="text-xs text-theme-text-muted">
@@ -74,8 +74,8 @@
       <!-- Right: Admin Moderation Form Panel -->
       <div class="w-full space-y-3.5 rounded-2xl border border-theme-border bg-theme-surface-subtle p-4 sm:p-5 lg:max-w-sm shrink-0">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-admin">Executive Review</span>
-          <span v-if="isDirty" class="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-admin-dark dark:text-admin-light">Executive Review</span>
+          <span v-if="isDirty" class="text-[10px] font-bold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
             Unsaved Changes
           </span>
         </div>
@@ -183,9 +183,9 @@ const categoryLabel = (cat) => ({
 }[cat] || cat);
 
 const categoryBadgeStyle = computed(() => {
-  if (props.item.category === 'feature_request') return 'bg-amber-500/10 text-amber-400 border-amber-500/30';
-  if (props.item.category === 'maintenance') return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
-  return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+  if (props.item.category === 'feature_request') return 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30';
+  if (props.item.category === 'maintenance') return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30';
+  return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
 });
 
 const statusLabel = (status) => ({
@@ -197,10 +197,10 @@ const statusLabel = (status) => ({
 }[status] || status);
 
 const statusPillStyle = computed(() => {
-  if (props.item.status === 'new') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
-  if (props.item.status === 'reviewing') return 'bg-sky-500/15 text-sky-400 border-sky-500/30';
-  if (props.item.status === 'planned') return 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30';
-  if (props.item.status === 'completed') return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+  if (props.item.status === 'new') return 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30';
+  if (props.item.status === 'reviewing') return 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30';
+  if (props.item.status === 'planned') return 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border-indigo-500/30';
+  if (props.item.status === 'completed') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
   return 'bg-theme-surface-subtle text-theme-text-muted border-theme-border';
 });
 

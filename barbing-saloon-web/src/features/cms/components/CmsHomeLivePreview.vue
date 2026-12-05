@@ -17,7 +17,10 @@
 
     <div class="p-4 sm:p-8 space-y-12">
       <!-- 1. Simulated Hero Section -->
-      <div class="relative overflow-hidden rounded-3xl border border-white/10 min-h-[380px] sm:min-h-[460px] flex items-center justify-center p-6 sm:p-12 text-center bg-black/60 shadow-inner">
+      <div
+        class="relative overflow-hidden rounded-3xl border border-white/10 flex items-center justify-center p-6 sm:p-12 text-center bg-black/60 shadow-inner"
+        :style="{ minHeight: `${resolvedHeroHeight}vh` }"
+      >
         <!-- Background Image with live opacity -->
         <img 
           v-if="heroImageSrc" 
@@ -146,6 +149,7 @@
 <script setup>
 import { computed } from 'vue';
 import { buildOverlayGradient } from '@/core/utils/heroOverlay';
+import { resolveHeroHeightFromSettings } from '@/core/utils/heroHeight';
 
 const props = defineProps({
   settings: {
@@ -206,5 +210,7 @@ const computedGoldOverlayOpacity = computed(() => {
   const clamped = Math.max(0, Math.min(100, num));
   return clamped > 1 ? clamped / 100 : clamped;
 });
+
+const resolvedHeroHeight = computed(() => resolveHeroHeightFromSettings(props.settings, 'home'));
 </script>
 

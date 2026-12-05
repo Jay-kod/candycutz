@@ -4,7 +4,7 @@
       <!-- Error Alert -->
       <div
         v-if="error"
-        class="flex items-center justify-between rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs text-rose-400"
+        class="flex items-center justify-between rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-400"
       >
         <div class="flex items-center gap-2">
           <span>{{ error }}</span>
@@ -12,7 +12,7 @@
         <button
           type="button"
           @click="fetchNotifications"
-          class="rounded-lg bg-rose-500/20 px-3 py-1 font-semibold text-rose-300 hover:bg-rose-500/30 transition-colors"
+          class="rounded-lg bg-rose-500/20 px-3 py-1 font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/30 transition-colors"
         >
           Retry
         </button>
@@ -146,9 +146,9 @@
                     <span
                       class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-semibold text-[11px]"
                       :class="{
-                        'bg-amber-500/10 text-amber-500 border border-amber-500/20': d.channel === 'in_app',
-                        'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20': d.channel === 'push',
-                        'bg-blue-500/10 text-blue-500 border border-blue-500/20': d.channel === 'email',
+                        'bg-amber-500/10 text-amber-700 dark:text-amber-500 border border-amber-500/20': d.channel === 'in_app',
+                        'bg-emerald-500/10 text-emerald-700 dark:text-emerald-500 border border-emerald-500/20': d.channel === 'push',
+                        'bg-blue-500/10 text-blue-700 dark:text-blue-500 border border-blue-500/20': d.channel === 'email',
                       }"
                     >
                       {{ d.channel === 'in_app' ? 'In-App DB' : d.channel === 'push' ? 'Expo Push' : 'Resend Email' }}
@@ -164,15 +164,15 @@
                     <span
                       class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
                       :class="{
-                        'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20': d.status === 'delivered',
-                        'bg-rose-500/10 text-rose-500 border border-rose-500/20': d.status === 'failed',
-                        'bg-amber-500/10 text-amber-500 border border-amber-500/20': d.status === 'suppressed',
-                        'bg-sky-500/10 text-sky-500 border border-sky-500/20': d.status === 'pending' || d.status === 'processing',
+                        'bg-emerald-500/10 text-emerald-700 dark:text-emerald-500 border border-emerald-500/20': d.status === 'delivered',
+                        'bg-rose-500/10 text-rose-700 dark:text-rose-500 border border-rose-500/20': d.status === 'failed',
+                        'bg-amber-500/10 text-amber-700 dark:text-amber-500 border border-amber-500/20': d.status === 'suppressed',
+                        'bg-sky-500/10 text-sky-700 dark:text-sky-500 border border-sky-500/20': d.status === 'pending' || d.status === 'processing',
                       }"
                     >
                       {{ d.status }}
                     </span>
-                    <div v-if="d.failure_reason" class="text-[10px] text-rose-400 mt-0.5 truncate max-w-[150px]" :title="d.failure_reason">
+                    <div v-if="d.failure_reason" class="text-[10px] text-rose-700 dark:text-rose-400 mt-0.5 truncate max-w-[150px]" :title="d.failure_reason">
                       {{ d.failure_reason }}
                     </div>
                   </td>
@@ -253,11 +253,11 @@
                     <span>In-App Feed</span>
                   </label>
                   <label class="flex items-center gap-2 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/50 cursor-pointer text-xs font-medium text-[var(--color-text-primary)]">
-                    <input type="checkbox" value="push" v-model="broadcastForm.channels" class="rounded text-emerald-500" />
+                    <input type="checkbox" value="push" v-model="broadcastForm.channels" class="rounded text-emerald-700 dark:text-emerald-500" />
                     <span>Expo Push</span>
                   </label>
                   <label class="flex items-center gap-2 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/50 cursor-pointer text-xs font-medium text-[var(--color-text-primary)]">
-                    <input type="checkbox" value="email" v-model="broadcastForm.channels" class="rounded text-blue-500" />
+                    <input type="checkbox" value="email" v-model="broadcastForm.channels" class="rounded text-blue-700 dark:text-blue-500" />
                     <span>Resend Email</span>
                   </label>
                 </div>
@@ -310,7 +310,7 @@
               >
                 <div class="flex items-center justify-between">
                   <span class="font-bold text-[var(--color-text-primary)]">{{ b.title }}</span>
-                  <span class="text-[10px] uppercase font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                  <span class="text-[10px] uppercase font-semibold text-emerald-700 dark:text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                     {{ b.status }}
                   </span>
                 </div>
@@ -343,11 +343,11 @@
             </div>
             <div class="p-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
               <span class="text-xs text-[var(--color-text-secondary)]">Registered Push Devices</span>
-              <div class="text-2xl font-bold text-emerald-500 mt-1">{{ analytics.active_push_tokens }}</div>
+              <div class="text-2xl font-bold text-emerald-700 dark:text-emerald-500 mt-1">{{ analytics.active_push_tokens }}</div>
             </div>
             <div class="p-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
               <span class="text-xs text-[var(--color-text-secondary)]">Reach (Active Users)</span>
-              <div class="text-2xl font-bold text-blue-500 mt-1">{{ analytics.active_users_with_push }}</div>
+              <div class="text-2xl font-bold text-blue-700 dark:text-blue-500 mt-1">{{ analytics.active_users_with_push }}</div>
             </div>
           </div>
 
@@ -369,7 +369,7 @@
                 <div v-for="c in analytics.deliveries_by_channel" :key="c.channel + c.status" class="flex items-center justify-between p-3 rounded-xl bg-[var(--color-bg-tertiary)]/50">
                   <div class="flex items-center gap-2">
                     <span class="font-semibold uppercase text-[var(--color-text-primary)]">{{ c.channel }}</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full" :class="c.status === 'delivered' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'">
+                    <span class="text-[10px] px-2 py-0.5 rounded-full" :class="c.status === 'delivered' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-500' : 'bg-rose-500/10 text-rose-700 dark:text-rose-500'">
                       {{ c.status }}
                     </span>
                   </div>

@@ -20,40 +20,40 @@
       </template>
 
       <!-- User Column -->
-      <template #cell(user)="{ item }">
+      <template #cell(user)="{ row }">
         <div class="flex items-center gap-2.5">
           <div class="flex h-7 w-7 items-center justify-center rounded-xl bg-rose-500/15 border border-rose-500/25 text-[10px] font-bold text-rose-500 shrink-0">
-            {{ getInitials(item.user?.name) }}
+            {{ getInitials(row.user?.name) }}
           </div>
           <span class="font-medium text-xs text-[var(--color-text-primary)] truncate">
-            {{ item.user?.name || 'System Service' }}
+            {{ row.user?.name || 'System Service' }}
           </span>
         </div>
       </template>
 
       <!-- Action Column -->
-      <template #cell(action)="{ item }">
-        <StatusBadge :status="getBadgeStatus(item.action)" :label="item.action" size="sm" />
+      <template #cell(action)="{ row }">
+        <StatusBadge :status="getBadgeStatus(row.action)" :label="row.action" size="sm" />
       </template>
 
       <!-- Module Column -->
-      <template #cell(module)="{ item }">
+      <template #cell(module)="{ row }">
         <span class="text-xs text-[var(--color-text-secondary)] font-mono">
-          {{ item.module || item.auditable_type || '—' }}
+          {{ row.module || row.auditable_type || '—' }}
         </span>
       </template>
 
       <!-- IP Address Column -->
-      <template #cell(ip_address)="{ item }">
+      <template #cell(ip_address)="{ row }">
         <span class="text-[11px] font-mono text-[var(--color-text-muted)]">
-          {{ item.ip_address || '127.0.0.1' }}
+          {{ row.ip_address || '127.0.0.1' }}
         </span>
       </template>
 
       <!-- Time Column -->
-      <template #cell(time)="{ item }">
+      <template #cell(time)="{ row }">
         <span class="text-xs font-mono text-[var(--color-text-muted)] tabular-nums">
-          {{ formatTime(item.created_at) }}
+          {{ formatTime(row.created_at) }}
         </span>
       </template>
     </DataTable>

@@ -1,5 +1,17 @@
 import { useToast } from '@/core/composables/useToast';
 import { ApiError } from './ApiError';
+import { clearTabSession } from '@/core/auth/tabSession';
+
+let logoutRedirectPending = false;
+let logoutRedirectTimer = null;
+
+export function resetApiErrorState() {
+  logoutRedirectPending = false;
+  if (logoutRedirectTimer) {
+    clearTimeout(logoutRedirectTimer);
+    logoutRedirectTimer = null;
+  }
+}
 
 /**
  * Authoritative UI Error Handler for CandyCutz Web Client.
@@ -52,10 +64,7 @@ export function handleApiError(err, { silent = false, fieldForm = null, onRetry 
 
   // 2. Authentication expiration or suspension
   if (action === 'logout') {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('candycutz_auth_token');
-      localStorage.removeItem('candycutz_cached_user');
-    }
+    clearTabSession({ markLoggedOut: true });
 
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
     const isAlreadyOnAuthPage =
@@ -63,7 +72,8 @@ export function handleApiError(err, { silent = false, fieldForm = null, onRetry 
       currentPath.includes('/register') ||
       currentPath.includes('/forgot-password');
 
-    if (!isAlreadyOnAuthPage) {
+    if (!isAlreadyOnAuthPage && !logoutRedirectPending) {
+      logoutRedirectPending = true;
       const redirectPath = currentPath.startsWith('/superadmin')
         ? '/superadmin/login'
         : currentPath.startsWith('/admin')
@@ -75,10 +85,14 @@ export function handleApiError(err, { silent = false, fieldForm = null, onRetry 
       toast.error(message || 'Session expired. Please log in again.');
 
       if (typeof window !== 'undefined') {
-        // Small delay to let toast display
-        setTimeout(() => {
-          window.location.href = redirectPath;
+        // Coalesce concurrent 401 storms into one redirect; replace history so Back cannot return
+        logoutRedirectTimer = setTimeout(() => {
+          logoutRedirectPending = false;
+          logoutRedirectTimer = null;
+          window.location.replace(redirectPath);
         }, 300);
+      } else {
+        logoutRedirectPending = false;
       }
     }
     return;

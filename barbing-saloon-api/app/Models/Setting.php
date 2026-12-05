@@ -12,7 +12,55 @@ class Setting extends Model
 {
     use HasFactory;
 
+    public const PAGE_HERO_PAGES = [
+        'home',
+        'about',
+        'services',
+        'gallery',
+        'contact',
+        'privacy',
+        'terms',
+        'legal',
+        'security',
+        'cookies',
+        'account_deletion',
+    ];
+
+    public const MIN_HERO_HEIGHT = 25;
+
+    public const MAX_HERO_HEIGHT = 120;
+
+    public const DEFAULT_HOME_HERO_HEIGHT = 110;
+
+    public const DEFAULT_PAGE_HERO_HEIGHT = 100;
+
     protected $fillable = ['key', 'value', 'group'];
+
+    /**
+     * Validation rules for configurable page header/hero viewport heights.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function pageHeroHeightRules(): array
+    {
+        $bounds = [
+            'sometimes',
+            'nullable',
+            'integer',
+            'min:'.self::MIN_HERO_HEIGHT,
+            'max:'.self::MAX_HERO_HEIGHT,
+        ];
+
+        $rules = [
+            'settings.hero_height' => $bounds,
+        ];
+
+        foreach (self::PAGE_HERO_PAGES as $page) {
+            $rules["settings.page_hero_{$page}_height"] = $bounds;
+        }
+
+        return $rules;
+    }
 
     protected $attributes = [
         'group' => 'general',

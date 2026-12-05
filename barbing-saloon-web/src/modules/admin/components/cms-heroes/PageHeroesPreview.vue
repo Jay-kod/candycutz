@@ -11,7 +11,7 @@
         <div class="h-4 w-px bg-white/10 mx-1"></div>
         <div class="flex items-center gap-2">
           <EyeIcon class="h-4 w-4 text-[#FF6700]" />
-          <span class="text-xs font-bold text-white">40vh Hero Simulation</span>
+          <span class="text-xs font-bold text-white">{{ previewHeight }}vh Hero Simulation</span>
         </div>
       </div>
 
@@ -31,23 +31,26 @@
         :background-image="previewImage"
         :overlay-opacity="form.opacity"
         :overlay-color="form.color"
+        :hero-height="previewHeight"
         :load-settings="false"
       />
     </div>
 
     <!-- Footnote -->
     <div class="p-4 border-t border-white/[0.06] bg-[#0B0F13]/40 text-[11px] text-white/40 flex items-center justify-between">
-      <span>Native 40vh Hero Section View</span>
+      <span>{{ previewHeight }}vh Hero Section View</span>
       <span class="font-mono text-[#FF6700]">{{ form.opacity }}% Contrast Overlay</span>
     </div>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { EyeIcon } from '@heroicons/vue/24/outline';
 import PageHero from '@/shared/ui/PageHero.vue';
+import { clampHeroHeight, getDefaultHeroHeight } from '@/core/utils/heroHeight';
 
-defineProps({
+const props = defineProps({
   selectedPage: {
     type: String,
     required: true
@@ -73,5 +76,9 @@ defineProps({
     default: ''
   }
 });
+
+const previewHeight = computed(() => (
+  clampHeroHeight(props.form?.height, getDefaultHeroHeight(props.selectedPage))
+));
 </script>
 

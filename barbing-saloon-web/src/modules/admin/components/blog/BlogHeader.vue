@@ -8,11 +8,11 @@
     <!-- Left: Identity, Clock & Operational Status -->
     <div class="relative z-10 flex-1 min-w-0">
       <div class="flex flex-wrap items-center gap-3 mb-2.5">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-admin/15 text-admin border border-admin/30 text-[10px] font-bold uppercase tracking-wider">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-admin/15 text-admin-dark dark:text-admin-light border border-admin/30 text-[10px] font-bold uppercase tracking-wider">
           <BookOpenIcon class="h-3.5 w-3.5" />
           Editorial & Content Publishing
         </span>
-        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-0.5 text-[10px] font-semibold text-emerald-400">
+        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           Public Blog Active
         </div>

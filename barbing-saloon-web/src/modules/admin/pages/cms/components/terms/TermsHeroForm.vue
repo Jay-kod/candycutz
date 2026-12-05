@@ -1,17 +1,17 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C] p-6 lg:p-8 shadow-xl">
+  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-6 lg:p-8 shadow-xl">
     <!-- Section Header -->
-    <div class="flex items-center justify-between pb-6 mb-6 border-b border-white/[0.06]">
+    <div class="flex items-center justify-between pb-6 mb-6 border-b border-theme-border">
       <div class="flex items-center gap-3.5">
-        <div class="h-10 w-10 rounded-xl bg-admin/15 border border-admin/30 flex items-center justify-center text-admin shadow-[0_0_15px_rgba(255,103,0,0.15)]">
+        <div class="h-10 w-10 rounded-xl bg-admin/15 border border-admin/30 flex items-center justify-center text-admin-dark dark:text-admin-light shadow-[0_0_15px_rgba(255,103,0,0.15)]">
           <PhotoIcon class="h-5 w-5" />
         </div>
         <div>
-          <h2 class="font-display text-xl text-white tracking-tight">Terms Page Header & Cover Photography</h2>
-          <p class="text-xs text-white/50 mt-0.5">Title, legal contract intro subtitle, banner cover photography, and lighting overlay dim.</p>
+          <h2 class="font-display text-xl text-theme-text tracking-tight">Terms Page Header & Cover Photography</h2>
+          <p class="text-xs text-theme-muted mt-0.5">Title, legal contract intro subtitle, banner cover photography, and lighting overlay dim.</p>
         </div>
       </div>
-      <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider bg-white/[0.03] border border-white/[0.08] text-white/40">
+      <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider bg-theme-surface-subtle border border-theme-border text-theme-muted">
         Section 01
       </span>
     </div>
@@ -21,10 +21,10 @@
       <div class="space-y-5">
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="block text-xs font-bold uppercase tracking-wider text-white/70">
+            <label class="block text-xs font-bold uppercase tracking-wider text-theme-text/70">
               Page Main Headline
             </label>
-            <span class="text-[10px] font-mono text-white/40">
+            <span class="text-[10px] font-mono text-theme-muted">
               {{ (content.terms_title || '').length }} chars
             </span>
           </div>
@@ -32,16 +32,16 @@
             v-model="content.terms_title" 
             type="text" 
             placeholder="e.g. Terms of Service" 
-            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-base font-display text-white placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-admin/15 transition-all outline-none" 
+            class="w-full rounded-xl border border-theme-border bg-theme-surface-subtle px-4 py-3 text-base font-display text-theme-text placeholder-white/20 focus:border-admin/60 focus:bg-theme-surface-subtle focus:ring-2 focus:ring-admin/15 transition-all outline-none"
           />
         </div>
 
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="block text-xs font-bold uppercase tracking-wider text-white/70">
+            <label class="block text-xs font-bold uppercase tracking-wider text-theme-text/70">
               Page Introductory Subtitle
             </label>
-            <span class="text-[10px] font-mono text-white/40">
+            <span class="text-[10px] font-mono text-theme-muted">
               {{ (content.terms_subtitle || '').length }} chars
             </span>
           </div>
@@ -49,53 +49,53 @@
             v-model="content.terms_subtitle" 
             rows="3" 
             placeholder="The terms that apply when you use CandyCutz services, website, or mobile application..." 
-            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-xs sm:text-sm text-white/80 placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-admin/15 transition-all outline-none resize-none leading-relaxed"
+            class="w-full rounded-xl border border-theme-border bg-theme-surface-subtle px-4 py-3 text-xs sm:text-sm text-theme-text/80 placeholder-white/20 focus:border-admin/60 focus:bg-theme-surface-subtle focus:ring-2 focus:ring-admin/15 transition-all outline-none resize-none leading-relaxed"
           ></textarea>
         </div>
 
         <!-- Policy version gate -->
         <div class="space-y-2 rounded-xl border border-admin/20 bg-admin/[0.04] p-4">
           <div class="flex items-center justify-between">
-            <label class="block text-xs font-bold uppercase tracking-wider text-white/70">
+            <label class="block text-xs font-bold uppercase tracking-wider text-theme-text/70">
               Policy Version
             </label>
-            <span class="text-[10px] font-mono text-admin/80">consent gate</span>
+            <span class="text-[10px] font-mono text-admin-dark/80 dark:text-admin-light/80">consent gate</span>
           </div>
           <input
             v-model="modelTermsVersion"
             type="text"
             placeholder="e.g. 2026-11-26"
-            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-sm font-mono text-white placeholder-white/20 focus:border-admin/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-admin/15 transition-all outline-none"
+            class="w-full rounded-xl border border-theme-border bg-theme-surface-subtle px-4 py-2.5 text-sm font-mono text-theme-text placeholder-white/20 focus:border-admin/60 focus:bg-theme-surface-subtle focus:ring-2 focus:ring-admin/15 transition-all outline-none"
           />
-          <p class="text-[11px] leading-relaxed text-white/40">
+          <p class="text-[11px] leading-relaxed text-theme-muted">
             Customers must accept this exact version. Change it only when the legal text changes — every customer is then asked to re-accept on their next sign-in.
           </p>
         </div>
 
         <!-- Cover Photo Upload & Overlay Controls -->
-        <div class="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 space-y-4">
+        <div class="rounded-xl border border-theme-border bg-theme-surface/[0.02] p-4 space-y-4">
           <div class="space-y-2">
-            <label class="block text-xs font-bold uppercase tracking-wider text-white/70">
+            <label class="block text-xs font-bold uppercase tracking-wider text-theme-text/70">
               Hero Cover Image
             </label>
             <input 
               ref="imageInput"
               type="file" 
               accept="image/jpeg,image/png,image/webp" 
-              class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs text-white file:mr-3 file:rounded-lg file:border-0 file:bg-admin/20 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-admin transition-all"
+              class="w-full rounded-xl border border-theme-border bg-theme-surface-subtle px-4 py-2.5 text-xs text-theme-text file:mr-3 file:rounded-lg file:border-0 file:bg-admin/20 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-admin-dark file:dark:text-admin-light transition-all"
               @change="onFileChange" 
             />
-            <p class="text-[11px] text-white/40">Upload JPG, PNG, or WEBP up to 5MB. Rendered behind the legal header.</p>
+            <p class="text-[11px] text-theme-muted">Upload JPG, PNG, or WEBP up to 5MB. Rendered behind the legal header.</p>
           </div>
 
           <!-- Opacity Slider -->
-          <div class="space-y-3 pt-2 border-t border-white/[0.06]">
+          <div class="space-y-3 pt-2 border-t border-theme-border">
             <div class="flex items-center justify-between">
-              <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/70">
-                <AdjustmentsHorizontalIcon class="h-3.5 w-3.5 text-admin" />
+              <label class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-theme-text/70">
+                <AdjustmentsHorizontalIcon class="h-3.5 w-3.5 text-admin-dark dark:text-admin-light" />
                 Image Overlay Opacity
               </label>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-admin/15 text-admin border border-admin/30">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-admin/15 text-admin-dark dark:text-admin-light border border-admin/30">
                 {{ modelHeroOpacity }}%
               </span>
             </div>
@@ -106,14 +106,14 @@
                 type="range" 
                 min="0" 
                 max="100" 
-                class="w-full h-2 rounded-lg bg-white/10 appearance-none cursor-pointer accent-[#FF6700]"
+                class="w-full h-2 rounded-lg bg-theme-surface-subtle appearance-none cursor-pointer accent-[#FF6700]"
               />
-              <span class="text-xs font-mono text-white/50 w-12 text-right">{{ modelHeroOpacity }}%</span>
+              <span class="text-xs font-mono text-theme-muted w-12 text-right">{{ modelHeroOpacity }}%</span>
             </div>
 
             <!-- Presets -->
             <div class="flex flex-wrap items-center gap-1.5 pt-1">
-              <span class="text-[10px] uppercase tracking-wider font-semibold text-white/40 mr-1">Presets:</span>
+              <span class="text-[10px] uppercase tracking-wider font-semibold text-theme-muted mr-1">Presets:</span>
               <button
                 v-for="preset in [25, 50, 76, 85, 90, 100]"
                 :key="preset"
@@ -122,19 +122,25 @@
                 class="px-2 py-0.5 rounded text-[10px] font-mono border transition-all"
                 :class="modelHeroOpacity === preset 
                   ? 'bg-admin text-obsidian font-bold border-admin' 
-                  : 'bg-white/5 text-white/60 border-white/10 hover:bg-white/10 hover:text-white'"
+                  : 'bg-theme-surface-subtle text-theme-muted border-theme-border hover:bg-theme-surface-subtle hover:text-theme-text'"
               >
                 {{ preset }}%
               </button>
             </div>
           </div>
 
+          <!-- Header Height Control -->
+          <HeroHeightControl
+            v-model="modelHeroHeight"
+            input-id="terms-hero-height"
+          />
+
           <!-- Remove Image Button -->
           <button 
             v-if="previewHeroImage"
             type="button"
             @click="$emit('clear-image')"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-all"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-all"
           >
             <TrashIcon class="h-3.5 w-3.5" />
             <span>Remove Cover Image (Revert to Default)</span>
@@ -145,14 +151,14 @@
       <!-- Right: Live Component Preview -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-white/60 flex items-center gap-1.5">
-            <EyeIcon class="h-3.5 w-3.5 text-admin" />
+          <span class="text-xs font-bold uppercase tracking-wider text-theme-muted flex items-center gap-1.5">
+            <EyeIcon class="h-3.5 w-3.5 text-admin-dark dark:text-admin-light" />
             Live Component Simulation
           </span>
-          <span class="text-[10px] font-mono text-white/40">PageHero Component</span>
+          <span class="text-[10px] font-mono text-theme-muted">PageHero Component</span>
         </div>
 
-        <div class="rounded-2xl border border-white/[0.08] bg-[#0B0F13] p-4 sm:p-6 overflow-hidden shadow-inner">
+        <div class="rounded-2xl border border-theme-border bg-theme-bg p-4 sm:p-6 overflow-hidden shadow-inner">
           <PageHero
             page-key="terms"
             eyebrow="Legal"
@@ -160,10 +166,11 @@
             :fallback-subtitle="content.terms_subtitle || 'The terms that apply when you use CandyCutz services.'"
             :background-image="previewHeroImage"
             :overlay-opacity="modelHeroOpacity"
+            :hero-height="modelHeroHeight"
             :load-settings="false"
           />
         </div>
-        <p class="text-[11px] text-white/40 italic">
+        <p class="text-[11px] text-theme-muted italic">
           Renders identical to the legal header displayed on public web and mobile client views.
         </p>
       </div>
@@ -180,6 +187,8 @@ import {
   EyeIcon 
 } from '@heroicons/vue/24/outline';
 import PageHero from '@/shared/ui/PageHero.vue';
+import HeroHeightControl from '@/shared/ui/HeroHeightControl.vue';
+import { DEFAULT_PAGE_HERO_HEIGHT } from '@/core/utils/heroHeight';
 
 const props = defineProps({
   content: {
@@ -189,6 +198,10 @@ const props = defineProps({
   heroOpacity: {
     type: Number,
     default: 76
+  },
+  heroHeight: {
+    type: Number,
+    default: DEFAULT_PAGE_HERO_HEIGHT
   },
   termsVersion: {
     type: String,
@@ -200,7 +213,7 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(['update:heroOpacity', 'update:termsVersion', 'image-selected', 'clear-image']);
+const emit = defineEmits(['update:heroOpacity', 'update:heroHeight', 'update:termsVersion', 'image-selected', 'clear-image']);
 
 const imageInput = ref(null);
 
@@ -212,6 +225,11 @@ const modelTermsVersion = computed({
 const modelHeroOpacity = computed({
   get: () => props.heroOpacity,
   set: (val) => emit('update:heroOpacity', val)
+});
+
+const modelHeroHeight = computed({
+  get: () => props.heroHeight,
+  set: (val) => emit('update:heroHeight', val)
 });
 
 const onFileChange = (e) => {

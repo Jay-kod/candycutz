@@ -83,7 +83,7 @@ describe('NotificationsView.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetNotifications();
-    localStorage.setItem('candycutz_auth_token', 'test-token');
+    sessionStorage.setItem('candycutz_auth_token', 'test-token');
     setActivePinia(createPinia());
     const auth = useAuthStore();
     auth.user = { id: 10, name: 'Test Client', role: 'customer' };

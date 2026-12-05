@@ -1,17 +1,17 @@
 <template>
-  <div class="rounded-[2rem] border border-white/[0.08] bg-[#12161C] overflow-hidden shadow-2xl transition-all">
+  <div class="rounded-[2rem] border border-theme-border bg-theme-surface overflow-hidden shadow-2xl transition-all">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5 bg-white/[0.02] border-b border-white/[0.06]">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5 bg-theme-surface/[0.02] border-b border-theme-border">
       <div class="flex items-center gap-3.5">
-        <div class="h-11 w-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)]">
+        <div class="h-11 w-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-700 dark:text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)]">
           <GlobeAltIcon class="h-5 w-5" />
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h2 class="font-display text-lg font-bold text-white tracking-tight">Google Sign-In</h2>
-            <span class="text-[10px] font-mono font-bold text-cyan-300 px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">OAuth 2.0</span>
+            <h2 class="font-display text-lg font-bold text-theme-text tracking-tight">Google Sign-In</h2>
+            <span class="text-[10px] font-mono font-bold text-cyan-700 dark:text-cyan-300 px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">OAuth 2.0</span>
           </div>
-          <p class="text-xs text-white/50 mt-0.5">Enables Google login for customers using the web portal.</p>
+          <p class="text-xs text-theme-muted mt-0.5">Enables Google login for customers using the web portal.</p>
         </div>
       </div>
 
@@ -19,10 +19,10 @@
       <span 
         class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border shrink-0"
         :class="googleConfigured 
-          ? 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30' 
-          : 'bg-white/[0.03] text-white/40 border-white/[0.08]'"
+          ? 'bg-cyan-950/80 text-cyan-700 dark:text-cyan-300 border-cyan-500/30'
+          : 'bg-theme-surface-subtle text-theme-muted border-theme-border'"
       >
-        <span class="h-1.5 w-1.5 rounded-full" :class="googleConfigured ? 'bg-cyan-400' : 'bg-white/30'"></span>
+        <span class="h-1.5 w-1.5 rounded-full" :class="googleConfigured ? 'bg-cyan-400' : 'bg-theme-surface-subtle'"></span>
         <span>{{ googleConfigured ? 'OAuth Active' : 'Not Configured' }}</span>
       </span>
     </div>
@@ -32,20 +32,20 @@
       <div class="grid md:grid-cols-2 gap-5">
         <!-- Web Client ID -->
         <div class="space-y-1.5 md:col-span-2">
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-white/50">Google Web Client ID</label>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted">Google Web Client ID</label>
           <input 
             v-model="form.google_client_id" 
             type="text" 
-            class="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl px-4 py-3 text-xs text-white placeholder:text-white/25 focus:border-cyan-500/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-cyan-500/15 outline-none transition-all font-mono" 
+            class="w-full bg-theme-surface-subtle border border-theme-border rounded-xl px-4 py-3 text-xs text-theme-text placeholder:text-theme-muted/60 focus:border-cyan-500/50 focus:bg-theme-surface-subtle focus:ring-2 focus:ring-cyan-500/15 outline-none transition-all font-mono"
             placeholder="1234567890-abcdef.apps.googleusercontent.com" 
           />
-          <p class="text-[11px] text-white/40">From Google Cloud Console: APIs &amp; Services → Credentials → OAuth 2.0 Client ID (Web).</p>
+          <p class="text-[11px] text-theme-muted">From Google Cloud Console: APIs &amp; Services → Credentials → OAuth 2.0 Client ID (Web).</p>
         </div>
 
       </div>
 
       <!-- Footer CTA -->
-      <div class="pt-4 border-t border-white/[0.06]">
+      <div class="pt-4 border-t border-theme-border">
         <button 
           @click="$emit('save')" 
           :disabled="saving" 

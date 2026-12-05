@@ -170,3 +170,23 @@ it('resolves gallery upload categories canonically and busts category counts cac
         ->firstWhere('slug', 'freestyle-designs');
     expect($afterDelete['items_count'])->toBe(0);
 });
+
+it('publishes the Shop Equipment category and titles through the public gallery API', function () {
+    Gallery::create([
+        'title' => 'Professional Clipper Set',
+        'description' => 'Cordless tools for precision fades.',
+        'image_path' => '/storage/uploads/gallery/clipper-set.webp',
+        'category' => 'shop-equipment',
+    ]);
+
+    $categories = $this->getJson('/api/v1/gallery-categories')
+        ->assertOk()
+        ->json('data');
+
+    expect(collect($categories)->firstWhere('slug', 'shop-equipment')['name'])
+        ->toBe('Shop Equipment');
+
+    $this->getJson('/api/v1/gallery?category=shop-equipment')
+        ->assertOk()
+        ->assertJsonPath('data.0.title', 'Professional Clipper Set');
+});

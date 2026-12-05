@@ -17,7 +17,7 @@
           <p class="text-xs text-theme-text-muted mt-0.5">Salon Service Efficiency · {{ completedCount }} of {{ totalAppts }} appointments fulfilled</p>
         </div>
 
-        <div class="text-[11px] font-medium text-emerald-400 flex items-center gap-1">
+        <div class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
           <span>●</span>
           <span>Client Service Flow</span>
         </div>
@@ -124,7 +124,7 @@
           <p class="text-xs text-theme-text-muted mt-0.5">Salon Appointments by Service Status</p>
         </div>
 
-        <div class="text-[11px] font-medium text-admin flex items-center gap-1">
+        <div class="text-[11px] font-medium text-admin-dark dark:text-admin-light flex items-center gap-1">
           <span>●</span>
           <span>Live Status Mix</span>
         </div>

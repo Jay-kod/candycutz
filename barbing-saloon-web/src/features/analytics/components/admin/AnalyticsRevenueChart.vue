@@ -1,16 +1,16 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C]/90 p-5 sm:p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between">
+  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-5 sm:p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between">
     <!-- Header with Trend Summary -->
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
       <div>
-        <h2 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-          Revenue <span class="bg-gradient-to-r from-[#FF6700] to-amber-400 bg-clip-text text-transparent">Trajectory</span>
+        <h2 class="font-display text-lg sm:text-xl font-bold text-theme-text flex items-center gap-2">
+          Revenue <span class="text-admin-dark dark:text-admin-light">Trajectory</span>
         </h2>
-        <p class="text-xs text-white/50">Timeline progression of booked and realized turnover.</p>
+        <p class="text-xs text-theme-muted">Timeline progression of booked and realized turnover.</p>
       </div>
 
       <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-1 text-xs font-semibold text-white/80">
+        <span class="inline-flex items-center gap-1.5 rounded-lg border border-theme-border bg-theme-surface-subtle px-3 py-1 text-xs font-semibold text-theme-text">
           <span class="h-2 w-2 rounded-full bg-[#FF6700]"></span>
           Peak: ₦{{ formatCurrency(maxRevenue) }}
         </span>
@@ -21,14 +21,14 @@
     <div class="relative h-64 w-full">
       <!-- Grid reference lines -->
       <div class="absolute inset-x-0 top-2 bottom-8 flex flex-col justify-between pointer-events-none">
-        <div class="border-t border-dashed border-white/[0.07] w-full flex justify-end">
-          <span class="text-[9px] text-white/30 -mt-2">₦{{ formatCurrency(maxRevenue) }}</span>
+        <div class="border-t border-dashed border-theme-border w-full flex justify-end">
+          <span class="text-[9px] text-theme-muted -mt-2">₦{{ formatCurrency(maxRevenue) }}</span>
         </div>
-        <div class="border-t border-dashed border-white/[0.07] w-full flex justify-end">
-          <span class="text-[9px] text-white/30 -mt-2">₦{{ formatCurrency(maxRevenue / 2) }}</span>
+        <div class="border-t border-dashed border-theme-border w-full flex justify-end">
+          <span class="text-[9px] text-theme-muted -mt-2">₦{{ formatCurrency(maxRevenue / 2) }}</span>
         </div>
-        <div class="border-t border-white/[0.1] w-full flex justify-end">
-          <span class="text-[9px] text-white/30 -mt-2">₦0</span>
+        <div class="border-t border-theme-border w-full flex justify-end">
+          <span class="text-[9px] text-theme-muted -mt-2">₦0</span>
         </div>
       </div>
 
@@ -62,14 +62,14 @@
         <div
           v-for="(p, idx) in graphPoints"
           :key="'pt-' + idx"
-          class="group/pt absolute -ml-2 -mt-2 h-4 w-4 cursor-pointer rounded-full border-2 border-[#FF6700] bg-[#0B0F13] shadow-[0_0_10px_rgba(255,103,0,0.6)] transition-all duration-200 hover:scale-150 hover:bg-[#FF6700] z-20"
+          class="group/pt absolute -ml-2 -mt-2 h-4 w-4 cursor-pointer rounded-full border-2 border-[#FF6700] bg-theme-surface shadow-[0_0_10px_rgba(255,103,0,0.6)] transition-all duration-200 hover:scale-150 hover:bg-[#FF6700] z-20"
           :style="{ left: `${p.x}%`, top: `${p.y}%` }"
         >
           <!-- Tooltip -->
           <div class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 scale-90 opacity-0 transition-all duration-200 group-hover/pt:scale-100 group-hover/pt:opacity-100 z-30">
-            <div class="rounded-xl border border-white/20 bg-[#0B0F13]/95 px-3 py-1.5 shadow-2xl backdrop-blur-md whitespace-nowrap text-center">
-              <p class="text-[10px] uppercase tracking-wider text-white/50">{{ p.label }}</p>
-              <p class="font-display text-xs font-bold text-[#FF6700]">₦{{ formatCurrency(p.value) }}</p>
+            <div class="rounded-xl border border-theme-border bg-theme-surface px-3 py-1.5 shadow-2xl backdrop-blur-md whitespace-nowrap text-center">
+              <p class="text-[10px] uppercase tracking-wider text-theme-muted">{{ p.label }}</p>
+              <p class="font-display text-xs font-bold text-admin-dark dark:text-admin-light">₦{{ formatCurrency(p.value) }}</p>
             </div>
           </div>
         </div>
@@ -81,12 +81,12 @@
           class="absolute -bottom-7 -ml-8 w-16 text-center"
           :style="{ left: `${p.x}%` }"
         >
-          <span class="text-[10px] font-semibold text-white/40 tracking-wider uppercase">{{ p.shortLabel }}</span>
+          <span class="text-[10px] font-semibold text-theme-muted tracking-wider uppercase">{{ p.shortLabel }}</span>
         </div>
       </div>
 
       <!-- Empty State -->
-      <div v-else class="flex h-full items-center justify-center text-xs text-white/40">
+      <div v-else class="flex h-full items-center justify-center text-xs text-theme-muted">
         No revenue trends reported for this range.
       </div>
     </div>

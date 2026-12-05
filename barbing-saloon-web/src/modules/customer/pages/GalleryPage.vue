@@ -83,7 +83,7 @@
           </div>
 
           <!-- Card Overlay Content -->
-          <div class="absolute inset-0 z-10 flex flex-col justify-end p-5 text-white">
+          <div v-if="!isShopEquipment(item)" class="absolute inset-0 z-10 flex flex-col justify-end p-5 text-white">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] uppercase tracking-[0.2em] text-[var(--color-accent)] font-bold bg-[var(--color-accent)]/10 px-2.5 py-0.5 rounded-md border border-[var(--color-accent)]/20 backdrop-blur-sm inline-flex items-center gap-1">
                 <CategoryIcon v-if="getCategoryIcon(item.category)" :name="getCategoryIcon(item.category)" custom-class="size-3" />
@@ -98,6 +98,11 @@
             <h2 class="mt-2 font-display text-lg font-bold text-white group-hover:text-[var(--color-accent)] transition-colors">{{ item.title }}</h2>
             <p v-if="item.description" class="mt-1 text-xs text-white/70 line-clamp-2">{{ item.description }}</p>
           </div>
+
+          <figcaption v-if="isShopEquipment(item)" class="border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 py-3">
+            <h2 class="font-display text-base font-semibold text-[var(--color-text-primary)]">{{ item.title }}</h2>
+            <p v-if="item.description" class="mt-1 text-sm text-[var(--color-text-secondary)]">{{ item.description }}</p>
+          </figcaption>
         </article>
       </div>
 
@@ -205,6 +210,8 @@ const filteredGallery = computed(() => {
   const target = selectedCategory.value.toLowerCase();
   return gallery.value.filter(g => (g.category || '').toLowerCase() === target);
 });
+
+const isShopEquipment = (item) => String(item?.category || '').toLowerCase() === 'shop-equipment';
 
 function getCategoryIcon(catKey) {
   const match = backendCategories.value.find(

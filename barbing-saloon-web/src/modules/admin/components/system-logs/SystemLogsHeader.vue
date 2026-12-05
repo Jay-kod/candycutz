@@ -1,5 +1,5 @@
 <template>
-  <header class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C]/90 p-5 sm:p-7 backdrop-blur-xl shadow-2xl">
+  <header class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-5 sm:p-7 backdrop-blur-xl shadow-2xl">
     <!-- Ambient Glow Accent -->
     <div class="pointer-events-none absolute -top-24 right-1/4 h-56 w-96 rounded-full bg-gradient-to-r from-[#FF6700]/15 via-amber-500/10 to-transparent blur-3xl"></div>
 
@@ -15,8 +15,8 @@
             v-if="gateStatus"
             class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
             :class="gateStatus === 'optimal'
-              ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
-              : 'border border-amber-500/20 bg-amber-500/10 text-amber-400'"
+              ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+              : 'border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400'"
           >
             <span
               class="h-1.5 w-1.5 rounded-full"
@@ -24,24 +24,24 @@
             ></span>
             Gate {{ gateStatus }}
           </span>
-          <span class="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-white/50">
-            <ClockIcon class="h-3 w-3 text-white/40" />
+          <span class="inline-flex items-center gap-1 rounded-full border border-theme-border bg-theme-surface-subtle px-2.5 py-0.5 text-[11px] font-medium text-theme-muted">
+            <ClockIcon class="h-3 w-3 text-theme-muted" />
             {{ currentTime }}
           </span>
         </div>
 
         <div>
-          <h1 class="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <h1 class="font-display text-2xl font-bold tracking-tight text-theme-text sm:text-3xl">
             System <span class="bg-gradient-to-r from-[#FF6700] via-amber-400 to-amber-200 bg-clip-text text-transparent">Logs & Gate</span>
           </h1>
-          <p class="mt-1 text-xs sm:text-sm text-white/50 max-w-xl">
+          <p class="mt-1 text-xs sm:text-sm text-theme-muted max-w-xl">
             Monitor ingress traffic, database query budgets, API latency, and administrative security audit trails.
           </p>
         </div>
       </div>
 
       <!-- Tab Switcher -->
-      <div class="flex items-center rounded-xl border border-white/[0.08] bg-[#0B0F13]/80 p-1.5 backdrop-blur-md self-start lg:self-auto">
+      <div class="flex items-center rounded-xl border border-theme-border bg-theme-bg p-1.5 backdrop-blur-md self-start lg:self-auto">
         <button
           type="button"
           @click="$emit('update:tab', 'gate')"
@@ -49,7 +49,7 @@
           :class="[
             currentTab === 'gate'
               ? 'bg-gradient-to-r from-[#FF6700] to-amber-500 text-white shadow-lg shadow-[#FF6700]/25'
-              : 'text-white/60 hover:text-white hover:bg-white/[0.04]'
+              : 'text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'
           ]"
         >
           <CpuChipIcon class="h-4 w-4" />
@@ -57,7 +57,7 @@
           <span
             v-if="gateTotalRequests"
             class="rounded-full px-1.5 py-0.2 text-[10px] font-mono"
-            :class="currentTab === 'gate' ? 'bg-black/25 text-white' : 'bg-white/10 text-white/50'"
+            :class="currentTab === 'gate' ? 'bg-black/25 text-theme-text' : 'bg-theme-surface-subtle text-theme-muted'"
           >
             {{ gateTotalRequests }}
           </span>
@@ -70,7 +70,7 @@
           :class="[
             currentTab === 'audit'
               ? 'bg-gradient-to-r from-[#FF6700] to-amber-500 text-white shadow-lg shadow-[#FF6700]/25'
-              : 'text-white/60 hover:text-white hover:bg-white/[0.04]'
+              : 'text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'
           ]"
         >
           <ClipboardDocumentListIcon class="h-4 w-4" />
@@ -78,7 +78,7 @@
           <span
             v-if="auditLogsCount"
             class="rounded-full px-1.5 py-0.2 text-[10px] font-mono"
-            :class="currentTab === 'audit' ? 'bg-black/25 text-white' : 'bg-white/10 text-white/50'"
+            :class="currentTab === 'audit' ? 'bg-black/25 text-theme-text' : 'bg-theme-surface-subtle text-theme-muted'"
           >
             {{ auditLogsCount }}
           </span>

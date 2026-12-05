@@ -1,6 +1,6 @@
 <template>
   <CustomerLayout>
-    <section class="animate-fade-in space-y-8 pb-12">
+    <section class="animate-fade-in space-y-3.5 sm:space-y-6 lg:space-y-8 pb-8 sm:pb-12">
       <!-- 1. Page Header & Live Sync -->
       <BrowseServicesHeader
         :title="pageTitle"
@@ -16,6 +16,7 @@
         v-model:sortOrder="sortOrder"
         :categories="availableCategories"
         :active-category="activeCategory"
+        :result-count="isLoading ? null : filteredServices.length"
         @category-change="changeCategory"
         @search="executeSearch"
       />

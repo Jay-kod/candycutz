@@ -79,15 +79,20 @@
       </template>
 
       <!-- Always-Keep Unified Interactive Google Satellite/Street Map -->
-      <div v-show="!showGoogleCard" class="relative w-full">
+      <div
+        v-show="!showGoogleCard"
+        :class="[
+          'relative w-full overflow-hidden',
+          isFullscreen ? 'h-[calc(100dvh-118px)]' : 'h-[300px] sm:h-[440px] lg:h-[480px]',
+          originLocked ? 'locked-origin-map' : '',
+        ]"
+      >
+        <div ref="mapContainerEl" class="h-full w-full" />
+
+        <!-- Separate overlay for active pin ring so Vue never overwrites Leaflet classes on mapContainerEl -->
         <div
-          ref="mapContainerEl"
-          :class="[
-            'w-full',
-            originLocked ? 'cursor-default' : 'cursor-crosshair',
-            pinModeActive && !originLocked ? 'ring-2 ring-inset ring-emerald-500' : '',
-            isFullscreen ? 'h-[calc(100dvh-118px)]' : 'h-[300px] sm:h-[440px] lg:h-[480px]',
-          ]"
+          v-if="pinModeActive && !originLocked"
+          class="pointer-events-none absolute inset-0 z-[500] ring-2 ring-inset ring-emerald-500"
         />
 
         <!-- Top-right Satellite / Street & Follow GPS Controls (clear of Leaflet top-left zoom buttons) -->
@@ -133,8 +138,8 @@
           </button>
         </div>
 
-        <!-- Bottom HUD: Active Step when Routing, or Clear Tap Hint -->
-        <div class="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-[400] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white/95 px-3 py-1.5 text-[11px] shadow-md dark:border-zinc-700 dark:bg-zinc-900/95">
+        <!-- Bottom HUD: Active Step when Routing, or Clear Tap Hint (positioned above Leaflet bottom-right attribution) -->
+        <div class="pointer-events-none absolute bottom-6 left-2.5 right-2.5 z-[800] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white/95 px-3 py-1.5 text-[11px] shadow-md dark:border-zinc-700 dark:bg-zinc-900/95">
           <span v-if="activeStep?.instruction" class="font-bold text-zinc-900 dark:text-zinc-100 truncate">
             Next: {{ activeStep.instruction }}
           </span>
@@ -309,6 +314,9 @@ function syncOverlays() {
       })
     } else {
       originMarker.setLatLng(originLatLng)
+      if (originMarker.options) {
+        originMarker.options.draggable = !props.originLocked
+      }
       originMarker.setIcon?.(originPinIcon)
       if (props.originLocked) {
         originMarker.dragging?.disable?.()
@@ -462,3 +470,12 @@ onUnmounted(() => {
   }
 })
 </script>
+
+<style scoped>
+.locked-origin-map :deep(.leaflet-container) {
+  cursor: grab;
+}
+.locked-origin-map :deep(.leaflet-container:active) {
+  cursor: grabbing;
+}
+</style>

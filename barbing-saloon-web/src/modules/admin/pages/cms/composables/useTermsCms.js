@@ -1,9 +1,14 @@
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount, getCurrentInstance } from 'vue';
 import { getActivePinia } from 'pinia';
 import { useToast } from '@/core/composables/useToast';
 import api from '@/shared/api/client';
 import { getStorageUrl } from '@/core/utils/url';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
+import {
+  clampHeroHeight,
+  DEFAULT_PAGE_HERO_HEIGHT,
+  resolveHeroHeightFromSettings
+} from '@/core/utils/heroHeight';
 import { DEFAULT_TERMS_CONTENT, DEFAULT_TERMS_SECTIONS } from './termsConstants';
 
 export function useTermsCms() {
@@ -20,6 +25,7 @@ export function useTermsCms() {
 
   const heroImage = ref('');
   const heroOpacity = ref(76);
+  const heroHeight = ref(DEFAULT_PAGE_HERO_HEIGHT);
   const selectedHeroImage = ref(null);
   const removeHeroImage = ref(false);
   const localPreviewUrl = ref('');
@@ -71,6 +77,7 @@ export function useTermsCms() {
       content: content.value,
       sections: sections.value,
       heroOpacity: heroOpacity.value,
+      heroHeight: heroHeight.value,
       termsVersion: termsVersion.value
     });
     return initialSnapshot.value !== current;
@@ -128,10 +135,14 @@ export function useTermsCms() {
     sections.value.splice(targetIndex, 0, item);
   };
 
+  let latestFetchToken = 0;
+
   const fetchContent = async () => {
+    const token = ++latestFetchToken;
     loading.value = true;
     try {
       const response = await api.get('/v1/admin/settings');
+      if (token !== latestFetchToken) return;
       const data = response.data?.data || {};
       if (data) {
         if (data.terms_title) content.value.terms_title = String(data.terms_title);
@@ -153,27 +164,36 @@ export function useTermsCms() {
 
         heroImage.value = data.page_hero_terms_image || '';
         heroOpacity.value = Number(data.page_hero_terms_overlay_opacity ?? 76);
+        heroHeight.value = resolveHeroHeightFromSettings(data, 'terms');
 
         initialSnapshot.value = JSON.stringify({
           content: content.value,
           sections: sections.value,
           heroOpacity: heroOpacity.value,
+          heroHeight: heroHeight.value,
           termsVersion: termsVersion.value
         });
         lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       }
     } catch (error) {
+      if (token !== latestFetchToken) return;
       console.error('Failed to load terms CMS settings:', error);
     } finally {
-      loading.value = false;
+      if (token === latestFetchToken) {
+        loading.value = false;
+      }
     }
   };
 
   const saveContent = async (imageInputRef) => {
+    if (saving.value) return;
     if (!content.value.terms_title?.trim()) {
       toast.error('Please enter a terms of service title.');
       return;
     }
+
+    const normalizedHeight = clampHeroHeight(heroHeight.value, DEFAULT_PAGE_HERO_HEIGHT);
+    heroHeight.value = normalizedHeight;
 
     saving.value = true;
     try {
@@ -183,6 +203,7 @@ export function useTermsCms() {
       formData.append('settings[terms_sections]', JSON.stringify(sections.value));
       formData.append('settings[terms_version]', termsVersion.value);
       formData.append('settings[page_hero_terms_overlay_opacity]', String(heroOpacity.value));
+      formData.append('settings[page_hero_terms_height]', String(normalizedHeight));
       formData.append('page_hero_page', 'terms');
 
       if (selectedHeroImage.value) {
@@ -201,6 +222,9 @@ export function useTermsCms() {
       const data = response.data?.data;
       if (data) {
         heroImage.value = data.page_hero_terms_image || '';
+        if (data.page_hero_terms_height !== undefined && data.page_hero_terms_height !== null) {
+          heroHeight.value = resolveHeroHeightFromSettings(data, 'terms');
+        }
       }
       selectedHeroImage.value = null;
       removeHeroImage.value = false;
@@ -213,15 +237,20 @@ export function useTermsCms() {
         content: content.value,
         sections: sections.value,
         heroOpacity: heroOpacity.value,
+        heroHeight: heroHeight.value,
         termsVersion: termsVersion.value
       });
       lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     } catch (error) {
-      toast.error('Failed to save changes. Please try again.');
+      toast.error(error?.response?.data?.message || 'Failed to save changes. Please try again.');
     } finally {
       saving.value = false;
     }
   };
+
+  if (getCurrentInstance()) {
+    onBeforeUnmount(clearPreviewUrl);
+  }
 
   return {
     content,
@@ -234,6 +263,7 @@ export function useTermsCms() {
     termsVersion,
     heroImage,
     heroOpacity,
+    heroHeight,
     selectedHeroImage,
     removeHeroImage,
     previewHeroImage,

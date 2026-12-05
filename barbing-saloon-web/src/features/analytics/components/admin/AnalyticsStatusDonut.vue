@@ -1,15 +1,15 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C]/90 p-5 sm:p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between">
+  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-5 sm:p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between">
     <!-- Header -->
     <div class="flex items-center justify-between mb-4">
       <div>
-        <h2 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-          Appointment <span class="bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">Status</span>
+        <h2 class="font-display text-lg sm:text-xl font-bold text-theme-text flex items-center gap-2">
+          Appointment <span class="text-emerald-700 dark:text-emerald-400">Status</span>
         </h2>
-        <p class="text-xs text-white/50">Breakdown of bookings by fulfillment state.</p>
+        <p class="text-xs text-theme-muted">Breakdown of bookings by fulfillment state.</p>
       </div>
 
-      <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
         {{ completionRate }}% Fulfilled
       </span>
     </div>
@@ -23,7 +23,7 @@
           cy="50"
           r="40"
           fill="transparent"
-          stroke="rgba(255,255,255,0.06)"
+          stroke="var(--color-border-subtle)"
           stroke-width="14"
         />
 
@@ -46,33 +46,33 @@
 
       <!-- Center Text -->
       <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span class="font-display text-3xl font-bold text-white tabular-nums tracking-tight">
+        <span class="font-display text-3xl font-bold text-theme-text tabular-nums tracking-tight">
           {{ totalCount }}
         </span>
-        <span class="text-[10px] uppercase tracking-widest text-white/40">Total Appts</span>
+        <span class="text-[10px] uppercase tracking-widest text-theme-muted">Total Appts</span>
       </div>
     </div>
 
     <!-- Status Legend -->
-    <div class="mt-4 space-y-2 border-t border-white/[0.06] pt-4">
+    <div class="mt-4 space-y-2 border-t border-theme-border pt-4">
       <div
         v-for="item in legendItems"
         :key="item.label"
-        class="flex items-center justify-between text-xs transition-colors hover:text-white"
+        class="flex items-center justify-between text-xs transition-colors hover:text-theme-text"
       >
         <div class="flex items-center gap-2">
           <span class="h-2.5 w-2.5 rounded-full" :class="item.bgClass"></span>
-          <span class="text-white/70 capitalize">{{ item.label.replace('_', ' ') }}</span>
+          <span class="text-theme-muted capitalize">{{ item.label.replace('_', ' ') }}</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="font-semibold text-white tabular-nums">{{ item.count }}</span>
-          <span class="text-[10px] text-white/40 tabular-nums">
+          <span class="font-semibold text-theme-text tabular-nums">{{ item.count }}</span>
+          <span class="text-[10px] text-theme-muted tabular-nums">
             ({{ totalCount > 0 ? Math.round((item.count / totalCount) * 100) : 0 }}%)
           </span>
         </div>
       </div>
 
-      <div v-if="legendItems.length === 0" class="text-center py-2 text-xs text-white/40">
+      <div v-if="legendItems.length === 0" class="text-center py-2 text-xs text-theme-muted">
         No status records available for this period.
       </div>
     </div>

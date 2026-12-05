@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL } from '@/core/utils/url';
+import { getTabToken } from '@/core/auth/tabSession';
 
 const QUEUE_STORAGE_KEY = 'candycutz_client_errors_queue';
 const MAX_QUEUE_SIZE = 50;
@@ -62,7 +63,7 @@ export async function flushErrorQueue() {
   const batch = queue.slice(0, BATCH_SIZE);
 
   try {
-    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('candycutz_auth_token') : null;
+    const token = getTabToken();
     const headers = {
       'Content-Type': 'application/json',
       Accept: 'application/json',

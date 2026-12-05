@@ -17,14 +17,20 @@ const routes = [
   { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('../modules/public/pages/NotFoundPage.vue'), meta: { public: true } },
 ];
 
+export const scrollBehavior = (to, from, savedPosition) => {
+  if (savedPosition) return savedPosition;
+  if (to.hash) {
+    const reduceMotion = typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return { el: to.hash, behavior: reduceMotion ? 'auto' : 'smooth' };
+  }
+  return { top: 0 };
+};
+
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior(to, from, savedPosition) {
-    if (savedPosition) return savedPosition;
-    if (to.hash) return { el: to.hash, behavior: 'smooth' };
-    return { top: 0 };
-  },
+  scrollBehavior,
 });
 
 export default router;

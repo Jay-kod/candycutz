@@ -5,7 +5,7 @@
       <div class="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-admin/5 blur-2xl group-hover:bg-admin/10 transition-all"></div>
       <div class="flex items-center justify-between relative z-10">
         <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-theme-text-muted">Inbox Total</span>
-        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-admin/15 text-admin border border-admin/30">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-admin/15 text-admin-dark dark:text-admin-light border border-admin/30">
           <InboxStackIcon class="h-4 w-4" />
         </span>
       </div>
@@ -35,7 +35,7 @@
         <span 
           class="flex h-7 w-7 items-center justify-center rounded-lg border"
           :class="stats.newCount > 0 
-            ? 'bg-amber-500/20 text-amber-400 border-amber-500/40' 
+            ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/40'
             : 'bg-theme-surface-subtle text-theme-text-muted border-theme-border'"
         >
           <BellAlertIcon class="h-4 w-4" />
@@ -44,7 +44,7 @@
       <div class="mt-3 flex items-baseline gap-2 relative z-10">
         <span 
           class="font-display text-3xl font-bold tracking-tight"
-          :class="stats.newCount > 0 ? 'text-amber-400' : 'text-theme-text-muted'"
+          :class="stats.newCount > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-theme-text-muted'"
         >
           {{ stats.newCount }}
         </span>
@@ -55,7 +55,7 @@
           v-if="stats.newCount > 0" 
           class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
         ></span>
-        <span :class="stats.newCount > 0 ? 'text-amber-400/90 font-medium' : 'text-theme-text-muted'">
+        <span :class="stats.newCount > 0 ? 'text-amber-700/90 dark:text-amber-400/90 font-medium' : 'text-theme-text-muted'">
           {{ stats.newCount > 0 ? 'Fresh feedback awaiting review' : 'Inbox up to date' }}
         </span>
       </div>
@@ -66,12 +66,12 @@
       <div class="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-sky-500/5 blur-2xl group-hover:bg-sky-500/10 transition-all"></div>
       <div class="flex items-center justify-between relative z-10">
         <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-theme-text-muted">In Progress</span>
-        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/30">
           <ClockIcon class="h-4 w-4" />
         </span>
       </div>
       <div class="mt-3 flex items-baseline gap-2 relative z-10">
-        <span class="font-display text-3xl font-bold text-sky-400 tracking-tight">{{ stats.inProgressCount }}</span>
+        <span class="font-display text-3xl font-bold text-sky-700 dark:text-sky-400 tracking-tight">{{ stats.inProgressCount }}</span>
         <span class="text-xs text-theme-text-muted">active</span>
       </div>
       <div class="mt-3 flex items-center justify-between text-[11px] text-theme-text-muted relative z-10 pt-2 border-t border-theme-border/50">
@@ -84,7 +84,7 @@
       <div class="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-emerald-500/5 blur-2xl group-hover:bg-emerald-500/10 transition-all"></div>
       <div class="flex items-center justify-between relative z-10">
         <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-theme-text-muted">Topics Spectrum</span>
-        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
           <WrenchScrewdriverIcon class="h-4 w-4" />
         </span>
       </div>
@@ -92,7 +92,7 @@
         <span class="font-display text-2xl font-bold text-theme-text tracking-tight">{{ stats.featureCount }}</span>
         <span class="text-[11px] text-theme-text-muted">ideas</span>
         <span class="text-theme-text-muted/40 mx-1">/</span>
-        <span class="font-display text-2xl font-bold text-amber-400 tracking-tight">{{ stats.maintenanceCount }}</span>
+        <span class="font-display text-2xl font-bold text-amber-700 dark:text-amber-400 tracking-tight">{{ stats.maintenanceCount }}</span>
         <span class="text-[11px] text-theme-text-muted">maint</span>
       </div>
       <div class="mt-3 flex items-center justify-between text-[11px] text-theme-text-muted relative z-10 pt-2 border-t border-theme-border/50">

@@ -1,15 +1,28 @@
 <template>
-  <section class="barber-cta" :class="{ 'barber-cta--preview': compact, 'barber-cta--has-image': Boolean(backgroundImage) }">
+  <section
+    class="barber-cta"
+    :class="{
+      'barber-cta--preview': compact,
+      'barber-cta--has-image': Boolean(backgroundImage),
+      'barber-cta--short': !compact && resolvedHeroHeight < 80,
+      'barber-cta--public': isPublicAnimated,
+    }"
+    :style="{ '--barber-cta-height': String(resolvedHeroHeight) }"
+  >
     <div
       v-if="backgroundImage"
       class="barber-cta__photo"
-      :style="{ backgroundImage: `url('${backgroundImage}')`, ...(resolvedPhotoOpacity !== undefined ? { opacity: resolvedPhotoOpacity } : {}) }"
+      :style="{
+        backgroundImage: `url('${backgroundImage}')`,
+        ...(resolvedPhotoOpacity !== undefined ? { opacity: resolvedPhotoOpacity } : {}),
+        ...(heroPhotoParallaxStyle || {}),
+      }"
       aria-hidden="true"
     >
       <img :src="backgroundImage" alt="" fetchpriority="high" decoding="async" class="barber-cta__lcp-img" />
     </div>
     <div class="barber-cta__shade" :style="{ opacity: resolvedOverlayOpacity, background: overlayBackground }" aria-hidden="true"></div>
-    <div class="barber-cta__gradient" aria-hidden="true"></div>
+    <div class="barber-cta__gradient" :style="heroGradientParallaxStyle" aria-hidden="true"></div>
     <div v-if="!compact" class="barber-cta__dot-field" aria-hidden="true"></div>
 
     <div class="barber-cta__content">
@@ -21,11 +34,15 @@
       <p class="barber-cta__subtitle text-center">{{ subtitle }}</p>
       <p v-if="caption" class="barber-cta__caption">{{ caption }}</p>
       <div class="barber-cta__actions">
-        <RouterLink :to="secondaryLink" class="barber-cta__button barber-cta__button--secondary">
+        <RouterLink :to="secondaryLink" class="barber-cta__button barber-cta__button--secondary motion-feedback">
           <PhoneIcon class="h-4 w-4" aria-hidden="true" />
           {{ secondaryText }}
         </RouterLink>
-        <RouterLink to="/customer/login" class="barber-cta__button barber-cta__button--primary">
+        <RouterLink
+          v-magnetic="isPublicAnimated"
+          to="/customer/login"
+          class="barber-cta__button barber-cta__button--primary motion-feedback"
+        >
           {{ primaryText }}
           <ArrowRightIcon class="h-4 w-4" aria-hidden="true" />
         </RouterLink>
@@ -53,7 +70,7 @@
 
     <!-- Scroll Down Indicator (Desktop & Tablet) -->
     <a
-      v-if="!compact"
+      v-if="!compact && resolvedHeroHeight >= 80"
       href="#features"
       class="barber-cta__scroll-indicator"
       aria-label="Scroll to explore features"
@@ -68,10 +85,12 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { buildOverlayGradient, DEFAULT_OVERLAY_COLOR } from '@/core/utils/heroOverlay';
+import { clampHeroHeight, DEFAULT_HOME_HERO_HEIGHT } from '@/core/utils/heroHeight';
 import { RouterLink } from 'vue-router';
 import { ArrowRightIcon, PhoneIcon } from '@heroicons/vue/24/outline';
+import { vMagnetic } from '@/core/motion/directives';
 
 const props = defineProps({
   title: { type: String, default: 'Precision Cuts.\nMade for You.' },
@@ -87,7 +106,30 @@ const props = defineProps({
   imageOpacity: { type: [Number, String], default: null },
   overlayOpacity: { type: [Number, String], default: null },
   overlayColor: { type: String, default: DEFAULT_OVERLAY_COLOR },
+  heroHeight: { type: [Number, String], default: null },
   compact: { type: Boolean, default: false }
+});
+
+const isPublicLayout = inject('isPublicLayout', false);
+const publicScroll = inject('publicScroll', null);
+const isPublicAnimated = computed(() => Boolean(isPublicLayout) && !props.compact);
+
+const parallaxRatio = computed(() => {
+  if (!isPublicAnimated.value || !publicScroll?.scrollY) return 0;
+  return Math.min(1, Math.max(0, publicScroll.scrollY.value / 700));
+});
+
+const heroPhotoParallaxStyle = computed(() => {
+  if (!isPublicAnimated.value || parallaxRatio.value <= 0) return null;
+  const shift = (parallaxRatio.value * 96).toFixed(2);
+  const scale = (1 + parallaxRatio.value * 0.12).toFixed(4);
+  return { transform: `translate3d(0, ${shift}px, 0) scale(${scale})` };
+});
+
+const heroGradientParallaxStyle = computed(() => {
+  if (!isPublicAnimated.value || parallaxRatio.value <= 0) return undefined;
+  const shift = (parallaxRatio.value * 42).toFixed(2);
+  return { transform: `translate3d(0, ${shift}px, 0)` };
 });
 
 const titleParts = computed(() => {
@@ -134,10 +176,13 @@ const resolvedOverlayOpacity = computed(() => {
 
 const overlayBackground = computed(() => buildOverlayGradient(props.overlayColor));
 
+const resolvedHeroHeight = computed(() => clampHeroHeight(props.heroHeight, DEFAULT_HOME_HERO_HEIGHT));
+
 const scrollToFeatures = () => {
   const el = document.getElementById('features');
   if (el) {
-    el.scrollIntoView({ behavior: 'smooth' });
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 };
 </script>
@@ -149,15 +194,9 @@ const scrollToFeatures = () => {
   display: flex;
   flex-shrink: 0;
   box-sizing: border-box;
-  height: 110vh;
-  height: 110svh;
-  height: 110dvh;
-  min-height: 110vh;
-  min-height: 110svh;
-  min-height: 110dvh;
-  max-height: 110vh;
-  max-height: 110svh;
-  max-height: 110dvh;
+  min-height: calc(var(--barber-cta-height, 110) * 1vh);
+  min-height: calc(var(--barber-cta-height, 110) * 1svh);
+  min-height: calc(var(--barber-cta-height, 110) * 1dvh);
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -166,7 +205,7 @@ const scrollToFeatures = () => {
     radial-gradient(ellipse at 50% 48%, rgba(255, 153, 0, 0.08), transparent 58%),
     var(--color-bg-primary);
   color: var(--color-text-primary);
-  transition: background-color 300ms ease, color 300ms ease;
+  transition: min-height 250ms ease, background-color 300ms ease, color 300ms ease;
 }
 
 .barber-cta--has-image {
@@ -257,11 +296,16 @@ const scrollToFeatures = () => {
 
 .barber-cta__content {
   position: relative;
-  z-index: 10;
+  z-index: 16;
   width: min(100%, 960px);
   padding: 0 1.5rem;
   margin: 0 auto;
   text-align: center;
+}
+
+.barber-cta--short {
+  padding-top: clamp(4.5rem, 8vh, 6rem);
+  padding-bottom: clamp(3.5rem, 6vh, 5rem);
 }
 
 /* ============================================================
@@ -278,6 +322,10 @@ const scrollToFeatures = () => {
   z-index: 2;
   overflow: hidden;
   line-height: 0;
+}
+
+.barber-cta--short .barber-cta__bottom-wave {
+  height: clamp(28px, 4.5vw, 52px);
 }
 
 .barber-cta__wave-svg {
@@ -448,7 +496,7 @@ const scrollToFeatures = () => {
   font-size: 1rem;
   font-weight: 650;
   text-decoration: none;
-  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+  transition: transform 180ms ease;
 }
 
 .barber-cta__button:hover {
@@ -456,29 +504,49 @@ const scrollToFeatures = () => {
 }
 
 .barber-cta__button--primary {
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--oled-gold-rim, var(--color-accent));
+  background: var(--oled-btn-primary-bg, var(--color-accent));
   color: var(--color-accent-foreground);
-  box-shadow: 0 6px 20px rgba(255, 153, 0, 0.3);
+  box-shadow: var(--oled-btn-primary-shadow, 0 6px 20px rgba(255, 153, 0, 0.3));
+}
+
+.barber-cta__button--primary::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -65%;
+  width: 48%;
+  transform: skewX(-24deg) translateX(0);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.4) 50%, transparent 100%);
+  pointer-events: none;
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.barber-cta__button--primary:hover::after {
+  transform: skewX(-24deg) translateX(420%);
 }
 
 .barber-cta__button--primary:hover {
   border-color: var(--color-accent-hover);
-  background: var(--color-accent-hover);
-  box-shadow: 0 8px 26px rgba(255, 153, 0, 0.42);
+  filter: brightness(1.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 30px rgba(255, 153, 0, 0.45);
 }
 
 .barber-cta__button--secondary {
   border: 1px solid var(--color-border);
-  background: var(--color-bg-secondary);
+  background: var(--oled-glass-bg, var(--color-bg-secondary));
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
   color: var(--color-accent);
-  box-shadow: 0 3px 12px var(--color-shadow);
+  box-shadow: var(--oled-specular-rim), 0 6px 20px var(--color-shadow);
 }
 
 .barber-cta__button--secondary:hover {
-  border-color: var(--color-accent);
+  border-color: var(--oled-gold-rim, var(--color-accent));
   background: var(--color-bg-tertiary);
   color: var(--color-accent-hover);
+  box-shadow: var(--oled-specular-rim), 0 10px 26px var(--color-shadow);
 }
 
 .barber-cta--preview {
@@ -620,9 +688,43 @@ const scrollToFeatures = () => {
 
 @media (prefers-reduced-motion: reduce) {
   .barber-cta__button,
-  .barber-cta__scroll-dot {
+  .barber-cta__scroll-dot,
+  .barber-cta__photo,
+  .barber-cta__gradient,
+  .barber-cta--public .barber-cta__title,
+  .barber-cta--public .barber-cta__subtitle,
+  .barber-cta--public .barber-cta__caption,
+  .barber-cta--public .barber-cta__actions {
     transition: none;
     animation: none;
   }
+  .barber-cta__photo,
+  .barber-cta__gradient {
+    transform: none !important;
+  }
+}
+
+@keyframes barber-hero-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.barber-cta--public .barber-cta__title {
+  animation: barber-hero-enter 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.barber-cta--public .barber-cta__subtitle {
+  animation: barber-hero-enter 0.65s cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+}
+.barber-cta--public .barber-cta__caption {
+  animation: barber-hero-enter 0.65s cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+}
+.barber-cta--public .barber-cta__actions {
+  animation: barber-hero-enter 0.65s cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
 }
 </style>

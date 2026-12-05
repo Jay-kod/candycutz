@@ -3,13 +3,13 @@
     <!-- Error Alert Banner -->
     <div
       v-if="error"
-      class="flex items-center justify-between rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs text-rose-400"
+      class="flex items-center justify-between rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-400"
     >
       <span>{{ error }}</span>
       <button
         type="button"
         @click="loadSettings"
-        class="rounded-lg bg-rose-500/20 px-3 py-1 font-semibold text-rose-300 hover:bg-rose-500/30 transition-colors"
+        class="rounded-lg bg-rose-500/20 px-3 py-1 font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/30 transition-colors"
       >
         Retry
       </button>
@@ -70,7 +70,7 @@
           :disabled="saving"
           class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6700] to-amber-500 py-3 text-xs font-bold text-white shadow-lg shadow-[#FF6700]/25 transition-all"
         >
-          <span v-if="saving" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+          <span v-if="saving" class="h-4 w-4 animate-spin rounded-full border-2 border-theme-border border-t-transparent"></span>
           <span>{{ saving ? 'Saving Changes...' : `Save ${currentPage.label} Hero` }}</span>
         </button>
       </div>

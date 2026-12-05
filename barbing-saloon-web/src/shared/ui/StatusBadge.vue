@@ -67,7 +67,7 @@ const statusConfig = computed(() => {
     case 'online':
       return {
         label: s.charAt(0).toUpperCase() + s.slice(1),
-        classes: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+        classes: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/35',
         dotClass: 'bg-emerald-500 animate-pulse',
       };
 
@@ -79,7 +79,7 @@ const statusConfig = computed(() => {
     case 'draft':
       return {
         label: s === 'pending_verification' ? 'Pending Review' : s.charAt(0).toUpperCase() + s.slice(1).replace('_', ' '),
-        classes: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+        classes: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/35',
         dotClass: 'bg-amber-500 animate-pulse',
       };
 
@@ -92,7 +92,7 @@ const statusConfig = computed(() => {
     case 'inactive':
       return {
         label: s === 'no_show' ? 'No Show' : s.charAt(0).toUpperCase() + s.slice(1),
-        classes: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+        classes: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/35',
         dotClass: 'bg-rose-500',
       };
 
@@ -105,7 +105,7 @@ const statusConfig = computed(() => {
     case 'refunded':
       return {
         label: s.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-        classes: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+        classes: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/35',
         dotClass: 'bg-sky-500',
       };
 
@@ -113,7 +113,7 @@ const statusConfig = computed(() => {
     default:
       return {
         label: s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Unknown',
-        classes: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
+        classes: 'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/30',
         dotClass: 'bg-slate-400',
       };
   }

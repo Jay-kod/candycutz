@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Services Grid -->
-    <div v-if="services.length > 0" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div v-if="services.length > 0" class="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <BrowseServiceCard
         v-for="service in services"
         :key="service.id"
@@ -13,7 +13,7 @@
     </div>
 
     <!-- Empty State -->
-    <div v-else class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-20 px-6 text-center backdrop-blur-sm">
+    <div v-else class="rounded-xl sm:rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-12 sm:py-20 px-4 sm:px-6 text-center backdrop-blur-sm">
       <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-bg-tertiary)] border border-[var(--color-border)] text-[var(--color-accent)] mb-4 shadow-inner">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6" />

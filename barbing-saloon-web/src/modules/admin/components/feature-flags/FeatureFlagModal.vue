@@ -6,24 +6,24 @@
       @click.self="$emit('update:modelValue', false)"
     >
       <div 
-        class="w-full max-w-lg rounded-[2rem] bg-[#12161C] border border-white/[0.08] p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden"
+        class="w-full max-w-lg rounded-[2rem] bg-theme-surface border border-theme-border p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden"
       >
         <!-- Background Ambient Glow -->
         <div class="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-admin/10 blur-[80px] pointer-events-none"></div>
 
         <!-- Header -->
-        <div class="flex items-center justify-between pb-4 border-b border-white/[0.06] relative z-10">
+        <div class="flex items-center justify-between pb-4 border-b border-theme-border relative z-10">
           <div>
-            <h3 class="font-display text-xl font-bold text-white tracking-tight">
+            <h3 class="font-display text-xl font-bold text-theme-text tracking-tight">
               {{ editingFlag ? 'Edit Feature Flag' : 'Configure New Feature Flag' }}
             </h3>
-            <p class="text-xs text-white/50 mt-0.5">
+            <p class="text-xs text-theme-muted mt-0.5">
               {{ editingFlag ? 'Adjust the web rollout percentage and active state.' : 'Define a unique key and web rollout scope.' }}
             </p>
           </div>
           <button 
             @click="$emit('update:modelValue', false)" 
-            class="p-2 rounded-xl text-white/40 hover:text-white hover:bg-white/[0.06] transition-colors"
+            class="p-2 rounded-xl text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle transition-colors"
           >
             <XMarkIcon class="h-5 w-5" />
           </button>
@@ -33,8 +33,8 @@
         <form @submit.prevent="$emit('save')" class="space-y-5 relative z-10">
           <!-- Flag Key (Identifier) -->
           <div class="space-y-1.5">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-white/50">
-              Flag Key (Unique Identifier) <span class="text-admin">*</span>
+            <label class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">
+              Flag Key (Unique Identifier) <span class="text-admin-dark dark:text-admin-light">*</span>
             </label>
             <input 
               v-model="form.key" 
@@ -42,45 +42,45 @@
               required
               :disabled="!!editingFlag"
               placeholder="e.g. instant_booking_checkout"
-              class="w-full px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-white text-xs font-mono placeholder:text-white/20 focus:outline-none focus:border-admin/50 focus:bg-white/[0.06] transition-all disabled:opacity-50" 
+              class="w-full px-4 py-2.5 rounded-xl bg-theme-surface-subtle border border-theme-border text-theme-text text-xs font-mono placeholder:text-theme-muted/60 focus:outline-none focus:border-admin/50 focus:bg-theme-surface-subtle transition-all disabled:opacity-50"
             />
-            <p class="text-[10px] text-white/30">Snake_case recommended. Used by the web portal to evaluate feature status.</p>
+            <p class="text-[10px] text-theme-muted/60">Snake_case recommended. Used by the web portal to evaluate feature status.</p>
           </div>
 
           <!-- Display Name -->
           <div class="space-y-1.5">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-white/50">
-              Display Name <span class="text-admin">*</span>
+            <label class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">
+              Display Name <span class="text-admin-dark dark:text-admin-light">*</span>
             </label>
             <input 
               v-model="form.name" 
               type="text" 
               required
               placeholder="e.g. Instant Booking Checkout"
-              class="w-full px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-white text-xs placeholder:text-white/20 focus:outline-none focus:border-admin/50 focus:bg-white/[0.06] transition-all" 
+              class="w-full px-4 py-2.5 rounded-xl bg-theme-surface-subtle border border-theme-border text-theme-text text-xs placeholder:text-theme-muted/60 focus:outline-none focus:border-admin/50 focus:bg-theme-surface-subtle transition-all"
             />
           </div>
 
           <!-- Description -->
           <div class="space-y-1.5">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-white/50">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">
               Operational Description
             </label>
             <textarea 
               v-model="form.description" 
               rows="2" 
               placeholder="Explain which user flows or components this flag controls..."
-              class="w-full px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-white text-xs placeholder:text-white/20 focus:outline-none focus:border-admin/50 focus:bg-white/[0.06] resize-none transition-all"
+              class="w-full px-4 py-2.5 rounded-xl bg-theme-surface-subtle border border-theme-border text-theme-text text-xs placeholder:text-theme-muted/60 focus:outline-none focus:border-admin/50 focus:bg-theme-surface-subtle resize-none transition-all"
             ></textarea>
           </div>
 
           <!-- Rollout Percentage Slider -->
           <div class="space-y-2 pt-1">
             <div class="flex items-center justify-between">
-              <label class="text-[11px] font-bold uppercase tracking-wider text-white/50">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-theme-muted">
                 Rollout Percentage
               </label>
-              <span class="font-mono text-xs font-bold text-admin">{{ form.rollout_percentage }}% traffic</span>
+              <span class="font-mono text-xs font-bold text-admin-dark dark:text-admin-light">{{ form.rollout_percentage }}% traffic</span>
             </div>
             <input 
               type="range" 
@@ -88,36 +88,36 @@
               min="0" 
               max="100" 
               step="5"
-              class="w-full h-2 rounded-full appearance-none bg-white/[0.08] accent-admin cursor-pointer" 
+              class="w-full h-2 rounded-full appearance-none bg-theme-surface-subtle accent-admin cursor-pointer"
             />
-            <div class="flex items-center justify-between text-[10px] text-white/30 font-mono">
-              <button type="button" @click="form.rollout_percentage = 0" class="hover:text-white">0%</button>
-              <button type="button" @click="form.rollout_percentage = 25" class="hover:text-white">25%</button>
-              <button type="button" @click="form.rollout_percentage = 50" class="hover:text-white">50%</button>
-              <button type="button" @click="form.rollout_percentage = 75" class="hover:text-white">75%</button>
-              <button type="button" @click="form.rollout_percentage = 100" class="hover:text-white">100%</button>
+            <div class="flex items-center justify-between text-[10px] text-theme-muted/60 font-mono">
+              <button type="button" @click="form.rollout_percentage = 0" class="hover:text-theme-text">0%</button>
+              <button type="button" @click="form.rollout_percentage = 25" class="hover:text-theme-text">25%</button>
+              <button type="button" @click="form.rollout_percentage = 50" class="hover:text-theme-text">50%</button>
+              <button type="button" @click="form.rollout_percentage = 75" class="hover:text-theme-text">75%</button>
+              <button type="button" @click="form.rollout_percentage = 100" class="hover:text-theme-text">100%</button>
             </div>
           </div>
 
           <!-- Active State Checkbox -->
-          <div class="flex items-center gap-3 p-3.5 rounded-xl border border-white/[0.08] bg-white/[0.02]">
+          <div class="flex items-center gap-3 p-3.5 rounded-xl border border-theme-border bg-theme-surface/[0.02]">
             <input 
               type="checkbox" 
               id="active_state" 
               v-model="form.is_active" 
               class="h-4 w-4 rounded accent-emerald-500 cursor-pointer" 
             />
-            <label for="active_state" class="text-xs text-white/80 cursor-pointer font-medium select-none">
+            <label for="active_state" class="text-xs text-theme-text/80 cursor-pointer font-medium select-none">
               Flag is active immediately upon saving
             </label>
           </div>
 
           <!-- Actions -->
-          <div class="flex items-center gap-3 pt-3 border-t border-white/[0.06]">
+          <div class="flex items-center gap-3 pt-3 border-t border-theme-border">
             <button 
               type="button" 
               @click="$emit('update:modelValue', false)"
-              class="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/60 hover:text-white text-xs font-semibold transition-all"
+              class="px-4 py-2.5 rounded-xl bg-theme-surface-subtle hover:bg-theme-surface-subtle text-theme-muted hover:text-theme-text text-xs font-semibold transition-all"
             >
               Cancel
             </button>

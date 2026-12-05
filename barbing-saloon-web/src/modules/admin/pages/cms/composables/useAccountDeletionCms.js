@@ -1,9 +1,14 @@
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount, getCurrentInstance } from 'vue';
 import { getActivePinia } from 'pinia';
 import { useToast } from '@/core/composables/useToast';
 import api from '@/shared/api/client';
 import { getStorageUrl } from '@/core/utils/url';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
+import {
+  clampHeroHeight,
+  DEFAULT_PAGE_HERO_HEIGHT,
+  resolveHeroHeightFromSettings
+} from '@/core/utils/heroHeight';
 import { DEFAULT_ACCOUNT_DELETION_CONTENT } from './accountDeletionConstants';
 
 export function useAccountDeletionCms() {
@@ -18,6 +23,7 @@ export function useAccountDeletionCms() {
 
   const heroImage = ref('');
   const heroOpacity = ref(76);
+  const heroHeight = ref(DEFAULT_PAGE_HERO_HEIGHT);
   const selectedHeroImage = ref(null);
   const removeHeroImage = ref(false);
   const localPreviewUrl = ref('');
@@ -50,7 +56,8 @@ export function useAccountDeletionCms() {
     if (!initialSnapshot.value) return false;
     const current = JSON.stringify({
       content: content.value,
-      heroOpacity: heroOpacity.value
+      heroOpacity: heroOpacity.value,
+      heroHeight: heroHeight.value
     });
     return initialSnapshot.value !== current;
   });
@@ -84,10 +91,14 @@ export function useAccountDeletionCms() {
     clearPreviewUrl();
   };
 
+  let latestFetchToken = 0;
+
   const fetchContent = async () => {
+    const token = ++latestFetchToken;
     loading.value = true;
     try {
       const response = await api.get('/v1/admin/settings');
+      if (token !== latestFetchToken) return;
       const data = response.data?.data || {};
       if (data) {
         if (data.account_deletion_title) content.value.account_deletion_title = String(data.account_deletion_title);
@@ -104,25 +115,34 @@ export function useAccountDeletionCms() {
 
         heroImage.value = data.page_hero_account_deletion_image || '';
         heroOpacity.value = Number(data.page_hero_account_deletion_overlay_opacity ?? 76);
+        heroHeight.value = resolveHeroHeightFromSettings(data, 'account_deletion');
 
         initialSnapshot.value = JSON.stringify({
           content: content.value,
-          heroOpacity: heroOpacity.value
+          heroOpacity: heroOpacity.value,
+          heroHeight: heroHeight.value
         });
         lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       }
     } catch (error) {
+      if (token !== latestFetchToken) return;
       console.error('Failed to load account deletion CMS settings:', error);
     } finally {
-      loading.value = false;
+      if (token === latestFetchToken) {
+        loading.value = false;
+      }
     }
   };
 
   const saveContent = async (imageInputRef) => {
+    if (saving.value) return;
     if (!content.value.account_deletion_title?.trim()) {
       toast.error('Please enter an account deletion title.');
       return;
     }
+
+    const normalizedHeight = clampHeroHeight(heroHeight.value, DEFAULT_PAGE_HERO_HEIGHT);
+    heroHeight.value = normalizedHeight;
 
     saving.value = true;
     try {
@@ -134,6 +154,7 @@ export function useAccountDeletionCms() {
       formData.append('settings[account_deletion_identifier_placeholder]', content.value.account_deletion_identifier_placeholder || '');
       formData.append('settings[account_deletion_reason_placeholder]', content.value.account_deletion_reason_placeholder || '');
       formData.append('settings[page_hero_account_deletion_overlay_opacity]', String(heroOpacity.value));
+      formData.append('settings[page_hero_account_deletion_height]', String(normalizedHeight));
       formData.append('page_hero_page', 'account_deletion');
 
       if (selectedHeroImage.value) {
@@ -152,6 +173,9 @@ export function useAccountDeletionCms() {
       const data = response.data?.data;
       if (data) {
         heroImage.value = data.page_hero_account_deletion_image || '';
+        if (data.page_hero_account_deletion_height !== undefined && data.page_hero_account_deletion_height !== null) {
+          heroHeight.value = resolveHeroHeightFromSettings(data, 'account_deletion');
+        }
       }
       selectedHeroImage.value = null;
       removeHeroImage.value = false;
@@ -162,15 +186,20 @@ export function useAccountDeletionCms() {
 
       initialSnapshot.value = JSON.stringify({
         content: content.value,
-        heroOpacity: heroOpacity.value
+        heroOpacity: heroOpacity.value,
+        heroHeight: heroHeight.value
       });
       lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     } catch (error) {
-      toast.error('Failed to save changes. Please try again.');
+      toast.error(error?.response?.data?.message || 'Failed to save changes. Please try again.');
     } finally {
       saving.value = false;
     }
   };
+
+  if (getCurrentInstance()) {
+    onBeforeUnmount(clearPreviewUrl);
+  }
 
   return {
     content,
@@ -181,6 +210,7 @@ export function useAccountDeletionCms() {
     activeTab,
     heroImage,
     heroOpacity,
+    heroHeight,
     selectedHeroImage,
     removeHeroImage,
     previewHeroImage,

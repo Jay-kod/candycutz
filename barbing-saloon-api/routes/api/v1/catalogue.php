@@ -93,6 +93,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/blog/{id}/react', [BlogApiController::class, 'removeReaction'])->whereNumber('id');
 
     Route::middleware('check.role:admin,super_admin')->group(function () {
+        Route::post('/services/bulk', [ServiceApiController::class, 'bulkStore']);
+
         // Services Approval / Rejection
         Route::patch('/services/{id}/approve', [ServiceApiController::class, 'approve'])->whereNumber('id');
         Route::patch('/services/{id}/reject', [ServiceApiController::class, 'reject'])->whereNumber('id');

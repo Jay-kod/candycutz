@@ -80,6 +80,11 @@ CandyCutz enforces a single canonical database tier supporting the monolithic La
 8. **`galleries`, `blog_posts`, `testimonials`**
    * CMS content tables managed by administrators and displayed across web and mobile experiences.
 
+9. **`facilities` and `facility_service`**
+   * The `facilities` table stores published shop tools, furniture, amenities, hygiene information, alt text, image dimensions, active status, and display order.
+   * `facility_service` is a composite-primary-key pivot linking facilities to services.
+   * Public facilities are indexed by `(is_active, category, sort_order)` and service detail lookups use the service-side relationship index.
+
 ---
 
 ## 3. Indexing Strategy & Performance Rationale

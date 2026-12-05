@@ -12,7 +12,7 @@
     <section class="bg-[var(--color-bg-primary)] px-4 py-12 sm:px-6 sm:py-16">
       <div class="mx-auto max-w-4xl space-y-8">
         <!-- Live Consent Widget Showcase Banner (Exact reference visual simulation) -->
-        <article class="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-sm">
+        <article data-reveal="scale" class="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-sm">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-theme-border">
             <div class="space-y-1">
               <div class="flex items-center gap-2">
@@ -100,7 +100,7 @@
         </article>
 
         <!-- Detailed Category Preferences Form -->
-        <article class="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-6 shadow-sm">
+        <article data-reveal class="rounded-2xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-6 shadow-sm">
           <div class="border-b border-theme-border pb-4">
             <h2 class="text-xl font-bold text-theme-text">Granular Cookie Categories</h2>
             <p class="mt-1 text-xs sm:text-sm text-theme-muted">
@@ -219,7 +219,7 @@
         </article>
 
         <!-- Compliance & Regulatory Assurance Footnote -->
-        <div class="rounded-xl border border-theme-border bg-theme-surface/50 p-6 space-y-2 text-xs text-theme-muted leading-relaxed">
+        <div data-reveal class="rounded-xl border border-theme-border bg-theme-surface/50 p-6 space-y-2 text-xs text-theme-muted leading-relaxed">
           <h4 class="font-bold text-theme-text uppercase tracking-wider text-[11px]">Privacy & Regulatory Compliance</h4>
           <p>
             CandyCutz complies with the Nigeria Data Protection Act (NDPA) and global privacy principles. We never sell your personal information or store sensitive banking details in browser storage. For additional details regarding your user rights and appointment data protection, review our 
@@ -237,8 +237,11 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import PublicLayout from '../../../core/layouts/PublicLayout.vue';
 import PageHero from '@/shared/ui/PageHero.vue';
+import { useScrollReveal } from '../../../core/composables/useScrollReveal';
 import { useCookieConsent } from '@/shared/composables/useCookieConsent';
 import { publicApi } from '@/shared/api/old_publicApi';
+
+useScrollReveal();
 
 const {
   categories,

@@ -357,3 +357,43 @@ it('uploads and exposes a public page hero background image', function () {
     expect($homeImage->group)->toBe('hero');
     expect(Storage::disk('public')->exists(str_replace('/storage/', '', $homeImage->value)))->toBeTrue();
 });
+
+it('persists, validates, and exposes configurable page header heights', function () {
+    $admin = User::factory()->admin()->create();
+
+    foreach (['15', '24', '121', 'abc'] as $invalidHeight) {
+        $this->actingAs($admin)->postJson('/api/v1/admin/settings', [
+            'settings' => [
+                'page_hero_privacy_height' => $invalidHeight,
+            ],
+        ])->assertStatus(422);
+    }
+
+    $this->actingAs($admin)->postJson('/api/v1/admin/settings', [
+        'settings' => [
+            'page_hero_privacy_height' => '25',
+            'page_hero_contact_height' => '120',
+            'page_hero_home_height' => '85',
+        ],
+    ])->assertStatus(200);
+
+    expect(Setting::where('key', 'page_hero_privacy_height')->value('group'))->toBe('hero');
+
+    $this->getJson('/api/v1/settings')
+        ->assertStatus(200)
+        ->assertJsonPath('data.hero_height', '85')
+        ->assertJsonPath('data.page_hero_home_height', '85')
+        ->assertJsonPath('data.page_hero_privacy_height', '25')
+        ->assertJsonPath('data.page_hero_contact_height', '120');
+
+    $this->actingAs($admin)->postJson('/api/v1/admin/settings', [
+        'settings' => [
+            'hero_height' => '95',
+        ],
+    ])->assertStatus(200);
+
+    $this->getJson('/api/v1/settings')
+        ->assertStatus(200)
+        ->assertJsonPath('data.hero_height', '95')
+        ->assertJsonPath('data.page_hero_home_height', '95');
+});

@@ -1,13 +1,13 @@
 <template>
-  <div class="w-full my-4" data-testid="social-auth-buttons">
-    <div class="flex items-center gap-3 mb-3.5">
+  <div class="w-full my-2.5 sm:my-4" data-testid="social-auth-buttons">
+    <div class="flex items-center gap-3 mb-2 sm:mb-3.5">
       <div class="flex-1 h-px bg-theme-border/60"></div>
       <span class="text-[10px] uppercase tracking-wider text-theme-muted font-semibold shrink-0">{{ label }}</span>
       <div class="flex-1 h-px bg-theme-border/60"></div>
     </div>
 
     <!-- Error message if social auth fails -->
-    <p v-if="socialError" class="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-xs text-red-400 font-medium mb-3 flex items-center gap-2">
+    <p v-if="socialError" class="bg-red-500/10 border border-red-500/30 rounded-xl p-2.5 text-xs text-red-400 font-medium mb-2.5 flex items-center gap-2">
       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-red-400" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
       </svg>
@@ -21,7 +21,7 @@
       :disabled="socialBusy"
       data-testid="google-signin-btn"
       :aria-label="socialBusy ? 'Connecting to Google...' : displayButtonText"
-      class="group relative flex w-full min-h-[44px] items-center justify-center gap-3 rounded-lg border border-neutral-200/90 bg-white px-4 py-2.5 text-sm font-semibold text-obsidian shadow-sm transition-all duration-300 hover:border-gold/60 hover:bg-neutral-50 hover:shadow-[0_0_20px_rgba(212,175,55,0.22)] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-gold/50 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer touch-manipulation select-none"
+      class="group relative flex w-full min-h-[40px] sm:min-h-[44px] items-center justify-center gap-2.5 sm:gap-3 rounded-xl border border-neutral-200/90 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-obsidian shadow-sm transition-all duration-300 hover:border-gold/60 hover:bg-neutral-50 hover:shadow-[0_0_20px_rgba(212,175,55,0.22)] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-gold/50 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer touch-manipulation select-none"
     >
       <svg
         v-if="!socialBusy"

@@ -2,10 +2,10 @@
   <AdminLayout>
     <section class="mx-auto max-w-7xl space-y-6 px-4 pb-16 pt-2 sm:px-6 lg:px-8">
       <div v-if="loading" class="animate-pulse space-y-6">
-        <div class="h-44 rounded-3xl border border-white/[0.08] bg-[#12161C]"></div>
+        <div class="h-44 rounded-3xl border border-theme-border bg-theme-surface"></div>
         <div class="grid gap-6 lg:grid-cols-12">
-          <div class="h-[760px] rounded-3xl bg-[#12161C] lg:col-span-8"></div>
-          <div class="h-[520px] rounded-3xl bg-[#12161C] lg:col-span-4"></div>
+          <div class="h-[760px] rounded-3xl bg-theme-surface lg:col-span-8"></div>
+          <div class="h-[520px] rounded-3xl bg-theme-surface lg:col-span-4"></div>
         </div>
       </div>
 
@@ -14,13 +14,13 @@
 
         <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           <form class="space-y-5 lg:col-span-8" @submit.prevent="savePost">
-            <section class="space-y-4 rounded-3xl border border-white/[0.08] bg-[#12161C] p-5 shadow-2xl sm:p-7">
+            <section class="space-y-4 rounded-3xl border border-theme-border bg-theme-surface p-5 shadow-2xl sm:p-7">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 class="text-xs font-bold uppercase tracking-wider text-white">Featured cover image</h2>
-                  <p class="mt-1 text-[11px] text-slate-400">Horizontal banner for the article and blog cards.</p>
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-theme-text">Featured cover image</h2>
+                  <p class="mt-1 text-[11px] text-theme-muted">Horizontal banner for the article and blog cards.</p>
                 </div>
-                <span v-if="previewImage" class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-emerald-400">
+                <span v-if="previewImage" class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                   Image ready
                 </span>
               </div>
@@ -28,7 +28,7 @@
               <div
                 class="group relative flex min-h-52 items-center justify-center overflow-hidden rounded-2xl border-2 transition"
                 :class="[
-                  isDragging ? 'scale-[0.99] border-admin bg-admin/5' : 'border-dashed border-white/[0.15] bg-[#0B0F13] hover:border-admin/50',
+                  isDragging ? 'scale-[0.99] border-admin bg-admin/5' : 'border-dashed border-theme-border bg-theme-bg hover:border-admin/50',
                   previewImage ? 'border-solid' : '',
                 ]"
                 @dragover="onDragOver"
@@ -37,38 +37,38 @@
               >
                 <input
                   type="file"
-                  accept="image/*"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                   aria-label="Upload featured cover image"
                   class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                   @change="onFileSelected"
                 />
                 <img v-if="previewImage" :src="previewImage" alt="Cover preview" class="absolute inset-0 h-full w-full object-cover" />
                 <div v-if="previewImage" class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition group-hover:opacity-100">
-                  <span class="rounded-xl border border-white/10 bg-black/80 px-4 py-2 text-xs font-semibold text-white">
-                    <PhotoIcon class="mr-2 inline h-4 w-4 text-admin-light" />Replace cover image
+                  <span class="rounded-xl border border-theme-border bg-black/80 px-4 py-2 text-xs font-semibold text-theme-text">
+                    <PhotoIcon class="mr-2 inline h-4 w-4 text-admin-dark dark:text-admin-light" />Replace cover image
                   </span>
                 </div>
-                <div v-else class="pointer-events-none px-6 py-10 text-center text-slate-400 transition group-hover:text-admin-light">
+                <div v-else class="pointer-events-none px-6 py-10 text-center text-theme-muted transition group-hover:text-admin-dark dark:group-hover:text-admin-light">
                   <PhotoIcon class="mx-auto mb-3 h-8 w-8" />
-                  <p class="text-xs font-semibold text-white">Click or drag a cover image here</p>
-                  <p class="mt-1 text-[10px] text-slate-500">Recommended 1200 x 630px · JPG, PNG, or WebP · Max 2MB</p>
+                  <p class="text-xs font-semibold text-theme-text">Click or drag a cover image here</p>
+                  <p class="mt-1 text-[10px] text-theme-muted">Recommended 1200 x 630px · JPG, PNG, or WebP · Max 2MB</p>
                 </div>
               </div>
             </section>
 
             <BlogTitleExcerptCard v-model:title="form.title" v-model:excerpt="form.excerpt" :preview-slug="previewSlug" />
 
-            <section class="space-y-4 rounded-3xl border border-white/[0.08] bg-[#12161C] p-5 shadow-2xl sm:p-7">
+            <section class="space-y-4 rounded-3xl border border-theme-border bg-theme-surface p-5 shadow-2xl sm:p-7">
               <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <label for="article-content" class="text-xs font-bold uppercase tracking-wider text-white">Article content <span class="text-admin-light">*</span></label>
-                  <p class="mt-1 text-[11px] text-slate-400">Write the full article. Basic Markdown formatting is available below.</p>
+                  <label for="article-content" class="text-xs font-bold uppercase tracking-wider text-theme-text">Article content <span class="text-admin-dark dark:text-admin-light">*</span></label>
+                  <p class="mt-1 text-[11px] text-theme-muted">Write the full article. Basic Markdown formatting is available below.</p>
                 </div>
-                <span class="text-xs text-slate-400">{{ wordCount }} words · {{ readingTime }}</span>
+                <span class="text-xs text-theme-muted">{{ wordCount }} words · {{ readingTime }}</span>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#0B0F13] p-2">
-                <span class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Format</span>
-                <button v-for="format in formats" :key="format.type" type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-white/[0.08] hover:text-white" :title="format.title" @click="insertFormatting(format.type)">
+              <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-theme-border bg-theme-bg p-2">
+                <span class="px-2 text-[10px] font-bold uppercase tracking-wider text-theme-muted">Format</span>
+                <button v-for="format in formats" :key="format.type" type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-theme-text transition hover:bg-theme-surface-subtle hover:text-theme-text" :title="format.title" @click="insertFormatting(format.type)">
                   {{ format.label }}
                 </button>
               </div>
@@ -78,7 +78,7 @@
                 v-model="form.content"
                 rows="16"
                 required
-                class="w-full resize-y rounded-2xl border border-white/[0.08] bg-[#0B0F13] p-4 text-sm leading-relaxed text-slate-200 outline-none transition placeholder:text-slate-500 focus:border-admin/50 focus:ring-1 focus:ring-admin/30"
+                class="w-full resize-y rounded-2xl border border-theme-border bg-theme-bg p-4 text-sm leading-relaxed text-theme-text outline-none transition placeholder:text-theme-muted focus:border-admin/50 focus:ring-1 focus:ring-admin/30"
                 placeholder="Write your article content here..."
               ></textarea>
             </section>
@@ -121,10 +121,14 @@ import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import client from '@/shared/api/client';
 import { useToast } from '@/core/composables/useToast';
 import { getStorageUrl } from '@/core/utils/url';
+import { compressImageFile } from '@/shared/utils/compressImage';
 import AdminBlogLivePreview from '@/modules/admin/components/blog/AdminBlogLivePreview.vue';
 import BlogEditorHeader from '@/modules/admin/components/blog/BlogEditorHeader.vue';
 import BlogPublishingCard from '@/modules/admin/components/blog/BlogPublishingCard.vue';
 import BlogTitleExcerptCard from '@/modules/admin/components/blog/BlogTitleExcerptCard.vue';
+
+const MAX_FEATURED_IMAGE_BYTES = 2 * 1024 * 1024;
+const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const router = useRouter();
 const route = useRoute();
@@ -168,11 +172,20 @@ const formattedDate = computed(() => new Date(form.created_at || Date.now()).toL
 }));
 
 function getImageUrl(path) {
-  return path?.startsWith('http') ? path : getStorageUrl(path);
+  return getStorageUrl(path);
 }
 
 function selectFile(file) {
   if (!file) return;
+  const fileType = String(file.type || '').toLowerCase();
+  const hasSupportedExtension = /\.(jpe?g|png|webp)$/i.test(file.name || '');
+  if ((fileType && !SUPPORTED_IMAGE_TYPES.has(fileType)) || (!fileType && !hasSupportedExtension)) {
+    selectedFile.value = null;
+    previewImage.value = form.featured_image ? getImageUrl(form.featured_image) : '';
+    toast.error('Choose a JPG, PNG, or WebP cover image.');
+    return;
+  }
+
   selectedFile.value = file;
   previewImage.value = URL.createObjectURL(file);
 }
@@ -257,6 +270,14 @@ async function loadPost() {
 async function savePost() {
   saving.value = true;
   try {
+    const featuredImage = selectedFile.value
+      ? await compressImageFile(selectedFile.value, { maxDimension: 1920, quality: 0.82 })
+      : null;
+    if (featuredImage && featuredImage.size > MAX_FEATURED_IMAGE_BYTES) {
+      toast.error('This image is still larger than 2 MB after compression. Choose a smaller image.');
+      return;
+    }
+
     const formData = new FormData();
     formData.append('title', form.title);
     formData.append('content', form.content);
@@ -264,7 +285,7 @@ async function savePost() {
     formData.append('is_published', form.is_published ? '1' : '0');
     formData.append('status', form.is_published ? 'published' : 'draft');
     formData.append('author_display', form.author_display || '');
-    if (selectedFile.value) formData.append('featured_image', selectedFile.value);
+    if (featuredImage) formData.append('featured_image', featuredImage);
 
     if (isEditing.value) {
       await client.post(`/admin/blog/${route.params.id}`, formData);
@@ -276,7 +297,7 @@ async function savePost() {
     router.push('/admin/blog');
   } catch (err) {
     console.error('[BlogEditor] Failed to save post:', err);
-    toast.error(err.response?.data?.message || err.response?.data?.error || 'Failed to save article');
+    toast.error(err.response?.data?.message || err.response?.data?.error || err.message || 'Failed to save article');
   } finally {
     saving.value = false;
   }

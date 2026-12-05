@@ -64,14 +64,11 @@ const fetchSettings = async () => {
     console.error('Failed to load privacy settings:', error);
   } finally {
     loading.value = false;
+    initScrollReveal();
   }
 };
 
 onMounted(() => {
-  window.scrollTo(0, 0);
   fetchSettings();
-  setTimeout(() => {
-    initScrollReveal();
-  }, 100);
 });
 </script>

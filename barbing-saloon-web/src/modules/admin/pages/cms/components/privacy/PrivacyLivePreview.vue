@@ -17,7 +17,10 @@
 
     <div class="p-4 sm:p-8 space-y-10">
       <!-- 1. Simulated Page Hero -->
-      <div class="relative overflow-hidden rounded-3xl border border-white/10 p-8 sm:p-12 text-center bg-gradient-to-b from-[#181D24] to-[#0B0F13] shadow-inner">
+      <div
+        class="relative overflow-hidden rounded-3xl border border-white/10 p-8 sm:p-12 text-center bg-gradient-to-b from-[#181D24] to-[#0B0F13] shadow-inner flex flex-col items-center justify-center"
+        :style="{ minHeight: `${resolvedHeroHeight}vh` }"
+      >
         <div 
           v-if="previewHeroImage"
           class="absolute inset-0 bg-cover bg-center"
@@ -93,8 +96,9 @@
 <script setup>
 import { computed } from 'vue';
 import { DocumentTextIcon } from '@heroicons/vue/24/outline';
+import { clampHeroHeight } from '@/core/utils/heroHeight';
 
-defineProps({
+const props = defineProps({
   content: {
     type: Object,
     required: true
@@ -110,8 +114,14 @@ defineProps({
   heroOpacity: {
     type: Number,
     default: 76
+  },
+  heroHeight: {
+    type: Number,
+    default: 100
   }
 });
+
+const resolvedHeroHeight = computed(() => clampHeroHeight(props.heroHeight));
 
 defineEmits(['exit']);
 

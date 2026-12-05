@@ -44,20 +44,36 @@ class SystemBackupApiController
         $backups = [];
         foreach ($files as $file) {
             $filename = $file->getFilename();
-            // Skip hidden or temporary files
-            if (str_starts_with($filename, '.')) {
+            $ext = strtolower($file->getExtension());
+            // Skip hidden files, decrypted download scratch files, active SQLite journal/WAL files, and temporary dump files
+            if (
+                str_starts_with($filename, '.') ||
+                str_starts_with($filename, 'tmp_dec_') ||
+                in_array($ext, ['tmp', 'tmp_dump', 'sqlite-journal', 'sqlite-wal', 'sqlite-shm'], true)
+            ) {
                 continue;
             }
 
-            $bytes = $file->getSize();
-            $ext = strtolower($file->getExtension());
-            $isEnc = $this->encryptionService->isEncrypted($file->getPathname()) || str_ends_with($filename, '.enc');
+            $pathname = $file->getPathname();
+            clearstatcache(true, $pathname);
+            if (! is_file($pathname)) {
+                continue;
+            }
+
+            $bytes = @filesize($pathname);
+            $mtime = @filemtime($pathname);
+            if ($bytes === false || $mtime === false) {
+                // Skip files removed or finalized concurrently mid-scan
+                continue;
+            }
+
+            $isEnc = $this->encryptionService->isEncrypted($pathname) || str_ends_with($filename, '.enc');
 
             $backups[] = [
                 'filename' => $filename,
                 'size_bytes' => $bytes,
                 'size_formatted' => $this->formatBytes($bytes),
-                'created_at' => Carbon::createFromTimestamp($file->getMTime())->toIso8601String(),
+                'created_at' => Carbon::createFromTimestamp($mtime)->toIso8601String(),
                 'extension' => $ext,
                 'is_valid' => in_array($ext, ['sql', 'sqlite', 'gz', 'enc'], true),
                 'is_encrypted' => $isEnc,
@@ -178,10 +194,16 @@ class SystemBackupApiController
         try {
             $exitCode = Artisan::call('db:restore', [
                 'file' => $filePath,
+                '--force' => true,
             ]);
             $output = Artisan::output();
 
             if ($exitCode !== 0) {
+                Log::error('Database snapshot restoration failed.', [
+                    'filename' => $safeFilename,
+                    'command_output' => trim($output),
+                ]);
+
                 return ApiResponse::error('Database restoration failed: '.$output, [], 500, 'RESTORE_FAILED');
             }
 
@@ -191,6 +213,11 @@ class SystemBackupApiController
                 'output' => trim($output),
             ], 'Database restored successfully from backup snapshot');
         } catch (Throwable $e) {
+            Log::error('Database snapshot restoration threw an exception.', [
+                'filename' => $safeFilename,
+                'exception' => $e,
+            ]);
+
             return ApiResponse::error('Database restore error: '.$e->getMessage(), [], 500, 'RESTORE_FAILED');
         }
     }
@@ -244,18 +271,27 @@ class SystemBackupApiController
 
         if ($isEncrypted && $wantsDecrypted) {
             $decryptedFilename = preg_replace('/\.enc$/i', '', $safeFilename);
-            $tempDecrypted = $dir.DIRECTORY_SEPARATOR.'tmp_dec_'.uniqid().'_'.$decryptedFilename;
+            $tempDir = $dir.DIRECTORY_SEPARATOR.'.tmp';
+            if (! File::isDirectory($tempDir)) {
+                File::makeDirectory($tempDir, 0700, true);
+            }
+            $tempDecrypted = $tempDir.DIRECTORY_SEPARATOR.'tmp_dec_'.uniqid().'_'.$decryptedFilename;
 
             try {
                 $this->encryptionService->decryptFile($filePath, $tempDecrypted);
 
                 return response()->streamDownload(function () use ($tempDecrypted) {
-                    $stream = fopen($tempDecrypted, 'rb');
-                    if ($stream !== false) {
-                        fpassthru($stream);
-                        fclose($stream);
+                    try {
+                        $stream = fopen($tempDecrypted, 'rb');
+                        if ($stream !== false) {
+                            fpassthru($stream);
+                            fclose($stream);
+                        }
+                    } finally {
+                        if (file_exists($tempDecrypted)) {
+                            @unlink($tempDecrypted);
+                        }
                     }
-                    @unlink($tempDecrypted);
                 }, $decryptedFilename, [
                     'Content-Type' => 'application/octet-stream',
                     'Content-Length' => (string) File::size($tempDecrypted),

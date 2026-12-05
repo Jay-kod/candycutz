@@ -1,9 +1,14 @@
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount, getCurrentInstance } from 'vue';
 import { getActivePinia } from 'pinia';
 import { useToast } from '@/core/composables/useToast';
 import api from '@/shared/api/client';
 import { getStorageUrl } from '@/core/utils/url';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
+import {
+  clampHeroHeight,
+  DEFAULT_PAGE_HERO_HEIGHT,
+  resolveHeroHeightFromSettings
+} from '@/core/utils/heroHeight';
 
 export function useGalleryCms() {
   const toast = useToast();
@@ -20,6 +25,7 @@ export function useGalleryCms() {
 
   const heroImage = ref('');
   const heroOpacity = ref(76);
+  const heroHeight = ref(DEFAULT_PAGE_HERO_HEIGHT);
   const selectedFile = ref(null);
   const removeImage = ref(false);
   const localPreviewUrl = ref('');
@@ -38,7 +44,8 @@ export function useGalleryCms() {
     if (!initialSnapshot.value) return false;
     const current = JSON.stringify({
       content: content.value,
-      heroOpacity: heroOpacity.value
+      heroOpacity: heroOpacity.value,
+      heroHeight: heroHeight.value
     });
     return initialSnapshot.value !== current;
   });
@@ -80,27 +87,36 @@ export function useGalleryCms() {
     clearPreviewUrl();
   };
 
+  let latestFetchToken = 0;
+
   const fetchContent = async () => {
+    const token = ++latestFetchToken;
     loading.value = true;
     try {
       const response = await api.get('/v1/admin/settings');
+      if (token !== latestFetchToken) return;
       const data = response.data?.data;
       if (data) {
         if (data.gallery_title) content.value.gallery_title = data.gallery_title;
         if (data.gallery_subtitle) content.value.gallery_subtitle = data.gallery_subtitle;
         heroImage.value = data.page_hero_gallery_image || '';
         heroOpacity.value = Number(data.page_hero_gallery_overlay_opacity ?? 76);
+        heroHeight.value = resolveHeroHeightFromSettings(data, 'gallery');
         
         initialSnapshot.value = JSON.stringify({
           content: content.value,
-          heroOpacity: heroOpacity.value
+          heroOpacity: heroOpacity.value,
+          heroHeight: heroHeight.value
         });
         lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       }
     } catch (error) {
+      if (token !== latestFetchToken) return;
       console.error('Failed to load gallery CMS settings:', error);
     } finally {
-      loading.value = false;
+      if (token === latestFetchToken) {
+        loading.value = false;
+      }
     }
   };
 
@@ -120,10 +136,14 @@ export function useGalleryCms() {
   };
 
   const saveContent = async (imageInputRef) => {
+    if (saving.value) return;
     if (!content.value.gallery_title) {
       toast.error('Please enter a gallery page title.');
       return;
     }
+
+    const normalizedHeight = clampHeroHeight(heroHeight.value, DEFAULT_PAGE_HERO_HEIGHT);
+    heroHeight.value = normalizedHeight;
 
     saving.value = true;
     try {
@@ -131,6 +151,7 @@ export function useGalleryCms() {
       formData.append('settings[gallery_title]', content.value.gallery_title);
       formData.append('settings[gallery_subtitle]', content.value.gallery_subtitle);
       formData.append('settings[page_hero_gallery_overlay_opacity]', String(heroOpacity.value));
+      formData.append('settings[page_hero_gallery_height]', String(normalizedHeight));
       formData.append('page_hero_page', 'gallery');
 
       if (selectedFile.value) {
@@ -149,6 +170,9 @@ export function useGalleryCms() {
       const data = response.data?.data;
       if (data) {
         heroImage.value = data.page_hero_gallery_image || '';
+        if (data.page_hero_gallery_height !== undefined && data.page_hero_gallery_height !== null) {
+          heroHeight.value = resolveHeroHeightFromSettings(data, 'gallery');
+        }
       }
       selectedFile.value = null;
       if (imageInputRef && imageInputRef.value) {
@@ -159,16 +183,21 @@ export function useGalleryCms() {
 
       initialSnapshot.value = JSON.stringify({
         content: content.value,
-        heroOpacity: heroOpacity.value
+        heroOpacity: heroOpacity.value,
+        heroHeight: heroHeight.value
       });
       lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     } catch (error) {
       console.error('Failed to save gallery content:', error);
-      toast.error('Failed to save Gallery page settings.');
+      toast.error(error?.response?.data?.message || 'Failed to save Gallery page settings.');
     } finally {
       saving.value = false;
     }
   };
+
+  if (getCurrentInstance()) {
+    onBeforeUnmount(clearPreviewUrl);
+  }
 
   return {
     content,
@@ -179,6 +208,7 @@ export function useGalleryCms() {
     activeTab,
     heroImage,
     heroOpacity,
+    heroHeight,
     selectedFile,
     removeImage,
     previewImage,

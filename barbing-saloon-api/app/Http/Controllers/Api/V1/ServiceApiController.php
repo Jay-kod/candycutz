@@ -12,6 +12,7 @@ use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\CatalogueCache;
 use App\Http\Requests\Api\V1\Admin\StoreServiceCategoryRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateServiceCategoryRequest;
+use App\Http\Requests\StoreBulkServicesRequest;
 use App\Http\Requests\StoreServiceRequest;
 use App\Http\Requests\UpdateServiceRequest;
 use App\Http\Resources\ServiceResource;
@@ -22,6 +23,7 @@ use App\Models\ServiceCategory;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ServiceApiController
@@ -196,6 +198,53 @@ class ServiceApiController
         CatalogueCache::bust('services');
 
         return ApiResponse::success(new ServiceResource($service->refresh()->load(['category', 'barber.user'])), $message, 201);
+    }
+
+    public function bulkStore(StoreBulkServicesRequest $request): JsonResponse
+    {
+        $adminId = $request->user()->id;
+        $items = $request->validated()['services'];
+
+        $services = DB::transaction(function () use ($adminId, $items) {
+            $displayOrder = (int) Service::withTrashed()->max('display_order');
+            $created = [];
+
+            foreach ($items as $item) {
+                $slugBase = Str::slug($item['name']) ?: 'service';
+                do {
+                    $slug = $slugBase.'-'.Str::lower(Str::random(8));
+                } while (Service::withTrashed()->where('slug', $slug)->exists());
+
+                $created[] = Service::create([
+                    'category_id' => $item['category_id'],
+                    'name' => trim($item['name']),
+                    'slug' => $slug,
+                    'description' => $item['description'] ?? '',
+                    'price' => $item['price'],
+                    'duration_minutes' => $item['duration_minutes'],
+                    'is_active' => $item['is_active'],
+                    'is_available' => true,
+                    'approval_status' => 'approved',
+                    'approved_by' => $adminId,
+                    'approved_at' => now(),
+                    'display_order' => ++$displayOrder,
+                ]);
+            }
+
+            return Service::query()
+                ->with(['category', 'barber.user'])
+                ->whereIn('id', collect($created)->pluck('id'))
+                ->orderBy('display_order')
+                ->get();
+        });
+
+        CatalogueCache::bust('services');
+
+        return ApiResponse::success(
+            ServiceResource::collection($services),
+            'Services imported successfully.',
+            201
+        );
     }
 
     public function update(UpdateServiceRequest $request, int $id): JsonResponse

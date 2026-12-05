@@ -1,8 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mount, flushPromises } from '@vue/test-utils';
 import { ref } from 'vue';
 import LoginPage from '../LoginPage.vue';
+import BarberLoginPage from '../BarberLoginPage.vue';
+import AdminLoginPage from '../AdminLoginPage.vue';
 import RegisterPage from '../RegisterPage.vue';
+
+const { loginMock, registerMock, logoutMock } = vi.hoisted(() => ({
+  loginMock: vi.fn(),
+  registerMock: vi.fn(),
+  logoutMock: vi.fn(),
+}));
 
 // Mock dependencies
 vi.mock('@/shared/composables/useBrandIdentity', () => ({
@@ -30,11 +38,11 @@ vi.mock('vue-router', () => ({
 
 vi.mock('../../composables/useAuth', () => ({
   useAuth: () => ({
-    login: vi.fn(),
-    register: vi.fn(),
+    login: loginMock,
+    register: registerMock,
     redirectAfterLogin: vi.fn(() => '/customer/dashboard'),
     user: ref(null),
-    logout: vi.fn(),
+    logout: logoutMock,
   }),
 }));
 
@@ -47,6 +55,9 @@ vi.mock('../../composables/useSocialAuth', () => ({
 }));
 
 describe('Auth Password Inputs & Mobile Responsiveness', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   describe('LoginPage.vue Password Visibility Toggle', () => {
     it('defaults password input to type="password" and toggles on click', async () => {
       const wrapper = mount(LoginPage, {
@@ -187,6 +198,82 @@ describe('Auth Password Inputs & Mobile Responsiveness', () => {
       expect(googleBtn.text()).toContain('Sign up with Google');
       expect(googleBtn.classes()).toContain('touch-manipulation');
       expect(wrapper.text()).not.toContain('Apple');
+    });
+  });
+
+  describe('Specific Login & Register Field Error Messages', () => {
+    it('shows wrong password on the password field and wrong username/email on the email field across portals', async () => {
+      const stubs = { SocialAuthButtons: true, BrandWordmark: true, RouterLink: true };
+
+      for (const PageComponent of [LoginPage, BarberLoginPage, AdminLoginPage]) {
+        const wrapper = mount(PageComponent, { global: { stubs } });
+
+        await wrapper.find('#email').setValue('kefas@customer.com');
+        await wrapper.find('#password').setValue('badpass');
+
+        loginMock.mockRejectedValueOnce({
+          message: 'Wrong password. Please check your password and try again.',
+          details: { field_errors: { password: ['Wrong password. Please check your password and try again.'] } },
+        });
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(wrapper.find('[role="alert"]').text()).toContain('Wrong password.');
+        expect(wrapper.find('#password').classes()).toContain('border-red-500');
+        expect(wrapper.find('#email').classes()).not.toContain('border-red-500');
+
+        await wrapper.find('#email').setValue('wrong_handle');
+        await wrapper.find('#password').setValue('customer123');
+        loginMock.mockRejectedValueOnce({
+          message: 'Wrong username. No account was found with that username.',
+          details: { field_errors: { identity: ['Wrong username. No account was found with that username.'] } },
+        });
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(wrapper.find('[role="alert"]').text()).toContain('Wrong username.');
+        expect(wrapper.find('#email').classes()).toContain('border-red-500');
+        expect(wrapper.find('#password').classes()).not.toContain('border-red-500');
+      }
+    });
+
+    it('shows exact invalid email, phone, and API field errors instead of generic message on RegisterPage', async () => {
+      const stubs = { SocialAuthButtons: true, BrandWordmark: true, RouterLink: true, PasswordStrengthMeter: true };
+      const wrapper = mount(RegisterPage, { global: { stubs } });
+
+      // Client-side invalid email & phone before API call
+      await wrapper.find('#reg-name').setValue('Jane');
+      await wrapper.find('#reg-phone').setValue('abc');
+      await wrapper.find('#reg-email').setValue('jane@bad');
+      await wrapper.find('#reg-password').setValue('Password123!');
+      await wrapper.find('#reg-password-confirm').setValue('Password123!');
+      await wrapper.find('#reg-terms').setValue(true);
+
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      expect(registerMock).not.toHaveBeenCalled();
+      expect(wrapper.text()).toContain('Invalid phone number');
+      expect(wrapper.text()).toContain('Invalid email address');
+
+      // Server-side 422 field error (replacing generic 'The given data was invalid.')
+      await wrapper.find('#reg-phone').setValue('08012345678');
+      await wrapper.find('#reg-email').setValue('taken@example.com');
+      registerMock.mockRejectedValueOnce({
+        message: 'The given data was invalid.',
+        details: {
+          field_errors: {
+            email: ['This email address is already registered. Please sign in instead.'],
+          },
+        },
+      });
+
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      expect(wrapper.find('[role="alert"]').text()).toBe('This email address is already registered. Please sign in instead.');
+      expect(wrapper.find('#reg-email').classes()).toContain('border-red-500');
+      expect(wrapper.text()).not.toContain('The given data was invalid.');
     });
   });
 });

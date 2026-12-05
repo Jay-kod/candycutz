@@ -1,7 +1,7 @@
 <template>
   <header
-    class="flex h-14 sm:h-20 items-center justify-between border-b px-2 xs:px-3 sm:px-6 backdrop-blur-xl sticky top-0 z-30 shrink-0 transition-colors duration-300"
-    :class="[themeClasses.headerBg || 'bg-[var(--color-bg-secondary)]/90', themeClasses.headerBorder || 'border-[var(--color-border)]']"
+    class="oled-glass flex h-14 sm:h-20 items-center justify-between border-b px-2 xs:px-3 sm:px-6 sticky top-0 z-30 shrink-0 transition-colors duration-300"
+    :class="[themeClasses.headerBg || 'bg-[var(--color-bg-secondary)]/85', themeClasses.headerBorder || 'border-[var(--color-border)]']"
   >
     <div class="flex flex-1 items-center gap-1.5 xs:gap-2.5 sm:gap-4 min-w-0 pr-2">
       <!-- Mobile Hamburger -->
@@ -29,17 +29,30 @@
       </h2>
     </div>
 
-    <div class="flex items-center gap-0.5 xs:gap-1 sm:gap-4 shrink-0">
+    <div class="flex items-center gap-1 xs:gap-1.5 sm:gap-4 shrink-0">
       <div class="flex items-center gap-1 xs:gap-2">
         <!-- Notification Bell -->
         <NotificationBell />
       </div>
 
-      <!-- User Profile Action -->
+      <!-- Mobile Theme Toggle for Customer/Barber (IosTabBar already provides bottom Profile tab) -->
+      <div
+        v-if="showMobileThemeToggle"
+        data-test="mobile-theme-toggle"
+        class="flex md:hidden min-h-[44px] items-center pl-0.5"
+      >
+        <ThemeToggleSwitch />
+      </div>
+
+      <!-- User Profile Action (always visible on md+, hidden on mobile when replaced by theme toggle) -->
       <button
         type="button"
         @click="openProfile"
-        :class="['group flex min-h-[44px] items-center gap-2 rounded-full border p-1 pr-1 sm:pr-3 transition-all active:scale-[0.97]', themeClasses.userPill || 'border-[var(--color-border)] bg-[var(--color-bg-secondary)]']"
+        :class="[
+          'group min-h-[44px] items-center gap-2 rounded-full border p-1 pr-1 sm:pr-3 transition-all active:scale-[0.97]',
+          showMobileThemeToggle ? 'hidden md:flex' : 'flex',
+          themeClasses.userPill || 'border-[var(--color-border)] bg-[var(--color-bg-secondary)]',
+        ]"
         aria-label="Open profile settings"
       >
         <div v-if="userAvatarUrl" class="h-9 w-9 sm:h-10 sm:w-10 rounded-full overflow-hidden border-2 border-[var(--color-accent)]/50 shadow-sm ring-2 ring-white/10 shrink-0">
@@ -56,6 +69,7 @@
 
 <script setup>
 import NotificationBell from '@/core/components/NotificationBell.vue';
+import ThemeToggleSwitch from '@/components/ThemeToggleSwitch.vue';
 import { useRouter } from 'vue-router';
 import {
   Bars3Icon,
@@ -70,6 +84,7 @@ const props = defineProps({
   userInitials: { type: String, default: 'U' },
   userName: { type: String, default: 'User' },
   profileRoute: { type: String, default: '' },
+  showMobileThemeToggle: { type: Boolean, default: false },
 });
 
 defineEmits(['toggleMobile', 'toggleCollapse']);

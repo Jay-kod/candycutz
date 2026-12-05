@@ -18,14 +18,14 @@
             class="flex size-11 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 shadow-sm"
             :class="modelValue ? themeBadgeClass : 'bg-theme-border/30 text-theme-text-muted'"
           >
-            <CategoryIcon :name="modelValue || 'sparkles'" custom-class="size-5" />
+            <CategoryIcon :name="modelValue || 'scissors'" custom-class="size-5" />
           </div>
           <div class="min-w-0">
             <p class="text-xs font-semibold uppercase tracking-wider text-theme-text-muted">
               {{ modelValue ? 'Selected Icon' : 'No icon selected' }}
             </p>
             <p class="truncate text-sm font-bold text-theme-text capitalize">
-              {{ currentIconLabel || 'Click to choose a real icon…' }}
+              {{ currentIconLabel || 'Choose a barbering icon…' }}
             </p>
           </div>
         </div>
@@ -58,7 +58,7 @@
         v-if="isOpen"
         role="dialog"
         aria-modal="true"
-        aria-label="Select Category Icon"
+        aria-label="Select Barbering Icon"
         class="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 sm:p-6"
         @click.self="closePicker"
       >
@@ -68,9 +68,9 @@
           <!-- Header -->
           <div class="flex items-center justify-between border-b border-theme-border p-5 sm:p-6">
             <div>
-              <h3 class="font-display text-xl font-bold text-theme-text">Select Category Icon</h3>
+              <h3 class="font-display text-xl font-bold text-theme-text">Select Barbering Icon</h3>
               <p class="mt-1 text-xs sm:text-sm text-theme-text-muted">
-                Pick a real icon that customers and staff will see for this category.
+                Choose a grooming-related icon for this category.
               </p>
             </div>
             <button
@@ -96,7 +96,7 @@
                 ref="searchInputRef"
                 v-model="searchQuery"
                 type="text"
-                placeholder="Search real icons (e.g. scissors, crown, camera, sparkles, flame)..."
+                placeholder="Search barbering icons (e.g. scissors, razor, clippers, moustache)..."
                 class="w-full rounded-xl border border-theme-border bg-theme-surface py-2.5 pl-11 pr-14 text-sm text-theme-text placeholder:text-theme-text-muted outline-none transition"
                 :class="themeFocusClass"
               />
@@ -113,7 +113,7 @@
             <!-- Group Filter Pills -->
             <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
               <button
-                v-for="group in ICON_GROUPS"
+                v-for="group in visibleGroups"
                 :key="group.key"
                 type="button"
                 @click="selectedGroup = group.key"
@@ -133,7 +133,7 @@
               <p class="text-sm font-semibold text-theme-text-muted">No icons matching "{{ searchQuery }}"</p>
               <button
                 type="button"
-                @click="searchQuery = ''; selectedGroup = 'all'"
+                @click="searchQuery = ''; selectedGroup = 'barber'"
                 class="mt-3 text-xs font-bold hover:underline"
                 :class="themeTextClass"
               >
@@ -179,8 +179,8 @@
             <div class="flex items-center gap-3">
               <span class="text-xs text-theme-text-muted">Preview:</span>
               <div class="flex items-center gap-2 rounded-xl border border-theme-border bg-theme-surface px-3 py-1.5">
-                <CategoryIcon :name="modelValue || 'sparkles'" custom-class="size-4" :class="themeTextClass" />
-                <span class="text-xs font-bold text-theme-text capitalize">{{ currentIconLabel || 'Sparkles' }}</span>
+                <CategoryIcon :name="modelValue || 'scissors'" custom-class="size-4" :class="themeTextClass" />
+                <span class="text-xs font-bold text-theme-text capitalize">{{ currentIconLabel || 'Scissors' }}</span>
               </div>
               <span class="hidden sm:inline text-[11px] text-theme-text-muted">
                 {{ filteredIcons.length }} {{ filteredIcons.length === 1 ? 'icon' : 'icons' }}
@@ -205,7 +205,11 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import CategoryIcon from './CategoryIcon.vue';
-import { ICON_GROUPS, ICONS_CATALOG, getCategoryIconLabel } from './categoryIcons';
+import {
+  BARBER_CATEGORY_ICONS,
+  BARBER_ICON_GROUPS,
+  getCategoryIconLabel
+} from './categoryIcons';
 
 const props = defineProps({
   modelValue: {
@@ -222,8 +226,9 @@ const emit = defineEmits(['update:modelValue']);
 
 const isOpen = ref(false);
 const searchQuery = ref('');
-const selectedGroup = ref('all');
+const selectedGroup = ref('barber');
 const searchInputRef = ref(null);
+const visibleGroups = BARBER_ICON_GROUPS;
 
 const normalizedValue = computed(() =>
   props.modelValue ? String(props.modelValue).trim().toLowerCase().replace(/_/g, '-') : ''
@@ -232,7 +237,7 @@ const normalizedValue = computed(() =>
 const currentIconLabel = computed(() => getCategoryIconLabel(props.modelValue));
 
 const filteredIcons = computed(() => {
-  let list = ICONS_CATALOG;
+  let list = BARBER_CATEGORY_ICONS;
 
   if (selectedGroup.value !== 'all') {
     list = list.filter(i => i.group === selectedGroup.value);

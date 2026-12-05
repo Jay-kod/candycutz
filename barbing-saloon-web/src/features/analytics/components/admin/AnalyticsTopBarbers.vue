@@ -1,14 +1,14 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C]/90 p-5 sm:p-6 backdrop-blur-xl shadow-xl">
+  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-5 sm:p-6 backdrop-blur-xl shadow-xl">
     <div class="flex items-center justify-between mb-4">
       <div>
-        <h2 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-          Staff <span class="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">Performance</span>
+        <h2 class="font-display text-lg sm:text-xl font-bold text-theme-text flex items-center gap-2">
+          Staff <span class="text-sky-700 dark:text-sky-400">Performance</span>
         </h2>
-        <p class="text-xs text-white/50">Top barbers ordered by appointment throughput.</p>
+        <p class="text-xs text-theme-muted">Top barbers ordered by appointment throughput.</p>
       </div>
 
-      <span class="text-xs font-semibold text-white/40">
+      <span class="text-xs font-semibold text-theme-muted">
         {{ barbers.length }} barbers
       </span>
     </div>
@@ -18,42 +18,42 @@
       <div
         v-for="(barber, idx) in barbers"
         :key="barber.name || idx"
-        class="group relative overflow-hidden rounded-xl border border-white/[0.06] bg-[#0B0F13]/60 p-3.5 transition-all duration-200 hover:border-white/20 hover:bg-[#0B0F13]/90"
+        class="group relative overflow-hidden rounded-xl border border-theme-border bg-theme-surface-subtle p-3.5 transition-all duration-200 hover:border-admin/30 hover:bg-theme-surface-hover"
       >
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <!-- Avatar Initials -->
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.05] font-display text-xs font-bold text-white">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-theme-border bg-theme-surface font-display text-xs font-bold text-theme-text">
               {{ getInitials(barber.name) }}
             </div>
 
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <p class="truncate text-xs sm:text-sm font-semibold text-white group-hover:text-sky-400 transition-colors">
+                <p class="truncate text-xs sm:text-sm font-semibold text-theme-text group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors">
                   {{ barber.name }}
                 </p>
-                <span v-if="barber.rating" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-400">
+                <span v-if="barber.rating" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-400">
                   ★ {{ Number(barber.rating).toFixed(1) }}
                 </span>
               </div>
-              <p class="text-[11px] text-white/40">
+              <p class="text-[11px] text-theme-muted">
                 {{ Number(barber.count || 0) }} completed appointments
               </p>
             </div>
           </div>
 
           <div class="text-right shrink-0">
-            <p class="font-display text-xs sm:text-sm font-bold text-sky-400 tabular-nums">
+            <p class="font-display text-xs sm:text-sm font-bold text-sky-700 dark:text-sky-400 tabular-nums">
               ₦{{ formatCurrency(barber.revenue) }}
             </p>
-            <p class="text-[10px] text-white/40 tabular-nums">
+            <p class="text-[10px] text-theme-muted tabular-nums">
               turnover
             </p>
           </div>
         </div>
 
         <!-- Relative Capacity Bar -->
-        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.04]">
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-theme-surface">
           <div
             class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-700"
             :style="{ width: `${computeRelativeBarWidth(barber.count)}%` }"
@@ -62,7 +62,7 @@
       </div>
 
       <!-- Empty State -->
-      <div v-if="barbers.length === 0" class="py-8 text-center text-xs text-white/40">
+      <div v-if="barbers.length === 0" class="py-8 text-center text-xs text-theme-muted">
         No barber throughput recorded for the selected date range.
       </div>
     </div>

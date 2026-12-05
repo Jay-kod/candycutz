@@ -1,5 +1,5 @@
 <template>
-  <div class="lg:col-span-8 rounded-xl border border-slate-200 dark:border-theme-border bg-white dark:bg-theme-surface/90 p-5 sm:p-6 relative overflow-hidden group hover:border-admin/40 transition-all flex flex-col justify-between shadow-sm">
+  <div class="lg:col-span-8 rounded-xl border border-theme-border dark:border-theme-border bg-white dark:bg-theme-surface/90 p-5 sm:p-6 relative overflow-hidden group hover:border-admin/40 transition-all flex flex-col justify-between shadow-sm">
     <!-- Technical Corner Ticks with CandyCutz Accent -->
     <span class="absolute top-1.5 left-1.5 w-1.5 h-1.5 border-t border-l border-admin/30 group-hover:border-admin transition-colors"></span>
     <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 border-t border-r border-admin/30 group-hover:border-admin transition-colors"></span>
@@ -7,15 +7,15 @@
     <span class="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 border-b border-r border-admin/30 group-hover:border-admin transition-colors"></span>
 
     <!-- Header with Real Revenue Metric -->
-    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-slate-100 dark:border-theme-border">
+    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-theme-border dark:border-theme-border">
       <div>
-        <div class="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-theme-text tracking-tight font-sans tabular-nums">
+        <div class="text-2xl sm:text-[28px] font-bold text-theme-text dark:text-theme-text tracking-tight font-sans tabular-nums">
           ₦{{ formatCurrency(periodRevenueTotal) }}
         </div>
-        <p class="text-xs text-slate-500 dark:text-theme-text-muted mt-0.5">Total Salon Revenue ({{ timeframeLabel }})</p>
+        <p class="text-xs text-theme-muted dark:text-theme-text-muted mt-0.5">Total Salon Revenue ({{ timeframeLabel }})</p>
 
         <!-- Legend with System Brand Colors -->
-        <div class="flex items-center gap-4 mt-2.5 text-xs text-slate-600 dark:text-theme-text-muted">
+        <div class="flex items-center gap-4 mt-2.5 text-xs text-theme-muted dark:text-theme-text-muted">
           <span class="flex items-center gap-1.5">
             <span class="h-2 w-2 rounded-full bg-admin"></span>
             <span>Revenue Volume (₦)</span>
@@ -29,7 +29,7 @@
 
       <!-- Timeframe Selector & Trend -->
       <div class="flex flex-col items-start sm:items-end gap-2">
-        <div class="inline-flex rounded-lg bg-slate-100 dark:bg-theme-bg p-0.5 border border-slate-200 dark:border-theme-border">
+        <div class="inline-flex rounded-lg bg-slate-100 dark:bg-theme-bg p-0.5 border border-theme-border dark:border-theme-border">
           <button
             v-for="tf in timeframes"
             :key="tf"
@@ -39,7 +39,7 @@
               'rounded-md px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer',
               activeTimeframe === tf
                 ? 'bg-admin text-white shadow-sm'
-                : 'text-slate-600 dark:text-theme-text-muted hover:text-slate-900 dark:hover:text-theme-text'
+                : 'text-theme-muted dark:text-theme-text-muted hover:text-theme-text dark:hover:text-theme-text'
             ]"
           >
             {{ tf }}
@@ -57,7 +57,7 @@
     <div class="relative pt-6 pb-2">
       <div class="flex items-end gap-2 sm:gap-3 h-56">
         <!-- Y-Axis Scale -->
-        <div class="flex flex-col justify-between h-full text-[10px] text-slate-500 dark:text-theme-text-muted font-mono pr-1 shrink-0 select-none pb-5">
+        <div class="flex flex-col justify-between h-full text-[10px] text-theme-muted dark:text-theme-text-muted font-mono pr-1 shrink-0 select-none pb-5">
           <span>{{ yAxisLabels[4] }}</span>
           <span>{{ yAxisLabels[3] }}</span>
           <span>{{ yAxisLabels[2] }}</span>
@@ -69,11 +69,11 @@
         <div class="flex-1 h-full flex flex-col justify-between relative">
           <!-- Horizontal Dashed Guide Lines -->
           <div class="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none opacity-20 dark:opacity-10 pb-5">
-            <div class="border-b border-dashed border-slate-300 dark:border-theme-border w-full"></div>
-            <div class="border-b border-dashed border-slate-300 dark:border-theme-border w-full"></div>
-            <div class="border-b border-dashed border-slate-300 dark:border-theme-border w-full"></div>
-            <div class="border-b border-dashed border-slate-300 dark:border-theme-border w-full"></div>
-            <div class="border-b border-slate-300 dark:border-theme-border w-full"></div>
+            <div class="border-b border-dashed border-theme-border dark:border-theme-border w-full"></div>
+            <div class="border-b border-dashed border-theme-border dark:border-theme-border w-full"></div>
+            <div class="border-b border-dashed border-theme-border dark:border-theme-border w-full"></div>
+            <div class="border-b border-dashed border-theme-border dark:border-theme-border w-full"></div>
+            <div class="border-b border-theme-border dark:border-theme-border w-full"></div>
           </div>
 
           <!-- 28 Columns: Wider and Closer to Each Other -->
@@ -94,14 +94,14 @@
               </div>
 
               <!-- Hover Tooltip -->
-              <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover/bar:opacity-100 transition-all pointer-events-none bg-white dark:bg-theme-card border border-admin/30 text-[10px] text-slate-900 dark:text-theme-text px-2.5 py-1 rounded shadow-xl whitespace-nowrap z-30 tabular-nums">
-                <span class="text-admin font-bold">{{ col.dateLabel }}:</span> ₦{{ formatCompact(col.revenue) }} ({{ col.bookings }} appts)
+              <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover/bar:opacity-100 transition-all pointer-events-none bg-white dark:bg-theme-card border border-admin/30 text-[10px] text-theme-text dark:text-theme-text px-2.5 py-1 rounded shadow-xl whitespace-nowrap z-30 tabular-nums">
+                <span class="text-admin-dark dark:text-admin-light font-bold">{{ col.dateLabel }}:</span> ₦{{ formatCompact(col.revenue) }} ({{ col.bookings }} appts)
               </div>
             </div>
           </div>
 
           <!-- X-Axis Labels: Evenly spaced dates along the 28 columns -->
-          <div class="flex justify-between text-[10px] text-slate-500 dark:text-theme-text-muted font-mono pt-1">
+          <div class="flex justify-between text-[10px] text-theme-muted dark:text-theme-text-muted font-mono pt-1">
             <span v-for="dl in spacedDateLabels" :key="dl" class="truncate">
               {{ dl }}
             </span>

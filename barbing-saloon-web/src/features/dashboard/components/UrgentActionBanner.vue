@@ -40,7 +40,7 @@
     class="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-emerald-700 dark:text-emerald-400"
   >
     <div class="flex items-center gap-2">
-      <CheckCircleIcon class="h-4 w-4 shrink-0 text-emerald-500" />
+      <CheckCircleIcon class="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-500" />
       <span class="font-medium">All appointments are up to date &bull; No pending approvals in queue</span>
     </div>
     <RouterLink

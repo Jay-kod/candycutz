@@ -10,7 +10,7 @@
     ></div>
 
     <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-12 md:mb-16">
-      <header class="text-center max-w-3xl mx-auto" data-reveal>
+      <header class="text-center max-w-3xl mx-auto" data-reveal="mask">
         <span v-if="badge" class="mb-3 inline-block rounded-full bg-[var(--color-accent)]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
           {{ badge }}
         </span>
@@ -30,7 +30,7 @@
       Approved customer testimonials will appear here.
     </p>
 
-    <div v-else class="testimonials-marquee relative w-full overflow-hidden border-y border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-0 shadow-lg shadow-[var(--color-shadow)]">
+    <div v-else data-reveal class="testimonials-marquee relative w-full overflow-hidden border-y border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-0 shadow-lg shadow-[var(--color-shadow)]">
       <div
         v-for="(loop, loopIndex) in 2"
         :key="loopIndex"
@@ -42,7 +42,7 @@
         <article
           v-for="(testimonial, idx) in visibleTestimonials"
           :key="`${loopIndex}-${testimonial.id || idx}`"
-          class="testimonial-card group/card flex w-[280px] xs:w-[320px] flex-1 shrink-0 flex-col justify-between border-r border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 xs:p-6 transition-colors duration-200 hover:bg-[var(--color-bg-tertiary)] sm:w-[380px] sm:p-7 md:w-[420px] md:p-8"
+          class="testimonial-card motion-feedback group/card flex w-[280px] xs:w-[320px] flex-1 shrink-0 flex-col justify-between border-r border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 xs:p-6 transition-transform duration-200 hover:bg-[var(--color-bg-tertiary)] sm:w-[380px] sm:p-7 md:w-[420px] md:p-8"
         >
           <!-- Card Header: Quote Icon + Customer Rating -->
           <div class="flex items-center justify-between gap-4">

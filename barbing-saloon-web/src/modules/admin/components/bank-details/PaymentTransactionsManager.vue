@@ -1,13 +1,13 @@
 <template>
-  <div class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161C] p-6 sm:p-8 shadow-xl space-y-6">
+  <div class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161C] p-6 sm:p-8 shadow-xl space-y-6">
     <!-- Header with Search & Filters -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-white/[0.08]">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-theme-border dark:border-white/[0.08]">
       <div>
-        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-theme-text dark:text-white flex items-center gap-2">
           <QueueListIcon class="h-5 w-5 text-[var(--color-accent)]" />
           Live Payment Transactions & Barber Control
         </h2>
-        <p class="text-xs text-slate-500 dark:text-[var(--color-text-secondary)] mt-0.5">
+        <p class="text-xs text-theme-muted dark:text-[var(--color-text-secondary)] mt-0.5">
           Verify payments, audit financial channels, and reassign barbers on live customer bookings.
         </p>
       </div>
@@ -19,12 +19,12 @@
           @input="debouncedFetch"
           type="text"
           placeholder="Search ref or customer..."
-          class="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/40 px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:border-[var(--color-accent)]"
+          class="rounded-xl border border-theme-border dark:border-white/10 bg-slate-50 dark:bg-black/40 px-3 py-2 text-xs text-theme-text dark:text-white outline-none focus:border-[var(--color-accent)]"
         />
         <button
           type="button"
           @click="fetchPayments"
-          class="p-2 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+          class="p-2 rounded-xl border border-theme-border dark:border-white/10 text-theme-muted dark:text-zinc-300 hover:text-theme-text hover:bg-theme-surface-subtle transition-colors cursor-pointer"
           title="Refresh table"
         >
           <ArrowPathIcon class="h-4 w-4" :class="{ 'animate-spin': loading }" />
@@ -43,7 +43,7 @@
           'px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer',
           filterStatus === st.value
             ? 'bg-[var(--color-accent)] text-obsidian shadow-sm'
-            : 'bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-white/[0.08]'
+            : 'bg-slate-100 dark:bg-white/[0.04] text-theme-muted dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-white/[0.08]'
         ]"
       >
         {{ st.label }}
@@ -53,19 +53,19 @@
     <!-- Preloader -->
     <div v-if="loading && payments.length === 0" class="py-16 text-center">
       <div class="h-8 w-8 mx-auto animate-spin rounded-full border-2 border-amber-500 border-t-transparent"></div>
-      <p class="text-xs text-slate-400 mt-2 font-mono">Loading transactions from database...</p>
+      <p class="text-xs text-theme-muted mt-2 font-mono">Loading transactions from database...</p>
     </div>
 
     <!-- Empty State -->
-    <div v-else-if="payments.length === 0" class="py-16 text-center rounded-2xl border border-dashed border-slate-200 dark:border-white/10">
-      <p class="text-sm font-semibold text-slate-700 dark:text-zinc-300">No payment transactions found</p>
-      <p class="text-xs text-slate-500 dark:text-zinc-500 mt-1">Payments made through the checkout screen will appear here.</p>
+    <div v-else-if="payments.length === 0" class="py-16 text-center rounded-2xl border border-dashed border-theme-border dark:border-white/10">
+      <p class="text-sm font-semibold text-theme-muted dark:text-zinc-300">No payment transactions found</p>
+      <p class="text-xs text-theme-muted dark:text-zinc-500 mt-1">Payments made through the checkout screen will appear here.</p>
     </div>
 
     <!-- Transactions Table -->
-    <div v-else class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/[0.06]">
+    <div v-else class="overflow-x-auto rounded-2xl border border-theme-border dark:border-white/[0.06]">
       <table class="w-full text-left text-xs">
-        <thead class="bg-slate-50 dark:bg-black/40 text-slate-600 dark:text-zinc-400 uppercase tracking-wider text-[10px] font-bold border-b border-slate-200 dark:border-white/[0.06]">
+        <thead class="bg-slate-50 dark:bg-black/40 text-theme-muted dark:text-zinc-400 uppercase tracking-wider text-[10px] font-bold border-b border-theme-border dark:border-white/[0.06]">
           <tr>
             <th class="py-3 px-4">Reference</th>
             <th class="py-3 px-4">Customer</th>
@@ -80,24 +80,24 @@
           <tr v-for="p in payments" :key="p.id" class="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors">
             <!-- Reference & Date -->
             <td class="py-3.5 px-4 font-mono">
-              <span class="font-bold text-slate-900 dark:text-white">{{ p.reference || p.transaction_ref || 'PAY-' + p.id }}</span>
-              <span class="block text-[10px] text-slate-400 dark:text-zinc-500">{{ formatDate(p.created_at) }}</span>
+              <span class="font-bold text-theme-text dark:text-white">{{ p.reference || p.transaction_ref || 'PAY-' + p.id }}</span>
+              <span class="block text-[10px] text-theme-muted dark:text-zinc-500">{{ formatDate(p.created_at) }}</span>
             </td>
 
             <!-- Customer -->
             <td class="py-3.5 px-4">
-              <span class="font-semibold text-slate-900 dark:text-white">{{ p.customer?.name || p.appointment?.client_name || 'Walk-In Customer' }}</span>
-              <span class="block text-[10px] text-slate-400 dark:text-zinc-500">{{ p.customer?.email || p.appointment?.client_email || 'customer@candycutz.com' }}</span>
+              <span class="font-semibold text-theme-text dark:text-white">{{ p.customer?.name || p.appointment?.client_name || 'Walk-In Customer' }}</span>
+              <span class="block text-[10px] text-theme-muted dark:text-zinc-500">{{ p.customer?.email || p.appointment?.client_email || 'customer@candycutz.com' }}</span>
             </td>
 
             <!-- Amount -->
-            <td class="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white">
+            <td class="py-3.5 px-4 font-mono font-bold text-theme-text dark:text-white">
               ₦{{ formatMoney(p.amount) }}
             </td>
 
             <!-- Channel -->
             <td class="py-3.5 px-4">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/10">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-white/[0.06] text-theme-muted dark:text-zinc-300 border border-theme-border dark:border-white/10">
                 {{ formatChannel(p.channel || p.payment_method || p.provider) }}
               </span>
             </td>
@@ -105,11 +105,11 @@
             <!-- Assigned Barber (with change button) -->
             <td class="py-3.5 px-4">
               <div class="flex items-center gap-2">
-                <div class="h-7 w-7 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 font-bold flex items-center justify-center shrink-0 text-xs">
+                <div class="h-7 w-7 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-500 font-bold flex items-center justify-center shrink-0 text-xs">
                   {{ (p.appointment?.barber?.user?.name || 'B').charAt(0) }}
                 </div>
                 <div>
-                  <span class="font-bold text-slate-900 dark:text-white block">{{ p.appointment?.barber?.user?.name || 'Master Barber' }}</span>
+                  <span class="font-bold text-theme-text dark:text-white block">{{ p.appointment?.barber?.user?.name || 'Master Barber' }}</span>
                   <button
                     type="button"
                     @click="openReassignModal(p)"
@@ -160,15 +160,15 @@
 
     <!-- Barber Reassign Modal -->
     <div v-if="reassignModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div class="w-full max-w-md rounded-3xl border border-white/10 bg-[#161B22] p-6 shadow-2xl space-y-4">
-        <h3 class="text-sm font-bold text-white">Reassign Barber for Payment</h3>
-        <p class="text-xs text-white/60">
+      <div class="w-full max-w-md rounded-3xl border border-theme-border bg-theme-surface p-6 shadow-2xl space-y-4">
+        <h3 class="text-sm font-bold text-theme-text">Reassign Barber for Payment</h3>
+        <p class="text-xs text-theme-muted">
           Select a master barber to handle appointment <strong>{{ selectedPayment?.reference }}</strong>.
         </p>
 
         <select
           v-model="targetBarberId"
-          class="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs text-white outline-none focus:border-[var(--color-accent)]"
+          class="w-full rounded-xl border border-theme-border bg-black/40 px-3 py-2.5 text-xs text-theme-text outline-none focus:border-[var(--color-accent)]"
         >
           <option v-for="b in barbers" :key="b.id" :value="b.id">
             {{ b.user?.name || b.name || 'Barber #' + b.id }} (Chair {{ b.chair_number || 1 }})
@@ -179,7 +179,7 @@
           <button
             type="button"
             @click="reassignModalOpen = false"
-            class="px-3 py-2 rounded-xl text-xs font-semibold text-white/60 hover:text-white"
+            class="px-3 py-2 rounded-xl text-xs font-semibold text-theme-muted hover:text-theme-text"
           >
             Cancel
           </button>
@@ -317,9 +317,9 @@ function formatChannel(ch) {
 }
 
 function getStatusClass(st) {
-  if (st === 'successful' || st === 'verified') return 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20';
-  if (st === 'failed' || st === 'rejected') return 'bg-rose-500/10 text-rose-500 border border-rose-500/20';
-  return 'bg-amber-500/10 text-amber-500 border border-amber-500/20';
+  if (st === 'successful' || st === 'verified') return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-500 border border-emerald-500/20';
+  if (st === 'failed' || st === 'rejected') return 'bg-rose-500/10 text-rose-700 dark:text-rose-500 border border-rose-500/20';
+  return 'bg-amber-500/10 text-amber-700 dark:text-amber-500 border border-amber-500/20';
 }
 
 onMounted(() => {

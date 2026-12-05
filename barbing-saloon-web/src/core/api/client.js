@@ -2,6 +2,7 @@ import axios from 'axios';
 import { ApiError } from './ApiError';
 import { recordClientError, addBreadcrumb } from './errorReporter';
 import { API_BASE_URL } from '@/core/utils/url';
+import { getTabToken } from '@/core/auth/tabSession';
 import { useConnectionStatus } from '../composables/useConnectionStatus';
 
 const APP_VERSION = '1.0.0';
@@ -91,12 +92,10 @@ export function setupApiClient() {
         config.headers['X-Request-Id'] = generateRequestId();
       }
 
-      // Attach token
-      if (typeof localStorage !== 'undefined') {
-        const token = localStorage.getItem('candycutz_auth_token');
-        if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
+      // Attach tab-isolated session token
+      const token = getTabToken();
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
       }
 
       // Breadcrumb tracking
@@ -147,16 +146,22 @@ export function setupApiClient() {
       const isIdempotent = method === 'get' || method === 'head' || method === 'options' || hasIdempotencyKey;
       const isCanceled = Boolean((typeof axios?.isCancel === 'function' && axios.isCancel(error)) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError');
 
-      // Jittered backoff retry for idempotent requests on network errors or 502/503/504 (never retry canceled requests)
+      // Jittered backoff retry for idempotent requests on network errors or 408/502/503/504 (never retry canceled/aborted requests)
       const retryCount = config.__retryCount || 0;
       const status = error.response?.status;
-      const isRetryableError = !isCanceled && (!error.response || status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED');
+      const isSignalAborted = Boolean(config.signal?.aborted);
+      const isRetryableError =
+        !isCanceled &&
+        !isSignalAborted &&
+        (!error.response || status === 408 || status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED');
 
       if (isIdempotent && isRetryableError && retryCount < 2) {
         config.__retryCount = retryCount + 1;
         const delay = Math.pow(2, retryCount) * 300 + Math.random() * 200;
         await new Promise((resolve) => setTimeout(resolve, delay));
-        return api(config);
+        if (!config.signal?.aborted) {
+          return api(config);
+        }
       }
 
       // Transform raw error into standardized ApiError

@@ -1,15 +1,30 @@
 <template>
   <div
+    :role="clickable ? 'button' : undefined"
+    :tabindex="clickable ? 0 : undefined"
     :class="[
       'group relative overflow-hidden rounded-2xl border transition-all duration-300',
-      variant === 'customer' ? 'p-3 sm:p-5' : 'p-5',
-      'bg-[var(--color-bg-secondary)] dark:bg-[#121824]',
-      'border-[var(--color-border-subtle)] dark:border-white/[0.08]',
-      'hover:border-amber-400/40 dark:hover:border-white/20 hover:shadow-xl hover:-translate-y-0.5',
-      clickable ? 'cursor-pointer' : ''
+      variant === 'customer' ? '' : 'oled-surface',
+      variant === 'customer' ? 'p-3.5 sm:p-5' : 'p-5',
+      variant === 'customer'
+        ? 'bg-gradient-to-b from-[var(--color-bg-secondary)] to-[var(--color-bg-tertiary)] border-[var(--color-border-subtle)] shadow-[0_8px_24px_var(--color-shadow)]'
+        : 'bg-[var(--color-bg-secondary)] dark:bg-[#0D0E13]/95 border-[var(--color-border-subtle)] dark:border-white/[0.09]',
+      variant === 'customer'
+        ? 'hover:border-amber-400/45 hover:shadow-[0_12px_32px_var(--color-shadow)]'
+        : 'hover:border-amber-400/45 dark:hover:border-amber-400/35',
+      'hover:-translate-y-0.5',
+      clickable ? 'cursor-pointer active:scale-[0.98] touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]' : ''
     ]"
     @click="clickable && $emit('click')"
+    @keydown.enter.prevent="clickable && $emit('click')"
+    @keydown.space.prevent="clickable && $emit('click')"
   >
+    <div
+      v-if="variant === 'customer'"
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-amber-500/60 to-transparent"
+    ></div>
+
     <!-- Background Ambient Glow on Hover -->
     <div
       class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-amber-500/10 to-transparent blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
@@ -31,18 +46,20 @@
         <div class="min-w-0 flex-1">
           <p
             :class="[
-              'font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] truncate',
+              'font-semibold uppercase tracking-wider truncate',
+              'text-[var(--color-text-secondary)]',
               variant === 'customer' ? 'text-[10px] sm:text-xs' : 'text-xs'
             ]"
           >
             <span class="sm:hidden">{{ mobileTitle || title }}</span>
             <span class="hidden sm:inline">{{ title }}</span>
           </p>
-          <div class="mt-2 flex items-baseline gap-2">
+          <div class="mt-1.5 sm:mt-2 flex items-baseline gap-2">
             <span
               :class="[
-                'font-display font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums',
-                variant === 'customer' ? 'text-xl sm:text-3xl' : 'text-2xl sm:text-3xl'
+                'font-display font-bold tracking-tight tabular-nums',
+                'text-[var(--color-text-primary)]',
+                variant === 'customer' ? 'text-2xl sm:text-3xl leading-none' : 'text-2xl sm:text-3xl'
               ]"
             >
               {{ value }}
@@ -71,7 +88,13 @@
       </div>
 
       <!-- Trend & Subtitle Footer -->
-      <div v-if="trend || subtitle || $slots.footer" class="mt-4 flex items-center justify-between text-xs pt-3 border-t border-[var(--color-border-subtle)] dark:border-white/[0.04]">
+      <div
+        v-if="trend || subtitle || $slots.footer"
+        :class="[
+          'mt-4 flex items-center justify-between text-xs pt-3 border-t',
+          variant === 'customer' ? 'border-[var(--color-border-subtle)]' : 'border-[var(--color-border-subtle)] dark:border-white/[0.04]'
+        ]"
+      >
         <slot name="footer">
           <div v-if="trend" class="flex items-center gap-1.5 font-medium">
             <span :class="trendClasses">
@@ -148,16 +171,16 @@ defineEmits(['click']);
 const iconWrapClasses = computed(() => {
   switch (props.variant) {
     case 'emerald':
-      return 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500';
+      return 'bg-emerald-500/15 border-emerald-500/35 text-emerald-500 shadow-[0_0_16px_rgba(16,185,129,0.18)]';
     case 'sky':
-      return 'bg-sky-500/10 border-sky-500/20 text-sky-500';
+      return 'bg-sky-500/15 border-sky-500/35 text-sky-500 shadow-[0_0_16px_rgba(14,165,233,0.18)]';
     case 'rose':
-      return 'bg-rose-500/10 border-rose-500/20 text-rose-500';
+      return 'bg-rose-500/15 border-rose-500/35 text-rose-500 shadow-[0_0_16px_rgba(244,63,94,0.18)]';
     case 'slate':
-      return 'bg-slate-500/10 border-slate-500/20 text-slate-400';
+      return 'bg-slate-500/15 border-slate-500/35 text-slate-400';
     case 'gold':
     default:
-      return 'bg-amber-500/10 border-amber-500/20 text-amber-500';
+      return 'bg-amber-500/15 border-amber-500/35 text-amber-500 shadow-[0_0_16px_rgba(255,136,0,0.2)]';
   }
 });
 

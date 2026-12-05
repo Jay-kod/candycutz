@@ -71,4 +71,72 @@ describe('useContactCms', () => {
     expect(cms.content.value.contact_map_iframe).toBe(embedSrc);
     expect(mockToast.success).toHaveBeenCalled();
   });
+
+  it('loads, tracks dirty state for, and persists page_hero_contact_height', async () => {
+    mockApi.get.mockResolvedValueOnce({
+      data: {
+        data: {
+          page_hero_contact_height: 55,
+        },
+      },
+    });
+
+    const cms = useContactCms();
+    await cms.fetchContent();
+
+    expect(cms.heroHeight.value).toBe(55);
+    expect(cms.isDirty.value).toBe(false);
+
+    cms.heroHeight.value = 72;
+    expect(cms.isDirty.value).toBe(true);
+
+    mockApi.post.mockResolvedValueOnce({
+      data: {
+        data: {
+          page_hero_contact_height: 72,
+        },
+      },
+    });
+
+    await cms.saveContent(null);
+
+    const [, postedFormData] = mockApi.post.mock.calls[0];
+    expect(postedFormData.get('settings[page_hero_contact_height]')).toBe('72');
+    expect(cms.heroHeight.value).toBe(72);
+    expect(cms.isDirty.value).toBe(false);
+  });
+
+  it('clamps out-of-range height before saving and ignores duplicate concurrent submits', async () => {
+    mockApi.get.mockResolvedValueOnce({
+      data: {
+        data: { page_hero_contact_height: 80 },
+      },
+    });
+
+    const cms = useContactCms();
+    await cms.fetchContent();
+    cms.heroHeight.value = 500;
+
+    let resolvePost;
+    mockApi.post.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolvePost = resolve;
+      })
+    );
+
+    const firstSave = cms.saveContent(null);
+    const secondSave = cms.saveContent(null);
+    expect(mockApi.post).toHaveBeenCalledTimes(1);
+
+    resolvePost({
+      data: {
+        data: { page_hero_contact_height: 120 },
+      },
+    });
+    await Promise.all([firstSave, secondSave]);
+
+    const [, postedFormData] = mockApi.post.mock.calls[0];
+    expect(postedFormData.get('settings[page_hero_contact_height]')).toBe('120');
+    expect(cms.heroHeight.value).toBe(120);
+  });
 });

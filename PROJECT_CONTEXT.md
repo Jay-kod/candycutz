@@ -116,3 +116,20 @@ All migrations squashed into `0001_01_01_000000_create_base_schema.php` plus int
 - **Web Unit Tests:** `npm run test:unit -- --run` in `barbing-saloon-web` exits 0 (3 tests)
 - **Web Production Build:** `npm run build` in `barbing-saloon-web` exits 0
 - **Mobile Type Check:** `npx tsc --noEmit` in `MOBILE/` exits 0
+
+## Web Motion Layer
+
+The motion layer is implemented in the Vue 3 web client using CSS and local Vue directives; it adds no runtime dependency. Pointer effects run only on fine hover pointers and are disabled for `prefers-reduced-motion`. Scroll reveals are visible by default and become pending only after JavaScript successfully initializes.
+
+- **Magnetic CTA:** `v-magnetic` from `barbing-saloon-web/src/core/motion/directives.js`. Defaults are an 80px radius and 24px/10px translation caps. The pull tracks pointer offset proportionally and eases back outside the radius, keeping the CTA clickable. Pass `{ radius, maxX, maxY }` to tune it; use `v-magnetic="false"` or remove the directive to disable.
+- **Spotlight card:** `v-spotlight` tracks `--mx`/`--my` and adds a subtle accent border/radial highlight. Use `v-spotlight="false"` or remove the directive to disable.
+- **Tilt card:** `v-tilt` defaults to 5deg/3deg. Pass `{ maxX, maxY }` to tune it; use `v-tilt="false"` or remove the directive to disable.
+- **Scroll reveal:** `useScrollReveal()` observes `[data-reveal]` elements once, with optional `data-reveal-delay="150"` milliseconds. Remove the attribute to disable reveal for an element; without JavaScript, content remains visible.
+- **Header and parallax:** the public header shrinks as its scroll state changes. Parallax is limited to hero decoration and the portal constellation. Remove the header’s `public-nav-shell--scrolled` binding or the `data-scroll-parallax` attribute to disable the corresponding effect.
+- **Hover feedback:** add `motion-feedback` to a public interactive control or card. Remove the class to disable the shared lift/press treatment. Focus-visible indicators remain available.
+- **Dropdowns:** `ActionDropdown.vue` provides click-away, Escape, arrow/Home/End navigation, ARIA menu semantics, and trigger focus restoration. Remove the transition wrapper/classes to disable animation without removing keyboard behavior.
+- **Smooth scrolling:** native CSS and Vue Router anchor scrolling are used; scroll margins account for the fixed public header. Set `scroll-behavior: auto` in `main.css` and remove smooth hash behavior from the router to disable.
+- **Back to top:** the shared `BackToTop.vue` appears after 400px. Remove its `BackToTop` entry from `App.vue` to disable the control.
+- **Custom cursor:** intentionally omitted for the responsive installable PWA and its touch use.
+
+Manual checks: verify pointer effects on desktop and that touch does not trigger them; repeat with reduced motion enabled; navigate between public routes and confirm reveals and controls continue working without duplicate listeners. Check anchors under the fixed header, dropdown keyboard/focus behavior, and the back-to-top button on both page and dashboard scroll containers.

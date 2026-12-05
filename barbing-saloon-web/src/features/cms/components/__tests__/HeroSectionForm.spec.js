@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { reactive } from 'vue';
 import { mount } from '@vue/test-utils';
 import HeroSectionForm from '../HeroSectionForm.vue';
 import OverlayPresetsManager from '../OverlayPresetsManager.vue';
@@ -73,5 +74,32 @@ describe('HeroSectionForm', () => {
     const doneBtn = wrapper.findAll('button').find(b => b.text() === 'Done');
     await doneBtn.trigger('click');
     expect(wrapper.findComponent(OverlayPresetsManager).exists()).toBe(false);
+  });
+
+  it('renders Header Height controls for home and updates settings.hero_height', async () => {
+    const settings = reactive({
+      hero_title: 'Title',
+      hero_subtitle: 'Subtitle',
+      hero_height: 110,
+      hero_overlay_color: '#D4AF37',
+      hero_overlay_presets: '[]'
+    });
+
+    const wrapper = mount(HeroSectionForm, {
+      props: {
+        settings,
+        getStorageUrl: (p) => `/storage/${p}`
+      }
+    });
+
+    expect(wrapper.text()).toContain('Header Height');
+    expect(wrapper.text()).toContain('110vh (Default)');
+    expect(wrapper.find('#home-hero-height').element.value).toBe('110');
+
+    const preset80 = wrapper.findAll('button').find(b => b.text() === '80vh');
+    expect(preset80).toBeDefined();
+    await preset80.trigger('click');
+
+    expect(settings.hero_height).toBe(80);
   });
 });

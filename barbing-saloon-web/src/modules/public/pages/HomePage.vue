@@ -13,6 +13,7 @@
       :image-opacity="heroImageOpacity"
       :overlay-opacity="heroOverlayOpacity"
       :overlay-color="heroOverlayColor"
+      :hero-height="heroHeight"
     />
 
     <!-- Features Block (@efferd/features-1) -->
@@ -36,8 +37,8 @@
     <!-- About Us Teaser -->
     <section class="about-teaser-section bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] py-16 md:py-24 border-y border-[var(--color-border-subtle)] transition-colors duration-300 overflow-hidden">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div data-reveal class="grid gap-12 lg:grid-cols-2 lg:items-center">
-          <div>
+        <div class="grid gap-12 lg:grid-cols-2 lg:items-center">
+          <div data-reveal="left">
             <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl text-[var(--color-accent)]">
               {{ aboutSubtitle }}
             </h2>
@@ -53,8 +54,16 @@
               </RouterLink>
             </div>
           </div>
-          <div class="relative overflow-hidden rounded-3xl aspect-[4/3] border border-[var(--color-border)] shadow-2xl">
-            <img :src="aboutImage || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80'" alt="CandyCutz Shop Interior" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
+          <div data-reveal="image" class="relative overflow-hidden rounded-3xl aspect-[4/3] border border-[var(--color-border)] shadow-2xl">
+            <div v-tilt class="h-full w-full">
+              <img
+                :src="aboutImage || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80'"
+                alt="CandyCutz Shop Interior"
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -85,12 +94,14 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onActivated, onDeactivated, onUnmounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import PublicLayout from '../../../core/layouts/PublicLayout.vue';
 import { useScrollReveal } from '../../../core/composables/useScrollReveal';
+import { vTilt } from '@/core/motion/directives';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
 import { getStorageUrl } from '@/core/utils/url';
+import { DEFAULT_HOME_HERO_HEIGHT, resolveHeroHeightFromSettings } from '@/core/utils/heroHeight';
 import BarberCta from '@/shared/ui/BarberCta.vue';
 import FeaturesSection from '@/components/FeaturesSection.vue';
 import PortalCtaSection from '@/components/PortalCtaSection.vue';
@@ -113,6 +124,7 @@ const heroImage = ref(null);
 const heroImageOpacity = ref(null);
 const heroOverlayOpacity = ref(45);
 const heroOverlayColor = ref('#D4AF37');
+const heroHeight = ref(DEFAULT_HOME_HERO_HEIGHT);
 const ctaTitle = ref('Fresh Cut. Zero Stress.');
 const ctaTitlePartOne = ref('Fresh Cut.');
 const ctaTitlePartTwo = ref('Zero Stress.');
@@ -139,91 +151,96 @@ const portalTitle = ref('The CandyCutz Portal');
 const portalSubtitle = ref('Unlock the Full Experience');
 const portalText = ref('Create an account to browse our extensive list of services, check barber availability in real-time, view our exclusive gallery, and manage your appointments seamlessly from your own personalized dashboard.');
 
-const fetchSettings = async () => {
-  try {
-    const settings = await publicStore.getSettings();
-    if (settings) {
-      if (settings.hero_title) heroTitle.value = settings.hero_title;
-      if (settings.hero_subtitle) heroSubtitle.value = settings.hero_subtitle;
-      if (settings.hero_btn1_text) heroBtn1Text.value = settings.hero_btn1_text;
-      if (settings.hero_btn2_text) heroBtn2Text.value = settings.hero_btn2_text;
-      if (settings.hero_image) heroImage.value = getStorageUrl(settings.hero_image);
-      if (settings.hero_image_opacity !== undefined && settings.hero_image_opacity !== null) {
-        heroImageOpacity.value = settings.hero_image_opacity;
-      } else if (settings.hero_opacity !== undefined && settings.hero_opacity !== null) {
-        heroImageOpacity.value = settings.hero_opacity;
-      }
-      if (settings.hero_overlay_opacity !== undefined && settings.hero_overlay_opacity !== null) {
-        heroOverlayOpacity.value = Number(settings.hero_overlay_opacity);
-      } else if (settings.page_hero_home_overlay_opacity !== undefined && settings.page_hero_home_overlay_opacity !== null) {
-        heroOverlayOpacity.value = Number(settings.page_hero_home_overlay_opacity);
-      } else {
-        heroOverlayOpacity.value = 45;
-      }
-      if (settings.hero_overlay_color) {
-        heroOverlayColor.value = settings.hero_overlay_color;
-      } else if (settings.page_hero_home_overlay_color) {
-        heroOverlayColor.value = settings.page_hero_home_overlay_color;
-      }
-      ctaTitle.value = settings.cta_title || settings.hero_title || ctaTitle.value;
-      const titleParts = splitHeadline(ctaTitle.value);
-      ctaTitlePartOne.value = settings.cta_title_part_one ?? titleParts[0];
-      ctaTitlePartTwo.value = settings.cta_title_part_two ?? titleParts[1];
-      ctaTitleColorOrder.value = settings.cta_title_color_order === 'first-gold' ? 'first-gold' : 'first-white';
-      ctaSubtitle.value = settings.cta_subtitle || settings.hero_subtitle || ctaSubtitle.value;
-      ctaCaption.value = settings.cta_caption ?? ctaCaption.value;
-      ctaPrimaryText.value = settings.cta_primary_text || settings.hero_btn1_text || ctaPrimaryText.value;
-      
-      statsYears.value = settings.stats_years || settings.stats_years_experience || statsYears.value;
-      statsBarbers.value = settings.stats_barbers || settings.stats_experienced_barbers || statsBarbers.value;
-      statsServices.value = settings.stats_services || statsServices.value;
-      statsClients.value = settings.stats_clients || settings.stats_happy_clients || statsClients.value;
-      
-      aboutTitle.value = settings.about_teaser_title || settings.about_shop_title || aboutTitle.value;
-      aboutSubtitle.value = settings.about_teaser_subtitle || settings.about_shop_subtitle || aboutSubtitle.value;
-      aboutText.value = settings.about_teaser_text || settings.about_shop_text_1 || aboutText.value;
-      if (settings.about_teaser_image || settings.about_shop_image) {
-        aboutImage.value = getStorageUrl(settings.about_teaser_image || settings.about_shop_image);
-      }
-      
-      if (settings.portal_teaser_title) portalTitle.value = settings.portal_teaser_title;
-      if (settings.portal_teaser_subtitle) portalSubtitle.value = settings.portal_teaser_subtitle;
-      if (settings.portal_teaser_text) portalText.value = settings.portal_teaser_text;
+const applySettings = (settings) => {
+  if (!settings) return;
 
-      if (settings.features_badge) featuresBadge.value = settings.features_badge;
-      if (settings.features_title) featuresTitle.value = settings.features_title;
-      if (settings.features_subtitle) featuresSubtitle.value = settings.features_subtitle;
-      if (settings.features_items) {
-        try {
-          featuresItems.value = typeof settings.features_items === 'string'
-            ? JSON.parse(settings.features_items)
-            : settings.features_items;
-        } catch {
-          featuresItems.value = [];
-        }
-      }
+  if (settings.hero_title) heroTitle.value = settings.hero_title;
+  if (settings.hero_subtitle) heroSubtitle.value = settings.hero_subtitle;
+  if (settings.hero_btn1_text) heroBtn1Text.value = settings.hero_btn1_text;
+  if (settings.hero_btn2_text) heroBtn2Text.value = settings.hero_btn2_text;
+  if (settings.hero_image) heroImage.value = getStorageUrl(settings.hero_image);
+  if (settings.hero_image_opacity !== undefined && settings.hero_image_opacity !== null) {
+    heroImageOpacity.value = settings.hero_image_opacity;
+  } else if (settings.hero_opacity !== undefined && settings.hero_opacity !== null) {
+    heroImageOpacity.value = settings.hero_opacity;
+  }
+  if (settings.hero_overlay_opacity !== undefined && settings.hero_overlay_opacity !== null) {
+    heroOverlayOpacity.value = Number(settings.hero_overlay_opacity);
+  } else if (settings.page_hero_home_overlay_opacity !== undefined && settings.page_hero_home_overlay_opacity !== null) {
+    heroOverlayOpacity.value = Number(settings.page_hero_home_overlay_opacity);
+  } else {
+    heroOverlayOpacity.value = 45;
+  }
+  if (settings.hero_overlay_color) {
+    heroOverlayColor.value = settings.hero_overlay_color;
+  } else if (settings.page_hero_home_overlay_color) {
+    heroOverlayColor.value = settings.page_hero_home_overlay_color;
+  }
+  heroHeight.value = resolveHeroHeightFromSettings(settings, 'home');
+  ctaTitle.value = settings.cta_title || settings.hero_title || ctaTitle.value;
+  const titleParts = splitHeadline(ctaTitle.value);
+  ctaTitlePartOne.value = settings.cta_title_part_one ?? titleParts[0];
+  ctaTitlePartTwo.value = settings.cta_title_part_two ?? titleParts[1];
+  ctaTitleColorOrder.value = settings.cta_title_color_order === 'first-gold' ? 'first-gold' : 'first-white';
+  ctaSubtitle.value = settings.cta_subtitle || settings.hero_subtitle || ctaSubtitle.value;
+  ctaCaption.value = settings.cta_caption ?? ctaCaption.value;
+  ctaPrimaryText.value = settings.cta_primary_text || settings.hero_btn1_text || ctaPrimaryText.value;
 
-      if (settings.testimonials_flow_speed) {
-        const parsedSpeed = Number(settings.testimonials_flow_speed);
-        if (Number.isFinite(parsedSpeed) && parsedSpeed >= 10 && parsedSpeed <= 120) {
-          testimonialsFlowSpeed.value = parsedSpeed;
-        }
-      }
-      if (settings.testimonials_flow_direction) {
-        const dir = String(settings.testimonials_flow_direction).toLowerCase();
-        if (dir === 'left' || dir === 'right') {
-          testimonialsFlowDirection.value = dir;
-        }
-      }
+  statsYears.value = settings.stats_years || settings.stats_years_experience || statsYears.value;
+  statsBarbers.value = settings.stats_barbers || settings.stats_experienced_barbers || statsBarbers.value;
+  statsServices.value = settings.stats_services || statsServices.value;
+  statsClients.value = settings.stats_clients || settings.stats_happy_clients || statsClients.value;
+
+  aboutTitle.value = settings.about_teaser_title || settings.about_shop_title || aboutTitle.value;
+  aboutSubtitle.value = settings.about_teaser_subtitle || settings.about_shop_subtitle || aboutSubtitle.value;
+  aboutText.value = settings.about_teaser_text || settings.about_shop_text_1 || aboutText.value;
+  if (settings.about_teaser_image || settings.about_shop_image) {
+    aboutImage.value = getStorageUrl(settings.about_teaser_image || settings.about_shop_image);
+  }
+
+  portalTitle.value = settings.portal_teaser_title || 'The CandyCutz Portal';
+  portalSubtitle.value = settings.portal_teaser_subtitle || 'Unlock the Full Experience';
+  portalText.value = settings.portal_teaser_text || 'Create an account to browse our extensive list of services, check barber availability in real-time, view our exclusive gallery, and manage your appointments seamlessly from your own personalized dashboard.';
+
+  if (settings.features_badge) featuresBadge.value = settings.features_badge;
+  if (settings.features_title) featuresTitle.value = settings.features_title;
+  if (settings.features_subtitle) featuresSubtitle.value = settings.features_subtitle;
+  if (settings.features_items) {
+    try {
+      featuresItems.value = typeof settings.features_items === 'string'
+        ? JSON.parse(settings.features_items)
+        : settings.features_items;
+    } catch {
+      featuresItems.value = [];
     }
+  }
+
+  if (settings.testimonials_flow_speed) {
+    const parsedSpeed = Number(settings.testimonials_flow_speed);
+    if (Number.isFinite(parsedSpeed) && parsedSpeed >= 10 && parsedSpeed <= 120) {
+      testimonialsFlowSpeed.value = parsedSpeed;
+    }
+  }
+  if (settings.testimonials_flow_direction) {
+    const dir = String(settings.testimonials_flow_direction).toLowerCase();
+    if (dir === 'left' || dir === 'right') {
+      testimonialsFlowDirection.value = dir;
+    }
+  }
+};
+
+const fetchSettings = async (force = true) => {
+  try {
+    const settings = await publicStore.getSettings(force);
+    applySettings(settings);
   } catch (error) {
     console.error('Failed to load public settings:', error);
   }
 };
 
-const fetchTestimonials = async () => {
+const fetchTestimonials = async (force = false) => {
   try {
-    const items = await publicStore.getTestimonials();
+    const items = await publicStore.getTestimonials(force);
     if (Array.isArray(items)) {
       testimonials.value = items;
     }
@@ -245,22 +262,52 @@ const splitHeadline = (title) => {
   return [words.slice(0, midpoint).join(' '), words.slice(midpoint).join(' ')];
 };
 
-const refreshTestimonialsWhenVisible = () => {
+watch(
+  () => publicStore.settings,
+  (nextSettings) => {
+    if (nextSettings) {
+      applySettings(nextSettings);
+    }
+  }
+);
+
+const refreshHomeWhenVisible = () => {
   if (document.visibilityState === 'visible') {
-    fetchTestimonials();
+    fetchSettings(true);
+    fetchTestimonials(true);
   }
 };
 
+const bindVisibilityListener = () => {
+  document.addEventListener('visibilitychange', refreshHomeWhenVisible);
+};
+
+const unbindVisibilityListener = () => {
+  document.removeEventListener('visibilitychange', refreshHomeWhenVisible);
+};
+
 onMounted(() => {
-  fetchSettings();
-  fetchTestimonials();
-  document.addEventListener('visibilitychange', refreshTestimonialsWhenVisible);
-  setTimeout(() => {
-    initScrollReveal();
-  }, 100);
+  if (publicStore.settings) {
+    applySettings(publicStore.settings);
+  }
+  fetchSettings(true);
+  fetchTestimonials(false);
+  bindVisibilityListener();
+  initScrollReveal();
+});
+
+onActivated(() => {
+  fetchSettings(true);
+  fetchTestimonials(true);
+  bindVisibilityListener();
+  initScrollReveal();
+});
+
+onDeactivated(() => {
+  unbindVisibilityListener();
 });
 
 onUnmounted(() => {
-  document.removeEventListener('visibilitychange', refreshTestimonialsWhenVisible);
+  unbindVisibilityListener();
 });
 </script>

@@ -4,7 +4,7 @@
 
 **Version:** `1.0.0`  
 **Base URL:** `/api/v1`  
-**Generated At:** `2026-11-20 23:20:45 UTC`  
+**Generated At:** `2026-11-28 13:22:11 WAT`  
 **Authority:** [`ARCHITECTURE.md`](../ARCHITECTURE.md) §2 & §10
 
 ---
@@ -24,9 +24,13 @@
 
 | Method | Endpoint | Tag | Summary | Auth |
 |---|---|---|---|---|
+| `GET` | `/api/v1/account/addresses` | **Account** | GET Account/addresses (index) | 🔒 Bearer |
+| `POST` | `/api/v1/account/addresses` | **Account** | POST Account/addresses (store) | 🔒 Bearer |
 | `GET` | `/api/v1/account/analytics` | **Account** | GET Account/analytics (analytics) | 🔒 Bearer |
 | `POST` | `/api/v1/account/avatar` | **Account** | POST Account/avatar (uploadAvatar) | 🔒 Bearer |
 | `DELETE` | `/api/v1/account/avatar` | **Account** | DELETE Account/avatar (deleteAvatar) | 🔒 Bearer |
+| `POST` | `/api/v1/account/consents/accept` | **Account** | POST Account/consents/accept (accept) | 🔒 Bearer |
+| `GET` | `/api/v1/account/consents/status` | **Account** | GET Account/consents/status (status) | 🔒 Bearer |
 | `GET` | `/api/v1/account/dashboard` | **Account** | GET Account/dashboard (dashboard) | 🔒 Bearer |
 | `GET` | `/api/v1/account/my-codes` | **Account** | GET Account/my Codes (myCodes) | 🔒 Bearer |
 | `GET` | `/api/v1/account/profile` | **Account** | GET Account/profile (profile) | 🔒 Bearer |
@@ -35,9 +39,11 @@
 | `PATCH` | `/api/v1/account/profile` | **Account** | PATCH Account/profile (updateProfile) | 🔒 Bearer |
 | `GET` | `/api/v1/notifications` | **Account** | GET Notifications (index) | 🔒 Bearer |
 | `POST` | `/api/v1/notifications` | **Account** | POST Notifications (store) | 🔒 Bearer |
+| `DELETE` | `/api/v1/notifications` | **Account** | DELETE Notifications (clearAll) | 🔒 Bearer |
 | `POST` | `/api/v1/notifications/device-token` | **Account** | POST Notifications/device Token (registerDeviceToken) | 🔒 Bearer |
 | `DELETE` | `/api/v1/notifications/device-token` | **Account** | DELETE Notifications/device Token (deleteDeviceToken) | 🔒 Bearer |
 | `PATCH` | `/api/v1/notifications/read-all` | **Account** | PATCH Notifications/read All (markAllRead) | 🔒 Bearer |
+| `GET` | `/api/v1/notifications/stream` | **Account** | GET Notifications/stream (stream) | 🔒 Bearer |
 | `GET` | `/api/v1/notifications/unread-count` | **Account** | GET Notifications/unread Count (unreadCount) | 🔒 Bearer |
 | `DELETE` | `/api/v1/notifications/{id}` | **Account** | DELETE Notifications/{id} (destroy) | 🔒 Bearer |
 | `PATCH` | `/api/v1/notifications/{id}/read` | **Account** | PATCH Notifications/{id}/read (markAsRead) | 🔒 Bearer |
@@ -68,6 +74,8 @@
 | `POST` | `/api/v1/admin/appointments/{id}/cancel` | **Admin** | POST Admin/appointments/{id}/cancel (cancel) | 🔒 Bearer |
 | `PATCH` | `/api/v1/admin/appointments/{id}/cancel` | **Admin** | PATCH Admin/appointments/{id}/cancel (cancel) | 🔒 Bearer |
 | `PATCH` | `/api/v1/admin/appointments/{id}/force-approve` | **Admin** | PATCH Admin/appointments/{id}/force Approve (forceApprove) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/appointments/{id}/forfeit-deposit` | **Admin** | POST Admin/appointments/{id}/forfeit Deposit (forfeitDeposit) | 🔒 Bearer |
+| `PATCH` | `/api/v1/admin/appointments/{id}/no-show` | **Admin** | PATCH Admin/appointments/{id}/no Show (noShow) | 🔒 Bearer |
 | `PATCH` | `/api/v1/admin/appointments/{id}/status` | **Admin** | PATCH Admin/appointments/{id}/status (updateStatus) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/bank-details` | **Admin** | GET Admin/bank Details (bankDetails) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/bank-details` | **Admin** | POST Admin/bank Details (updateBankDetails) | 🔒 Bearer |
@@ -82,8 +90,12 @@
 | `POST` | `/api/v1/admin/blog/{id}` | **Admin** | POST Admin/blog/{id} (update) | 🔒 Bearer |
 | `PUT` | `/api/v1/admin/blog/{id}` | **Admin** | PUT Admin/blog/{id} (update) | 🔒 Bearer |
 | `DELETE` | `/api/v1/admin/blog/{id}` | **Admin** | DELETE Admin/blog/{id} (destroy) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/consents` | **Admin** | GET Admin/consents (index) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/consents/export` | **Admin** | GET Admin/consents/export (export) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/customers` | **Admin** | GET Admin/customers (customers) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/customers` | **Admin** | POST Admin/customers (storeCustomer) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/customers/{customerId}/no-shows` | **Admin** | GET Admin/customers/{customerId}/no Shows (customerHistory) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/customers/{customerId}/reset-no-show-flag` | **Admin** | POST Admin/customers/{customerId}/reset No Show Flag (resetCustomerFlag) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/customers/{id}` | **Admin** | GET Admin/customers/{id} (customerProfile) | 🔒 Bearer |
 | `PUT` | `/api/v1/admin/customers/{id}` | **Admin** | PUT Admin/customers/{id} (updateCustomer) | 🔒 Bearer |
 | `PATCH` | `/api/v1/admin/customers/{id}` | **Admin** | PATCH Admin/customers/{id} (updateCustomer) | 🔒 Bearer |
@@ -106,12 +118,25 @@
 | `POST` | `/api/v1/admin/gate/flush` | **Admin** | POST Admin/gate/flush (flush) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/gate/logs` | **Admin** | GET Admin/gate/logs (logs) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/gate/metrics` | **Admin** | GET Admin/gate/metrics (metrics) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/google-auth/test` | **Admin** | POST Admin/google Auth/test (testGoogleAuthConnection) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/google-auth/users/{id}/unlink` | **Admin** | POST Admin/google Auth/users/{id}/unlink (unlinkGoogleAccount) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/holidays` | **Admin** | GET Admin/holidays (holidays) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/holidays` | **Admin** | POST Admin/holidays (storeHoliday) | 🔒 Bearer |
 | `PUT` | `/api/v1/admin/holidays/{holiday}` | **Admin** | PUT Admin/holidays/{holiday} (updateHoliday) | 🔒 Bearer |
 | `PATCH` | `/api/v1/admin/holidays/{holiday}` | **Admin** | PATCH Admin/holidays/{holiday} (updateHoliday) | 🔒 Bearer |
 | `DELETE` | `/api/v1/admin/holidays/{holiday}` | **Admin** | DELETE Admin/holidays/{holiday} (deleteHoliday) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/logs` | **Admin** | GET Admin/logs (logs) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/no-shows` | **Admin** | GET Admin/no Shows (index) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/no-shows/policy` | **Admin** | GET Admin/no Shows/policy (policy) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/no-shows/policy` | **Admin** | POST Admin/no Shows/policy (updatePolicy) | 🔒 Bearer |
+| `PATCH` | `/api/v1/admin/no-shows/{id}/appeal` | **Admin** | PATCH Admin/no Shows/{id}/appeal (resolveAppeal) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/no-shows/{id}/forfeit-deposit` | **Admin** | POST Admin/no Shows/{id}/forfeit Deposit (forfeitRecordDeposit) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/no-shows/{id}/initiate-refund` | **Admin** | POST Admin/no Shows/{id}/initiate Refund (initiateRefund) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/notifications/analytics` | **Admin** | GET Admin/notifications/analytics (adminAnalytics) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/notifications/broadcasts` | **Admin** | GET Admin/notifications/broadcasts (adminBroadcasts) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/notifications/broadcasts` | **Admin** | POST Admin/notifications/broadcasts (adminStoreBroadcast) | 🔒 Bearer |
+| `DELETE` | `/api/v1/admin/notifications/clear-all` | **Admin** | DELETE Admin/notifications/clear All (adminClearAll) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/notifications/deliveries` | **Admin** | GET Admin/notifications/deliveries (adminDeliveries) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/payments` | **Admin** | GET Admin/payments (index) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/payments/{id}` | **Admin** | GET Admin/payments/{id} (show) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/payments/{id}/reassign-barber` | **Admin** | POST Admin/payments/{id}/reassign Barber (reassignBarber) | 🔒 Bearer |
@@ -122,9 +147,15 @@
 | `GET` | `/api/v1/admin/paystack/settings` | **Admin** | GET Admin/paystack/settings (getPaystackSettings) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/paystack/settings` | **Admin** | POST Admin/paystack/settings (updatePaystackSettings) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/paystack/test-connection` | **Admin** | POST Admin/paystack/test Connection (testPaystackConnection) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/refunds` | **Admin** | GET Admin/refunds (index) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/refunds/policy` | **Admin** | GET Admin/refunds/policy (policy) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/refunds/policy` | **Admin** | POST Admin/refunds/policy (updatePolicy) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/refunds/{id}/complete-manual` | **Admin** | POST Admin/refunds/{id}/complete Manual (completeManual) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/refunds/{id}/decide` | **Admin** | POST Admin/refunds/{id}/decide (decide) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/reports` | **Admin** | GET Admin/reports (reports) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/reports/history` | **Admin** | GET Admin/reports/history (reportHistory) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/reports/log` | **Admin** | POST Admin/reports/log (logReportExport) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/resend/test-connection` | **Admin** | POST Admin/resend/test Connection (testResendConnection) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/settings` | **Admin** | GET Admin/settings (settings) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/settings` | **Admin** | POST Admin/settings (updateSettings) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/backups` | **Admin** | GET Admin/system/backups (index) | 🔒 Bearer |
@@ -133,9 +164,13 @@
 | `POST` | `/api/v1/admin/system/backups/upload` | **Admin** | POST Admin/system/backups/upload (upload) | 🔒 Bearer |
 | `DELETE` | `/api/v1/admin/system/backups/{filename}` | **Admin** | DELETE Admin/system/backups/{filename} (destroy) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/backups/{filename}/download` | **Admin** | GET Admin/system/backups/{filename}/download (download) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/system/circuit-breakers/{service}/reset` | **Admin** | POST Admin/system/circuit Breakers/{service}/reset (resetCircuitBreaker) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/errors` | **Admin** | GET Admin/system/errors (errors) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/errors/{id}` | **Admin** | GET Admin/system/errors/{id} (showError) | 🔒 Bearer |
 | `PATCH` | `/api/v1/admin/system/errors/{id}` | **Admin** | PATCH Admin/system/errors/{id} (updateError) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/system/failed-jobs` | **Admin** | GET Admin/system/failed Jobs (failedJobs) | 🔒 Bearer |
+| `DELETE` | `/api/v1/admin/system/failed-jobs/{id}` | **Admin** | DELETE Admin/system/failed Jobs/{id} (forgetFailedJob) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/system/failed-jobs/{id}/retry` | **Admin** | POST Admin/system/failed Jobs/{id}/retry (retryFailedJob) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/health/detail` | **Admin** | GET Admin/system/health/detail (healthDetail) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/system/health/test` | **Admin** | POST Admin/system/health/test (runSelfTest) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/overview` | **Admin** | GET Admin/system/overview (overview) | 🔒 Bearer |
@@ -172,6 +207,7 @@
 | `PATCH` | `/api/v1/barber/appointments/{id}/cancel` | **Catalogue** | PATCH Barber/appointments/{id}/cancel (cancel) | 🔒 Bearer |
 | `POST` | `/api/v1/barber/appointments/{id}/collect-payment` | **Catalogue** | POST Barber/appointments/{id}/collect Payment (collectPaymentAtVenue) | 🔒 Bearer |
 | `PATCH` | `/api/v1/barber/appointments/{id}/complete` | **Catalogue** | PATCH Barber/appointments/{id}/complete (complete) | 🔒 Bearer |
+| `POST` | `/api/v1/barber/appointments/{id}/forfeit-deposit` | **Catalogue** | POST Barber/appointments/{id}/forfeit Deposit (forfeitDeposit) | 🔒 Bearer |
 | `PATCH` | `/api/v1/barber/appointments/{id}/no-show` | **Catalogue** | PATCH Barber/appointments/{id}/no Show (noShow) | 🔒 Bearer |
 | `GET` | `/api/v1/barber/bank-details` | **Catalogue** | GET Barber/bank Details (bankDetails) | 🔒 Bearer |
 | `GET` | `/api/v1/barber/blog` | **Catalogue** | GET Barber/blog (index) | 🔒 Bearer |
@@ -226,7 +262,14 @@
 | `POST` | `/api/v1/blog/{id}/react` | **Catalogue** | POST Blog/{id}/react (react) | 🔒 Bearer |
 | `DELETE` | `/api/v1/blog/{id}/react` | **Catalogue** | DELETE Blog/{id}/react (removeReaction) | 🔒 Bearer |
 | `GET` | `/api/v1/blog/{slug}` | **Catalogue** | GET Blog/{slug} (show) | 🌐 Public |
+| `GET` | `/api/v1/branches/{id}/location` | **Catalogue** | GET Branches/{id}/location (show) | 🌐 Public |
+| `POST` | `/api/v1/consents/cookies` | **Catalogue** | POST Consents/cookies (storeCookieConsent) | 🌐 Public |
 | `POST` | `/api/v1/contact` | **Catalogue** | POST Contact (contact) | 🌐 Public |
+| `GET` | `/api/v1/customer/addresses` | **Catalogue** | GET Customer/addresses (index) | 🔒 Bearer |
+| `POST` | `/api/v1/customer/addresses` | **Catalogue** | POST Customer/addresses (store) | 🔒 Bearer |
+| `PUT` | `/api/v1/customer/addresses/{id}` | **Catalogue** | PUT Customer/addresses/{id} (update) | 🔒 Bearer |
+| `DELETE` | `/api/v1/customer/addresses/{id}` | **Catalogue** | DELETE Customer/addresses/{id} (destroy) | 🔒 Bearer |
+| `PATCH` | `/api/v1/customer/addresses/{id}/default` | **Catalogue** | PATCH Customer/addresses/{id}/default (setDefault) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/analytics` | **Catalogue** | GET Customer/analytics (analytics) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/appointments` | **Catalogue** | GET Customer/appointments (index) | 🔒 Bearer |
 | `PATCH` | `/api/v1/customer/appointments/{id}/cancel` | **Catalogue** | PATCH Customer/appointments/{id}/cancel (cancel) | 🔒 Bearer |
@@ -236,13 +279,21 @@
 | `DELETE` | `/api/v1/customer/blog/{id}/react` | **Catalogue** | DELETE Customer/blog/{id}/react (removeReaction) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/bookings` | **Catalogue** | GET Customer/bookings (index) | 🔒 Bearer |
 | `POST` | `/api/v1/customer/bookings` | **Catalogue** | POST Customer/bookings (store) | 🔒 Bearer |
+| `POST` | `/api/v1/customer/bookings/draft` | **Catalogue** | POST Customer/bookings/draft (storeDraft) | 🔒 Bearer |
+| `GET` | `/api/v1/customer/bookings/drafts` | **Catalogue** | GET Customer/bookings/drafts (drafts) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/bookings/{id}` | **Catalogue** | GET Customer/bookings/{id} (show) | 🔒 Bearer |
 | `DELETE` | `/api/v1/customer/bookings/{id}` | **Catalogue** | DELETE Customer/bookings/{id} (cancel) | 🔒 Bearer |
 | `PATCH` | `/api/v1/customer/bookings/{id}/cancel` | **Catalogue** | PATCH Customer/bookings/{id}/cancel (cancel) | 🔒 Bearer |
+| `DELETE` | `/api/v1/customer/bookings/{id}/draft` | **Catalogue** | DELETE Customer/bookings/{id}/draft (discardDraft) | 🔒 Bearer |
+| `POST` | `/api/v1/customer/bookings/{id}/grace-extension` | **Catalogue** | POST Customer/bookings/{id}/grace Extension (extendGrace) | 🔒 Bearer |
+| `POST` | `/api/v1/customer/bookings/{id}/resume` | **Catalogue** | POST Customer/bookings/{id}/resume (resumeDraft) | 🔒 Bearer |
 | `POST` | `/api/v1/customer/checkout` | **Catalogue** | POST Customer/checkout (checkout) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/checkout/{id}/payment-details` | **Catalogue** | GET Customer/checkout/{id}/payment Details (paymentDetails) | 🔒 Bearer |
 | `POST` | `/api/v1/customer/checkout/{id}/receipt` | **Catalogue** | POST Customer/checkout/{id}/receipt (uploadReceipt) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/dashboard` | **Catalogue** | GET Customer/dashboard (dashboard) | 🔒 Bearer |
+| `GET` | `/api/v1/customer/drafts` | **Catalogue** | GET Customer/drafts (drafts) | 🔒 Bearer |
+| `DELETE` | `/api/v1/customer/drafts/{id}` | **Catalogue** | DELETE Customer/drafts/{id} (discardDraft) | 🔒 Bearer |
+| `POST` | `/api/v1/customer/drafts/{id}/resume` | **Catalogue** | POST Customer/drafts/{id}/resume (resumeDraft) | 🔒 Bearer |
 | `POST` | `/api/v1/customer/feedback` | **Catalogue** | POST Customer/feedback (store) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/my-codes` | **Catalogue** | GET Customer/my Codes (myCodes) | 🔒 Bearer |
 | `POST` | `/api/v1/customer/notification-settings` | **Catalogue** | POST Customer/notification Settings (updateNotificationSettings) | 🔒 Bearer |
@@ -252,6 +303,7 @@
 | `POST` | `/api/v1/customer/profile` | **Catalogue** | POST Customer/profile (updateProfile) | 🔒 Bearer |
 | `PUT` | `/api/v1/customer/profile` | **Catalogue** | PUT Customer/profile (updateProfile) | 🔒 Bearer |
 | `PATCH` | `/api/v1/customer/profile` | **Catalogue** | PATCH Customer/profile (updateProfile) | 🔒 Bearer |
+| `GET` | `/api/v1/customer/refunds` | **Catalogue** | GET Customer/refunds (myRefunds) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/reviews` | **Catalogue** | GET Customer/reviews (customerReviews) | 🔒 Bearer |
 | `POST` | `/api/v1/customer/testimonials` | **Catalogue** | POST Customer/testimonials (store) | 🔒 Bearer |
 | `GET` | `/api/v1/customer/wishlist` | **Catalogue** | GET Customer/wishlist (index) | 🔒 Bearer |
@@ -261,10 +313,18 @@
 | `GET` | `/api/v1/feature-flags` | **Catalogue** | GET Feature Flags (publicIndex) | 🌐 Public |
 | `GET` | `/api/v1/gallery` | **Catalogue** | GET Gallery (index) | 🌐 Public |
 | `POST` | `/api/v1/gallery` | **Catalogue** | POST Gallery (store) | 🔒 Bearer |
+| `GET` | `/api/v1/gallery-categories` | **Catalogue** | GET Gallery Categories (index) | 🌐 Public |
+| `POST` | `/api/v1/gallery-categories` | **Catalogue** | POST Gallery Categories (store) | 🔒 Bearer |
+| `PUT` | `/api/v1/gallery-categories/{id}` | **Catalogue** | PUT Gallery Categories/{id} (update) | 🔒 Bearer |
+| `DELETE` | `/api/v1/gallery-categories/{id}` | **Catalogue** | DELETE Gallery Categories/{id} (destroy) | 🔒 Bearer |
 | `GET` | `/api/v1/gallery/{id}` | **Catalogue** | GET Gallery/{id} (show) | 🌐 Public |
 | `PUT` | `/api/v1/gallery/{id}` | **Catalogue** | PUT Gallery/{id} (update) | 🔒 Bearer |
 | `POST` | `/api/v1/gallery/{id}` | **Catalogue** | POST Gallery/{id} (update) | 🔒 Bearer |
 | `DELETE` | `/api/v1/gallery/{id}` | **Catalogue** | DELETE Gallery/{id} (destroy) | 🔒 Bearer |
+| `POST` | `/api/v1/no-shows/{id}/appeal` | **Catalogue** | POST No Shows/{id}/appeal (appeal) | 🔒 Bearer |
+| `GET` | `/api/v1/notification-preferences` | **Catalogue** | GET Notification Preferences (getNotificationPreferences) | 🔒 Bearer |
+| `PUT` | `/api/v1/notification-preferences` | **Catalogue** | PUT Notification Preferences (updateNotificationPreferences) | 🔒 Bearer |
+| `POST` | `/api/v1/notification-preferences` | **Catalogue** | POST Notification Preferences (updateNotificationPreferences) | 🔒 Bearer |
 | `GET` | `/api/v1/notification-settings` | **Catalogue** | GET Notification Settings (getNotificationSettings) | 🔒 Bearer |
 | `POST` | `/api/v1/notification-settings` | **Catalogue** | POST Notification Settings (updateNotificationSettings) | 🔒 Bearer |
 | `GET` | `/api/v1/private-media/users/{user}/{type}/{filename}` | **Catalogue** | GET Private Media/users/{user}/{type}/{filename} (show) | 🌐 Public |
@@ -277,6 +337,7 @@
 | `POST` | `/api/v1/public/contact` | **Catalogue** | POST Public/contact (contact) | 🌐 Public |
 | `GET` | `/api/v1/public/feature-flags` | **Catalogue** | GET Public/feature Flags (publicIndex) | 🌐 Public |
 | `GET` | `/api/v1/public/gallery` | **Catalogue** | GET Public/gallery (index) | 🌐 Public |
+| `GET` | `/api/v1/public/gallery-categories` | **Catalogue** | GET Public/gallery Categories (index) | 🌐 Public |
 | `GET` | `/api/v1/public/gallery/{id}` | **Catalogue** | GET Public/gallery/{id} (show) | 🌐 Public |
 | `GET` | `/api/v1/public/service-categories` | **Catalogue** | GET Public/service Categories (categories) | 🌐 Public |
 | `GET` | `/api/v1/public/service-zones` | **Catalogue** | GET Public/service Zones (index) | 🌐 Public |
@@ -285,11 +346,14 @@
 | `GET` | `/api/v1/public/settings` | **Catalogue** | GET Public/settings (settings) | 🌐 Public |
 | `GET` | `/api/v1/public/testimonials` | **Catalogue** | GET Public/testimonials (index) | 🌐 Public |
 | `GET` | `/api/v1/public/working-hours` | **Catalogue** | GET Public/working Hours (workingHours) | 🌐 Public |
+| `POST` | `/api/v1/refunds` | **Catalogue** | POST Refunds (store) | 🔒 Bearer |
+| `GET` | `/api/v1/refunds/{id}` | **Catalogue** | GET Refunds/{id} (show) | 🔒 Bearer |
+| `GET` | `/api/v1/refunds/{id}/evidence` | **Catalogue** | GET Refunds/{id}/evidence (evidence) | 🔒 Bearer |
 | `GET` | `/api/v1/reviews/me` | **Catalogue** | GET Reviews/me (customerReviews) | 🔒 Bearer |
 | `GET` | `/api/v1/service-categories` | **Catalogue** | GET Service Categories (categories) | 🌐 Public |
 | `POST` | `/api/v1/service-categories` | **Catalogue** | POST Service Categories (storeCategory) | 🔒 Bearer |
-| `PUT` | `/api/v1/service-categories/{serviceCategory}` | **Catalogue** | PUT Service Categories/{serviceCategory} (updateCategory) | 🔒 Bearer |
-| `DELETE` | `/api/v1/service-categories/{serviceCategory}` | **Catalogue** | DELETE Service Categories/{serviceCategory} (destroyCategory) | 🔒 Bearer |
+| `PUT` | `/api/v1/service-categories/{id}` | **Catalogue** | PUT Service Categories/{id} (updateCategory) | 🔒 Bearer |
+| `DELETE` | `/api/v1/service-categories/{id}` | **Catalogue** | DELETE Service Categories/{id} (destroyCategory) | 🔒 Bearer |
 | `GET` | `/api/v1/service-category-requests` | **Catalogue** | GET Service Category Requests (index) | 🔒 Bearer |
 | `POST` | `/api/v1/service-category-requests` | **Catalogue** | POST Service Category Requests (store) | 🔒 Bearer |
 | `PATCH` | `/api/v1/service-category-requests/{id}/approve` | **Catalogue** | PATCH Service Category Requests/{id}/approve (approve) | 🔒 Bearer |
@@ -297,6 +361,7 @@
 | `GET` | `/api/v1/service-zones` | **Catalogue** | GET Service Zones (index) | 🌐 Public |
 | `GET` | `/api/v1/services` | **Catalogue** | GET Services (index) | 🌐 Public |
 | `POST` | `/api/v1/services` | **Catalogue** | POST Services (store) | 🔒 Bearer |
+| `POST` | `/api/v1/services/bulk` | **Catalogue** | POST Services/bulk (bulkStore) | 🔒 Bearer |
 | `GET` | `/api/v1/services/{idOrSlug}` | **Catalogue** | GET Services/{idOrSlug} (show) | 🌐 Public |
 | `PUT` | `/api/v1/services/{id}` | **Catalogue** | PUT Services/{id} (update) | 🔒 Bearer |
 | `POST` | `/api/v1/services/{id}` | **Catalogue** | POST Services/{id} (update) | 🔒 Bearer |
@@ -304,6 +369,10 @@
 | `PATCH` | `/api/v1/services/{id}/approve` | **Catalogue** | PATCH Services/{id}/approve (approve) | 🔒 Bearer |
 | `PATCH` | `/api/v1/services/{id}/reject` | **Catalogue** | PATCH Services/{id}/reject (reject) | 🔒 Bearer |
 | `GET` | `/api/v1/settings` | **Catalogue** | GET Settings (settings) | 🌐 Public |
+| `GET` | `/api/v1/shop/directions` | **Catalogue** | GET Shop/directions (directions) | 🌐 Public |
+| `GET` | `/api/v1/shop/geocode` | **Catalogue** | GET Shop/geocode (geocode) | 🌐 Public |
+| `GET` | `/api/v1/shop/location` | **Catalogue** | GET Shop/location (show) | 🌐 Public |
+| `GET` | `/api/v1/shop/reverse-geocode` | **Catalogue** | GET Shop/reverse Geocode (reverseGeocode) | 🌐 Public |
 | `GET` | `/api/v1/superadmin/audit-logs` | **Catalogue** | GET Superadmin/audit Logs (auditLogs) | 🔒 Bearer |
 | `GET` | `/api/v1/superadmin/dashboard` | **Catalogue** | GET Superadmin/dashboard (dashboard) | 🔒 Bearer |
 | `GET` | `/api/v1/superadmin/settings` | **Catalogue** | GET Superadmin/settings (settings) | 🔒 Bearer |
@@ -325,16 +394,26 @@
 | `GET` | `/api/v1/working-hours` | **Catalogue** | GET Working Hours (workingHours) | 🌐 Public |
 | `GET` | `/api/v1/appointments` | **Booking** | GET Appointments (index) | 🔒 Bearer |
 | `POST` | `/api/v1/appointments` | **Booking** | POST Appointments (store) | 🔒 Bearer |
+| `POST` | `/api/v1/appointments/draft` | **Booking** | POST Appointments/draft (storeDraft) | 🔒 Bearer |
+| `GET` | `/api/v1/appointments/drafts` | **Booking** | GET Appointments/drafts (drafts) | 🔒 Bearer |
+| `DELETE` | `/api/v1/appointments/drafts/{id}` | **Booking** | DELETE Appointments/drafts/{id} (discardDraft) | 🔒 Bearer |
+| `POST` | `/api/v1/appointments/drafts/{id}/resume` | **Booking** | POST Appointments/drafts/{id}/resume (resumeDraft) | 🔒 Bearer |
 | `POST` | `/api/v1/appointments/walk-in` | **Booking** | POST Appointments/walk In (storeWalkIn) | 🔒 Bearer |
 | `GET` | `/api/v1/appointments/{id}` | **Booking** | GET Appointments/{id} (show) | 🔒 Bearer |
 | `PATCH` | `/api/v1/appointments/{id}/approve` | **Booking** | PATCH Appointments/{id}/approve (approve) | 🔒 Bearer |
 | `POST` | `/api/v1/appointments/{id}/cancel` | **Booking** | POST Appointments/{id}/cancel (cancel) | 🔒 Bearer |
 | `PATCH` | `/api/v1/appointments/{id}/cancel` | **Booking** | PATCH Appointments/{id}/cancel (cancel) | 🔒 Bearer |
 | `PATCH` | `/api/v1/appointments/{id}/force-approve` | **Booking** | PATCH Appointments/{id}/force Approve (forceApprove) | 🔒 Bearer |
+| `POST` | `/api/v1/appointments/{id}/forfeit-deposit` | **Booking** | POST Appointments/{id}/forfeit Deposit (forfeitDeposit) | 🔒 Bearer |
+| `POST` | `/api/v1/appointments/{id}/grace-extension` | **Booking** | POST Appointments/{id}/grace Extension (extendGrace) | 🔒 Bearer |
+| `PATCH` | `/api/v1/appointments/{id}/no-show` | **Booking** | PATCH Appointments/{id}/no Show (noShow) | 🔒 Bearer |
+| `GET` | `/api/v1/appointments/{id}/refund-eligibility` | **Booking** | GET Appointments/{id}/refund Eligibility (eligibility) | 🔒 Bearer |
 | `PATCH` | `/api/v1/appointments/{id}/status` | **Booking** | PATCH Appointments/{id}/status (updateStatus) | 🔒 Bearer |
 | `GET` | `/api/v1/availability` | **Booking** | GET Availability (index) | 🌐 Public |
 | `POST` | `/api/v1/auth/change-password` | **Auth** | POST Auth/change Password (changePassword) | 🔒 Bearer |
+| `GET` | `/api/v1/auth/email/status` | **Auth** | GET Auth/email/status (emailStatus) | 🔒 Bearer |
 | `POST` | `/api/v1/auth/email/verification-notification` | **Auth** | POST Auth/email/verification Notification (sendVerificationNotification) | 🔒 Bearer |
+| `POST` | `/api/v1/auth/email/verify-code` | **Auth** | POST Auth/email/verify Code (verifyOtp) | 🔒 Bearer |
 | `GET` | `/api/v1/auth/email/verify/{id}/{hash}` | **Auth** | GET Auth/email/verify/{id}/{hash} (verifyEmail) | 🌐 Public |
 | `POST` | `/api/v1/auth/forgot-password` | **Auth** | POST Auth/forgot Password (forgotPassword) | 🌐 Public |
 | `POST` | `/api/v1/auth/login` | **Auth** | POST Auth/login (login) | 🌐 Public |
@@ -344,6 +423,7 @@
 | `POST` | `/api/v1/auth/register` | **Auth** | POST Auth/register (register) | 🌐 Public |
 | `POST` | `/api/v1/auth/reset-password` | **Auth** | POST Auth/reset Password (resetPassword) | 🌐 Public |
 | `GET` | `/api/v1/auth/sessions` | **Auth** | GET Auth/sessions (sessions) | 🔒 Bearer |
+| `POST` | `/api/v1/auth/sessions/revoke-others` | **Auth** | POST Auth/sessions/revoke Others (revokeOtherSessions) | 🔒 Bearer |
 | `DELETE` | `/api/v1/auth/sessions/{id}` | **Auth** | DELETE Auth/sessions/{id} (revokeSession) | 🔒 Bearer |
 | `POST` | `/api/v1/auth/social-login` | **Auth** | POST Auth/social Login (socialLogin) | 🌐 Public |
 | `GET` | `/api/v1/health` | **System** | GET Health (health) | 🌐 Public |
@@ -351,10 +431,13 @@
 | `GET` | `/api/v1/payments/appointments/{appointmentId}/details` | **Payments** | GET Payments/appointments/{appointmentId}/details (paymentDetails) | 🔒 Bearer |
 | `POST` | `/api/v1/payments/appointments/{appointmentId}/receipt` | **Payments** | POST Payments/appointments/{appointmentId}/receipt (uploadReceipt) | 🔒 Bearer |
 | `GET` | `/api/v1/payments/appointments/{appointmentId}/receipt` | **Payments** | GET Payments/appointments/{appointmentId}/receipt (show) | 🔒 Bearer |
+| `GET` | `/api/v1/payments/appointments/{appointmentId}/receipt-url` | **Payments** | GET Payments/appointments/{appointmentId}/receipt Url (signedUrl) | 🔒 Bearer |
 | `POST` | `/api/v1/payments/checkout` | **Payments** | POST Payments/checkout (checkout) | 🔒 Bearer |
 | `GET` | `/api/v1/payments/checkout-data` | **Payments** | GET Payments/checkout Data (checkoutData) | 🌐 Public |
 | `POST` | `/api/v1/payments/confirm-transfer` | **Payments** | POST Payments/confirm Transfer (confirmTransfer) | 🌐 Public |
+| `GET` | `/api/v1/payments/receipts/signed/{appointmentId}` | **Payments** | GET Payments/receipts/signed/{appointmentId} (showSigned) | 🌐 Public |
 | `GET` | `/api/v1/payments/return` | **Payments** | GET Payments/return (returnUrl) | 🌐 Public |
+| `GET` | `/api/v1/payments/webhook` | **Payments** | GET Payments/webhook (returnUrl) | 🌐 Public |
 | `POST` | `/api/v1/payments/webhook` | **Payments** | POST Payments/webhook (handle) | 🌐 Public |
 | `GET` | `/api/v1/super-admin/audit-logs` | **SuperAdmin** | GET Super Admin/audit Logs (auditLogs) | 🔒 Bearer |
 | `GET` | `/api/v1/super-admin/dashboard` | **SuperAdmin** | GET Super Admin/dashboard (dashboard) | 🔒 Bearer |
@@ -373,6 +456,40 @@
 ## 3. Detailed Endpoints by Resource
 
 ### Tag: Account
+
+#### `GET` `/api/v1/account/addresses`
+
+**Summary:** GET Account/addresses (index)
+
+**Description:** Handles GET request to `/api/v1/account/addresses` via `App\Http\Controllers\Api\V1\AddressApiController@index`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/account/addresses`
+
+**Summary:** POST Account/addresses (store)
+
+**Description:** Handles POST request to `/api/v1/account/addresses` via `App\Http\Controllers\Api\V1\AddressApiController@store`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
 
 #### `GET` `/api/v1/account/analytics`
 
@@ -413,6 +530,40 @@
 **Summary:** DELETE Account/avatar (deleteAvatar)
 
 **Description:** Handles DELETE request to `/api/v1/account/avatar` via `App\Http\Controllers\Api\V1\AccountApiController@deleteAvatar`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/account/consents/accept`
+
+**Summary:** POST Account/consents/accept (accept)
+
+**Description:** Handles POST request to `/api/v1/account/consents/accept` via `App\Http\Controllers\Api\V1\ConsentApiController@accept`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `GET` `/api/v1/account/consents/status`
+
+**Summary:** GET Account/consents/status (status)
+
+**Description:** Handles GET request to `/api/v1/account/consents/status` via `App\Http\Controllers\Api\V1\ConsentApiController@status`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -525,7 +676,7 @@
 
 **Summary:** GET Notifications (index)
 
-**Description:** Handles GET request to `/api/v1/notifications` via `App\Http\Controllers\NotificationController@index`.
+**Description:** Handles GET request to `/api/v1/notifications` via `App\Http\Controllers\Api\V1\NotificationApiController@index`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -540,7 +691,7 @@
 
 **Summary:** POST Notifications (store)
 
-**Description:** Handles POST request to `/api/v1/notifications` via `App\Http\Controllers\NotificationController@store`.
+**Description:** Handles POST request to `/api/v1/notifications` via `App\Http\Controllers\Api\V1\NotificationApiController@store`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -555,11 +706,26 @@
 
 ---
 
+#### `DELETE` `/api/v1/notifications`
+
+**Summary:** DELETE Notifications (clearAll)
+
+**Description:** Handles DELETE request to `/api/v1/notifications` via `App\Http\Controllers\Api\V1\NotificationApiController@clearAll`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `POST` `/api/v1/notifications/device-token`
 
 **Summary:** POST Notifications/device Token (registerDeviceToken)
 
-**Description:** Handles POST request to `/api/v1/notifications/device-token` via `App\Http\Controllers\NotificationController@registerDeviceToken`.
+**Description:** Handles POST request to `/api/v1/notifications/device-token` via `App\Http\Controllers\Api\V1\NotificationApiController@registerDeviceToken`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -578,7 +744,7 @@
 
 **Summary:** DELETE Notifications/device Token (deleteDeviceToken)
 
-**Description:** Handles DELETE request to `/api/v1/notifications/device-token` via `App\Http\Controllers\NotificationController@deleteDeviceToken`.
+**Description:** Handles DELETE request to `/api/v1/notifications/device-token` via `App\Http\Controllers\Api\V1\NotificationApiController@deleteDeviceToken`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -593,7 +759,7 @@
 
 **Summary:** PATCH Notifications/read All (markAllRead)
 
-**Description:** Handles PATCH request to `/api/v1/notifications/read-all` via `App\Http\Controllers\NotificationController@markAllRead`.
+**Description:** Handles PATCH request to `/api/v1/notifications/read-all` via `App\Http\Controllers\Api\V1\NotificationApiController@markAllRead`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -606,11 +772,26 @@
 
 ---
 
+#### `GET` `/api/v1/notifications/stream`
+
+**Summary:** GET Notifications/stream (stream)
+
+**Description:** Handles GET request to `/api/v1/notifications/stream` via `App\Http\Controllers\Api\V1\NotificationApiController@stream`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `GET` `/api/v1/notifications/unread-count`
 
 **Summary:** GET Notifications/unread Count (unreadCount)
 
-**Description:** Handles GET request to `/api/v1/notifications/unread-count` via `App\Http\Controllers\NotificationController@unreadCount`.
+**Description:** Handles GET request to `/api/v1/notifications/unread-count` via `App\Http\Controllers\Api\V1\NotificationApiController@unreadCount`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -625,7 +806,7 @@
 
 **Summary:** DELETE Notifications/{id} (destroy)
 
-**Description:** Handles DELETE request to `/api/v1/notifications/{id}` via `App\Http\Controllers\NotificationController@destroy`.
+**Description:** Handles DELETE request to `/api/v1/notifications/{id}` via `App\Http\Controllers\Api\V1\NotificationApiController@destroy`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -646,7 +827,7 @@
 
 **Summary:** PATCH Notifications/{id}/read (markAsRead)
 
-**Description:** Handles PATCH request to `/api/v1/notifications/{id}/read` via `App\Http\Controllers\NotificationController@markAsRead`.
+**Description:** Handles PATCH request to `/api/v1/notifications/{id}/read` via `App\Http\Controllers\Api\V1\NotificationApiController@markAsRead`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -1239,6 +1420,60 @@
 
 ---
 
+#### `POST` `/api/v1/admin/appointments/{id}/forfeit-deposit`
+
+**Summary:** POST Admin/appointments/{id}/forfeit Deposit (forfeitDeposit)
+
+**Description:** Handles POST request to `/api/v1/admin/appointments/{id}/forfeit-deposit` via `App\Http\Controllers\Api\V1\NoShowApiController@forfeitDeposit`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** [`CreateBookingRequest`](#componentschemascreatebookingrequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `PATCH` `/api/v1/admin/appointments/{id}/no-show`
+
+**Summary:** PATCH Admin/appointments/{id}/no Show (noShow)
+
+**Description:** Handles PATCH request to `/api/v1/admin/appointments/{id}/no-show` via `App\Http\Controllers\Api\V1\AppointmentApiController@noShow`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `PATCH` `/api/v1/admin/appointments/{id}/status`
 
 **Summary:** PATCH Admin/appointments/{id}/status (updateStatus)
@@ -1563,6 +1798,42 @@
 
 ---
 
+#### `GET` `/api/v1/admin/consents`
+
+**Summary:** GET Admin/consents (index)
+
+**Description:** Handles GET request to `/api/v1/admin/consents` via `App\Http\Controllers\Api\V1\Admin\ConsentAdminApiController@index`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/consents/export`
+
+**Summary:** GET Admin/consents/export (export)
+
+**Description:** Handles GET request to `/api/v1/admin/consents/export` via `App\Http\Controllers\Api\V1\Admin\ConsentAdminApiController@export`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `GET` `/api/v1/admin/customers`
 
 **Summary:** GET Admin/customers (customers)
@@ -1590,6 +1861,58 @@
 **Authorized Roles:** `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/customers/{customerId}/no-shows`
+
+**Summary:** GET Admin/customers/{customerId}/no Shows (customerHistory)
+
+**Description:** Handles GET request to `/api/v1/admin/customers/{customerId}/no-shows` via `App\Http\Controllers\Api\V1\NoShowApiController@customerHistory`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `customerId` | `path` | Yes | `integer` | Identifier for customerId |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/customers/{customerId}/reset-no-show-flag`
+
+**Summary:** POST Admin/customers/{customerId}/reset No Show Flag (resetCustomerFlag)
+
+**Description:** Handles POST request to `/api/v1/admin/customers/{customerId}/reset-no-show-flag` via `App\Http\Controllers\Api\V1\NoShowApiController@resetCustomerFlag`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `customerId` | `path` | Yes | `integer` | Identifier for customerId |
 
 **Request Body:** `application/json`
 
@@ -2111,6 +2434,56 @@
 
 ---
 
+#### `POST` `/api/v1/admin/google-auth/test`
+
+**Summary:** POST Admin/google Auth/test (testGoogleAuthConnection)
+
+**Description:** Handles POST request to `/api/v1/admin/google-auth/test` via `App\Http\Controllers\Api\V1\AdminApiController@testGoogleAuthConnection`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/google-auth/users/{id}/unlink`
+
+**Summary:** POST Admin/google Auth/users/{id}/unlink (unlinkGoogleAccount)
+
+**Description:** Handles POST request to `/api/v1/admin/google-auth/users/{id}/unlink` via `App\Http\Controllers\Api\V1\AdminApiController@unlinkGoogleAccount`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `GET` `/api/v1/admin/holidays`
 
 **Summary:** GET Admin/holidays (holidays)
@@ -2232,6 +2605,240 @@
 **Summary:** GET Admin/logs (logs)
 
 **Description:** Handles GET request to `/api/v1/admin/logs` via `App\Http\Controllers\Api\V1\AdminApiController@logs`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/no-shows`
+
+**Summary:** GET Admin/no Shows (index)
+
+**Description:** Handles GET request to `/api/v1/admin/no-shows` via `App\Http\Controllers\Api\V1\NoShowApiController@index`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/no-shows/policy`
+
+**Summary:** GET Admin/no Shows/policy (policy)
+
+**Description:** Handles GET request to `/api/v1/admin/no-shows/policy` via `App\Http\Controllers\Api\V1\NoShowApiController@policy`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/no-shows/policy`
+
+**Summary:** POST Admin/no Shows/policy (updatePolicy)
+
+**Description:** Handles POST request to `/api/v1/admin/no-shows/policy` via `App\Http\Controllers\Api\V1\NoShowApiController@updatePolicy`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `PATCH` `/api/v1/admin/no-shows/{id}/appeal`
+
+**Summary:** PATCH Admin/no Shows/{id}/appeal (resolveAppeal)
+
+**Description:** Handles PATCH request to `/api/v1/admin/no-shows/{id}/appeal` via `App\Http\Controllers\Api\V1\NoShowApiController@resolveAppeal`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/no-shows/{id}/forfeit-deposit`
+
+**Summary:** POST Admin/no Shows/{id}/forfeit Deposit (forfeitRecordDeposit)
+
+**Description:** Handles POST request to `/api/v1/admin/no-shows/{id}/forfeit-deposit` via `App\Http\Controllers\Api\V1\NoShowApiController@forfeitRecordDeposit`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/no-shows/{id}/initiate-refund`
+
+**Summary:** POST Admin/no Shows/{id}/initiate Refund (initiateRefund)
+
+**Description:** Handles POST request to `/api/v1/admin/no-shows/{id}/initiate-refund` via `App\Http\Controllers\Api\V1\NoShowApiController@initiateRefund`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/notifications/analytics`
+
+**Summary:** GET Admin/notifications/analytics (adminAnalytics)
+
+**Description:** Handles GET request to `/api/v1/admin/notifications/analytics` via `App\Http\Controllers\Api\V1\NotificationApiController@adminAnalytics`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/notifications/broadcasts`
+
+**Summary:** GET Admin/notifications/broadcasts (adminBroadcasts)
+
+**Description:** Handles GET request to `/api/v1/admin/notifications/broadcasts` via `App\Http\Controllers\Api\V1\NotificationApiController@adminBroadcasts`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/notifications/broadcasts`
+
+**Summary:** POST Admin/notifications/broadcasts (adminStoreBroadcast)
+
+**Description:** Handles POST request to `/api/v1/admin/notifications/broadcasts` via `App\Http\Controllers\Api\V1\NotificationApiController@adminStoreBroadcast`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `DELETE` `/api/v1/admin/notifications/clear-all`
+
+**Summary:** DELETE Admin/notifications/clear All (adminClearAll)
+
+**Description:** Handles DELETE request to `/api/v1/admin/notifications/clear-all` via `App\Http\Controllers\Api\V1\NotificationApiController@adminClearAll`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/notifications/deliveries`
+
+**Summary:** GET Admin/notifications/deliveries (adminDeliveries)
+
+**Description:** Handles GET request to `/api/v1/admin/notifications/deliveries` via `App\Http\Controllers\Api\V1\NotificationApiController@adminDeliveries`.
 
 **Authorized Roles:** `admin`, `super_admin`
 
@@ -2489,6 +3096,120 @@
 
 ---
 
+#### `GET` `/api/v1/admin/refunds`
+
+**Summary:** GET Admin/refunds (index)
+
+**Description:** Handles GET request to `/api/v1/admin/refunds` via `App\Http\Controllers\Api\V1\RefundApiController@index`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/refunds/policy`
+
+**Summary:** GET Admin/refunds/policy (policy)
+
+**Description:** Handles GET request to `/api/v1/admin/refunds/policy` via `App\Http\Controllers\Api\V1\RefundApiController@policy`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/refunds/policy`
+
+**Summary:** POST Admin/refunds/policy (updatePolicy)
+
+**Description:** Handles POST request to `/api/v1/admin/refunds/policy` via `App\Http\Controllers\Api\V1\RefundApiController@updatePolicy`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/refunds/{id}/complete-manual`
+
+**Summary:** POST Admin/refunds/{id}/complete Manual (completeManual)
+
+**Description:** Handles POST request to `/api/v1/admin/refunds/{id}/complete-manual` via `App\Http\Controllers\Api\V1\RefundApiController@completeManual`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/refunds/{id}/decide`
+
+**Summary:** POST Admin/refunds/{id}/decide (decide)
+
+**Description:** Handles POST request to `/api/v1/admin/refunds/{id}/decide` via `App\Http\Controllers\Api\V1\RefundApiController@decide`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `GET` `/api/v1/admin/reports`
 
 **Summary:** GET Admin/reports (reports)
@@ -2530,6 +3251,28 @@
 **Summary:** POST Admin/reports/log (logReportExport)
 
 **Description:** Handles POST request to `/api/v1/admin/reports/log` via `App\Http\Controllers\Api\V1\AdminApiController@logReportExport`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/resend/test-connection`
+
+**Summary:** POST Admin/resend/test Connection (testResendConnection)
+
+**Description:** Handles POST request to `/api/v1/admin/resend/test-connection` via `App\Http\Controllers\Api\V1\AdminApiController@testResendConnection`.
 
 **Authorized Roles:** `admin`, `super_admin`
 
@@ -2719,6 +3462,34 @@
 
 ---
 
+#### `POST` `/api/v1/admin/system/circuit-breakers/{service}/reset`
+
+**Summary:** POST Admin/system/circuit Breakers/{service}/reset (resetCircuitBreaker)
+
+**Description:** Handles POST request to `/api/v1/admin/system/circuit-breakers/{service}/reset` via `App\Http\Controllers\Api\V1\Admin\SystemHealthApiController@resetCircuitBreaker`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `service` | `path` | Yes | `string` | Identifier for service |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `GET` `/api/v1/admin/system/errors`
 
 **Summary:** GET Admin/system/errors (errors)
@@ -2782,6 +3553,76 @@
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/admin/system/failed-jobs`
+
+**Summary:** GET Admin/system/failed Jobs (failedJobs)
+
+**Description:** Handles GET request to `/api/v1/admin/system/failed-jobs` via `App\Http\Controllers\Api\V1\Admin\SystemHealthApiController@failedJobs`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `DELETE` `/api/v1/admin/system/failed-jobs/{id}`
+
+**Summary:** DELETE Admin/system/failed Jobs/{id} (forgetFailedJob)
+
+**Description:** Handles DELETE request to `/api/v1/admin/system/failed-jobs/{id}` via `App\Http\Controllers\Api\V1\Admin\SystemHealthApiController@forgetFailedJob`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/system/failed-jobs/{id}/retry`
+
+**Summary:** POST Admin/system/failed Jobs/{id}/retry (retryFailedJob)
+
+**Description:** Handles POST request to `/api/v1/admin/system/failed-jobs/{id}/retry` via `App\Http\Controllers\Api\V1\Admin\SystemHealthApiController@retryFailedJob`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
 - **`403`**: Forbidden (caller role not authorized for this resource).
 
@@ -3545,6 +4386,31 @@
 
 ---
 
+#### `POST` `/api/v1/barber/appointments/{id}/forfeit-deposit`
+
+**Summary:** POST Barber/appointments/{id}/forfeit Deposit (forfeitDeposit)
+
+**Description:** Handles POST request to `/api/v1/barber/appointments/{id}/forfeit-deposit` via `App\Http\Controllers\Api\V1\NoShowApiController@forfeitDeposit`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** [`CreateBookingRequest`](#componentschemascreatebookingrequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `PATCH` `/api/v1/barber/appointments/{id}/no-show`
 
 **Summary:** PATCH Barber/appointments/{id}/no Show (noShow)
@@ -3844,7 +4710,7 @@
 
 **Summary:** GET Barber/notifications (index)
 
-**Description:** Handles GET request to `/api/v1/barber/notifications` via `App\Http\Controllers\NotificationController@index`.
+**Description:** Handles GET request to `/api/v1/barber/notifications` via `App\Http\Controllers\Api\V1\NotificationApiController@index`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -3859,7 +4725,7 @@
 
 **Summary:** POST Barber/notifications (store)
 
-**Description:** Handles POST request to `/api/v1/barber/notifications` via `App\Http\Controllers\NotificationController@store`.
+**Description:** Handles POST request to `/api/v1/barber/notifications` via `App\Http\Controllers\Api\V1\NotificationApiController@store`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -4554,6 +5420,40 @@
 
 ---
 
+#### `GET` `/api/v1/branches/{id}/location`
+
+**Summary:** GET Branches/{id}/location (show)
+
+**Description:** Handles GET request to `/api/v1/branches/{id}/location` via `App\Http\Controllers\Api\V1\ShopLocationApiController@show`.
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
+#### `POST` `/api/v1/consents/cookies`
+
+**Summary:** POST Consents/cookies (storeCookieConsent)
+
+**Description:** Handles POST request to `/api/v1/consents/cookies` via `App\Http\Controllers\Api\V1\ConsentApiController@storeCookieConsent`.
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+
+---
+
 #### `POST` `/api/v1/contact`
 
 **Summary:** POST Contact (contact)
@@ -4567,6 +5467,107 @@
 - **`200`**: Operation completed successfully.
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
+
+---
+
+#### `GET` `/api/v1/customer/addresses`
+
+**Summary:** GET Customer/addresses (index)
+
+**Description:** Handles GET request to `/api/v1/customer/addresses` via `App\Http\Controllers\Api\V1\AddressApiController@index`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/customer/addresses`
+
+**Summary:** POST Customer/addresses (store)
+
+**Description:** Handles POST request to `/api/v1/customer/addresses` via `App\Http\Controllers\Api\V1\AddressApiController@store`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `PUT` `/api/v1/customer/addresses/{id}`
+
+**Summary:** PUT Customer/addresses/{id} (update)
+
+**Description:** Handles PUT request to `/api/v1/customer/addresses/{id}` via `App\Http\Controllers\Api\V1\AddressApiController@update`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `DELETE` `/api/v1/customer/addresses/{id}`
+
+**Summary:** DELETE Customer/addresses/{id} (destroy)
+
+**Description:** Handles DELETE request to `/api/v1/customer/addresses/{id}` via `App\Http\Controllers\Api\V1\AddressApiController@destroy`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `PATCH` `/api/v1/customer/addresses/{id}/default`
+
+**Summary:** PATCH Customer/addresses/{id}/default (setDefault)
+
+**Description:** Handles PATCH request to `/api/v1/customer/addresses/{id}/default` via `App\Http\Controllers\Api\V1\AddressApiController@setDefault`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
 
 ---
 
@@ -4737,6 +5738,40 @@
 
 ---
 
+#### `POST` `/api/v1/customer/bookings/draft`
+
+**Summary:** POST Customer/bookings/draft (storeDraft)
+
+**Description:** Handles POST request to `/api/v1/customer/bookings/draft` via `App\Http\Controllers\Api\V1\AppointmentApiController@storeDraft`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `GET` `/api/v1/customer/bookings/drafts`
+
+**Summary:** GET Customer/bookings/drafts (drafts)
+
+**Description:** Handles GET request to `/api/v1/customer/bookings/drafts` via `App\Http\Controllers\Api\V1\AppointmentApiController@drafts`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `GET` `/api/v1/customer/bookings/{id}`
 
 **Summary:** GET Customer/bookings/{id} (show)
@@ -4798,6 +5833,77 @@
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `DELETE` `/api/v1/customer/bookings/{id}/draft`
+
+**Summary:** DELETE Customer/bookings/{id}/draft (discardDraft)
+
+**Description:** Handles DELETE request to `/api/v1/customer/bookings/{id}/draft` via `App\Http\Controllers\Api\V1\AppointmentApiController@discardDraft`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/customer/bookings/{id}/grace-extension`
+
+**Summary:** POST Customer/bookings/{id}/grace Extension (extendGrace)
+
+**Description:** Handles POST request to `/api/v1/customer/bookings/{id}/grace-extension` via `App\Http\Controllers\Api\V1\NoShowApiController@extendGrace`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/customer/bookings/{id}/resume`
+
+**Summary:** POST Customer/bookings/{id}/resume (resumeDraft)
+
+**Description:** Handles POST request to `/api/v1/customer/bookings/{id}/resume` via `App\Http\Controllers\Api\V1\AppointmentApiController@resumeDraft`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
 
 ---
@@ -4882,6 +5988,67 @@
 
 ---
 
+#### `GET` `/api/v1/customer/drafts`
+
+**Summary:** GET Customer/drafts (drafts)
+
+**Description:** Handles GET request to `/api/v1/customer/drafts` via `App\Http\Controllers\Api\V1\AppointmentApiController@drafts`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `DELETE` `/api/v1/customer/drafts/{id}`
+
+**Summary:** DELETE Customer/drafts/{id} (discardDraft)
+
+**Description:** Handles DELETE request to `/api/v1/customer/drafts/{id}` via `App\Http\Controllers\Api\V1\AppointmentApiController@discardDraft`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/customer/drafts/{id}/resume`
+
+**Summary:** POST Customer/drafts/{id}/resume (resumeDraft)
+
+**Description:** Handles POST request to `/api/v1/customer/drafts/{id}/resume` via `App\Http\Controllers\Api\V1\AppointmentApiController@resumeDraft`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `POST` `/api/v1/customer/feedback`
 
 **Summary:** POST Customer/feedback (store)
@@ -4923,7 +6090,7 @@
 
 **Summary:** POST Customer/notification Settings (updateNotificationSettings)
 
-**Description:** Handles POST request to `/api/v1/customer/notification-settings` via `App\Http\Controllers\NotificationController@updateNotificationSettings`.
+**Description:** Handles POST request to `/api/v1/customer/notification-settings` via `App\Http\Controllers\Api\V1\NotificationApiController@updateNotificationSettings`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -4942,7 +6109,7 @@
 
 **Summary:** GET Customer/notifications (index)
 
-**Description:** Handles GET request to `/api/v1/customer/notifications` via `App\Http\Controllers\NotificationController@index`.
+**Description:** Handles GET request to `/api/v1/customer/notifications` via `App\Http\Controllers\Api\V1\NotificationApiController@index`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5034,6 +6201,21 @@
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `GET` `/api/v1/customer/refunds`
+
+**Summary:** GET Customer/refunds (myRefunds)
+
+**Description:** Handles GET request to `/api/v1/customer/refunds` via `App\Http\Controllers\Api\V1\RefundApiController@myRefunds`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
@@ -5192,6 +6374,90 @@
 
 ---
 
+#### `GET` `/api/v1/gallery-categories`
+
+**Summary:** GET Gallery Categories (index)
+
+**Description:** Handles GET request to `/api/v1/gallery-categories` via `App\Http\Controllers\Api\V1\GalleryCategoryApiController@index`.
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
+#### `POST` `/api/v1/gallery-categories`
+
+**Summary:** POST Gallery Categories (store)
+
+**Description:** Handles POST request to `/api/v1/gallery-categories` via `App\Http\Controllers\Api\V1\GalleryCategoryApiController@store`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `PUT` `/api/v1/gallery-categories/{id}`
+
+**Summary:** PUT Gallery Categories/{id} (update)
+
+**Description:** Handles PUT request to `/api/v1/gallery-categories/{id}` via `App\Http\Controllers\Api\V1\GalleryCategoryApiController@update`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `DELETE` `/api/v1/gallery-categories/{id}`
+
+**Summary:** DELETE Gallery Categories/{id} (destroy)
+
+**Description:** Handles DELETE request to `/api/v1/gallery-categories/{id}` via `App\Http\Controllers\Api\V1\GalleryCategoryApiController@destroy`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `GET` `/api/v1/gallery/{id}`
 
 **Summary:** GET Gallery/{id} (show)
@@ -5288,11 +6554,87 @@
 
 ---
 
+#### `POST` `/api/v1/no-shows/{id}/appeal`
+
+**Summary:** POST No Shows/{id}/appeal (appeal)
+
+**Description:** Handles POST request to `/api/v1/no-shows/{id}/appeal` via `App\Http\Controllers\Api\V1\NoShowApiController@appeal`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `GET` `/api/v1/notification-preferences`
+
+**Summary:** GET Notification Preferences (getNotificationPreferences)
+
+**Description:** Handles GET request to `/api/v1/notification-preferences` via `App\Http\Controllers\Api\V1\NotificationApiController@getNotificationPreferences`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `PUT` `/api/v1/notification-preferences`
+
+**Summary:** PUT Notification Preferences (updateNotificationPreferences)
+
+**Description:** Handles PUT request to `/api/v1/notification-preferences` via `App\Http\Controllers\Api\V1\NotificationApiController@updateNotificationPreferences`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/notification-preferences`
+
+**Summary:** POST Notification Preferences (updateNotificationPreferences)
+
+**Description:** Handles POST request to `/api/v1/notification-preferences` via `App\Http\Controllers\Api\V1\NotificationApiController@updateNotificationPreferences`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `GET` `/api/v1/notification-settings`
 
 **Summary:** GET Notification Settings (getNotificationSettings)
 
-**Description:** Handles GET request to `/api/v1/notification-settings` via `App\Http\Controllers\NotificationController@getNotificationSettings`.
+**Description:** Handles GET request to `/api/v1/notification-settings` via `App\Http\Controllers\Api\V1\NotificationApiController@getNotificationSettings`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5307,7 +6649,7 @@
 
 **Summary:** POST Notification Settings (updateNotificationSettings)
 
-**Description:** Handles POST request to `/api/v1/notification-settings` via `App\Http\Controllers\NotificationController@updateNotificationSettings`.
+**Description:** Handles POST request to `/api/v1/notification-settings` via `App\Http\Controllers\Api\V1\NotificationApiController@updateNotificationSettings`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5466,6 +6808,18 @@
 
 ---
 
+#### `GET` `/api/v1/public/gallery-categories`
+
+**Summary:** GET Public/gallery Categories (index)
+
+**Description:** Handles GET request to `/api/v1/public/gallery-categories` via `App\Http\Controllers\Api\V1\GalleryCategoryApiController@index`.
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
 #### `GET` `/api/v1/public/gallery/{id}`
 
 **Summary:** GET Public/gallery/{id} (show)
@@ -5574,6 +6928,67 @@
 
 ---
 
+#### `POST` `/api/v1/refunds`
+
+**Summary:** POST Refunds (store)
+
+**Description:** Handles POST request to `/api/v1/refunds` via `App\Http\Controllers\Api\V1\RefundApiController@store`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `GET` `/api/v1/refunds/{id}`
+
+**Summary:** GET Refunds/{id} (show)
+
+**Description:** Handles GET request to `/api/v1/refunds/{id}` via `App\Http\Controllers\Api\V1\RefundApiController@show`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `GET` `/api/v1/refunds/{id}/evidence`
+
+**Summary:** GET Refunds/{id}/evidence (evidence)
+
+**Description:** Handles GET request to `/api/v1/refunds/{id}/evidence` via `App\Http\Controllers\Api\V1\RefundApiController@evidence`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `GET` `/api/v1/reviews/me`
 
 **Summary:** GET Reviews/me (customerReviews)
@@ -5623,11 +7038,11 @@
 
 ---
 
-#### `PUT` `/api/v1/service-categories/{serviceCategory}`
+#### `PUT` `/api/v1/service-categories/{id}`
 
-**Summary:** PUT Service Categories/{serviceCategory} (updateCategory)
+**Summary:** PUT Service Categories/{id} (updateCategory)
 
-**Description:** Handles PUT request to `/api/v1/service-categories/{serviceCategory}` via `App\Http\Controllers\Api\V1\ServiceApiController@updateCategory`.
+**Description:** Handles PUT request to `/api/v1/service-categories/{id}` via `App\Http\Controllers\Api\V1\ServiceApiController@updateCategory`.
 
 **Authorized Roles:** `admin`, `super_admin`
 
@@ -5637,7 +7052,7 @@
 
 | Name | In | Required | Type | Description |
 |---|---|---|---|---|
-| `serviceCategory` | `path` | Yes | `string` | Identifier for serviceCategory |
+| `id` | `path` | Yes | `integer` | Identifier for id |
 
 **Request Body:** `application/json`
 
@@ -5649,11 +7064,11 @@
 
 ---
 
-#### `DELETE` `/api/v1/service-categories/{serviceCategory}`
+#### `DELETE` `/api/v1/service-categories/{id}`
 
-**Summary:** DELETE Service Categories/{serviceCategory} (destroyCategory)
+**Summary:** DELETE Service Categories/{id} (destroyCategory)
 
-**Description:** Handles DELETE request to `/api/v1/service-categories/{serviceCategory}` via `App\Http\Controllers\Api\V1\ServiceApiController@destroyCategory`.
+**Description:** Handles DELETE request to `/api/v1/service-categories/{id}` via `App\Http\Controllers\Api\V1\ServiceApiController@destroyCategory`.
 
 **Authorized Roles:** `admin`, `super_admin`
 
@@ -5663,7 +7078,7 @@
 
 | Name | In | Required | Type | Description |
 |---|---|---|---|---|
-| `serviceCategory` | `path` | Yes | `string` | Identifier for serviceCategory |
+| `id` | `path` | Yes | `integer` | Identifier for id |
 
 **Expected Responses:**
 
@@ -5697,7 +7112,7 @@
 
 **Description:** Handles POST request to `/api/v1/service-category-requests` via `App\Http\Controllers\Api\V1\ServiceCategoryRequestApiController@store`.
 
-**Authorized Roles:** `barber`
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5796,6 +7211,28 @@
 **Description:** Handles POST request to `/api/v1/services` via `App\Http\Controllers\Api\V1\ServiceApiController@store`.
 
 **Authorized Roles:** `barber`, `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** [`CreateServiceRequest`](#componentschemascreateservicerequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/services/bulk`
+
+**Summary:** POST Services/bulk (bulkStore)
+
+**Description:** Handles POST request to `/api/v1/services/bulk` via `App\Http\Controllers\Api\V1\ServiceApiController@bulkStore`.
+
+**Authorized Roles:** `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5964,6 +7401,54 @@
 **Summary:** GET Settings (settings)
 
 **Description:** Handles GET request to `/api/v1/settings` via `App\Http\Controllers\Api\V1\PublicApiController@settings`.
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
+#### `GET` `/api/v1/shop/directions`
+
+**Summary:** GET Shop/directions (directions)
+
+**Description:** Handles GET request to `/api/v1/shop/directions` via `App\Http\Controllers\Api\V1\ShopLocationApiController@directions`.
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
+#### `GET` `/api/v1/shop/geocode`
+
+**Summary:** GET Shop/geocode (geocode)
+
+**Description:** Handles GET request to `/api/v1/shop/geocode` via `App\Http\Controllers\Api\V1\ShopLocationApiController@geocode`.
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
+#### `GET` `/api/v1/shop/location`
+
+**Summary:** GET Shop/location (show)
+
+**Description:** Handles GET request to `/api/v1/shop/location` via `App\Http\Controllers\Api\V1\ShopLocationApiController@show`.
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
+#### `GET` `/api/v1/shop/reverse-geocode`
+
+**Summary:** GET Shop/reverse Geocode (reverseGeocode)
+
+**Description:** Handles GET request to `/api/v1/shop/reverse-geocode` via `App\Http\Controllers\Api\V1\ShopLocationApiController@reverseGeocode`.
 
 **Expected Responses:**
 
@@ -6414,6 +7899,86 @@
 
 ---
 
+#### `POST` `/api/v1/appointments/draft`
+
+**Summary:** POST Appointments/draft (storeDraft)
+
+**Description:** Handles POST request to `/api/v1/appointments/draft` via `App\Http\Controllers\Api\V1\AppointmentApiController@storeDraft`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** [`CreateBookingRequest`](#componentschemascreatebookingrequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `GET` `/api/v1/appointments/drafts`
+
+**Summary:** GET Appointments/drafts (drafts)
+
+**Description:** Handles GET request to `/api/v1/appointments/drafts` via `App\Http\Controllers\Api\V1\AppointmentApiController@drafts`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `DELETE` `/api/v1/appointments/drafts/{id}`
+
+**Summary:** DELETE Appointments/drafts/{id} (discardDraft)
+
+**Description:** Handles DELETE request to `/api/v1/appointments/drafts/{id}` via `App\Http\Controllers\Api\V1\AppointmentApiController@discardDraft`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/appointments/drafts/{id}/resume`
+
+**Summary:** POST Appointments/drafts/{id}/resume (resumeDraft)
+
+**Description:** Handles POST request to `/api/v1/appointments/drafts/{id}/resume` via `App\Http\Controllers\Api\V1\AppointmentApiController@resumeDraft`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** [`CreateBookingRequest`](#componentschemascreatebookingrequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `POST` `/api/v1/appointments/walk-in`
 
 **Summary:** POST Appointments/walk In (storeWalkIn)
@@ -6551,6 +8116,106 @@
 
 ---
 
+#### `POST` `/api/v1/appointments/{id}/forfeit-deposit`
+
+**Summary:** POST Appointments/{id}/forfeit Deposit (forfeitDeposit)
+
+**Description:** Handles POST request to `/api/v1/appointments/{id}/forfeit-deposit` via `App\Http\Controllers\Api\V1\NoShowApiController@forfeitDeposit`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** [`CreateBookingRequest`](#componentschemascreatebookingrequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/appointments/{id}/grace-extension`
+
+**Summary:** POST Appointments/{id}/grace Extension (extendGrace)
+
+**Description:** Handles POST request to `/api/v1/appointments/{id}/grace-extension` via `App\Http\Controllers\Api\V1\NoShowApiController@extendGrace`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** [`CreateBookingRequest`](#componentschemascreatebookingrequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `PATCH` `/api/v1/appointments/{id}/no-show`
+
+**Summary:** PATCH Appointments/{id}/no Show (noShow)
+
+**Description:** Handles PATCH request to `/api/v1/appointments/{id}/no-show` via `App\Http\Controllers\Api\V1\AppointmentApiController@noShow`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/appointments/{id}/refund-eligibility`
+
+**Summary:** GET Appointments/{id}/refund Eligibility (eligibility)
+
+**Description:** Handles GET request to `/api/v1/appointments/{id}/refund-eligibility` via `App\Http\Controllers\Api\V1\RefundApiController@eligibility`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `PATCH` `/api/v1/appointments/{id}/status`
 
 **Summary:** PATCH Appointments/{id}/status (updateStatus)
@@ -6607,11 +8272,45 @@
 
 ---
 
+#### `GET` `/api/v1/auth/email/status`
+
+**Summary:** GET Auth/email/status (emailStatus)
+
+**Description:** Handles GET request to `/api/v1/auth/email/status` via `App\Http\Controllers\Api\V1\AuthApiController@emailStatus`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `POST` `/api/v1/auth/email/verification-notification`
 
 **Summary:** POST Auth/email/verification Notification (sendVerificationNotification)
 
 **Description:** Handles POST request to `/api/v1/auth/email/verification-notification` via `App\Http\Controllers\Api\V1\AuthApiController@sendVerificationNotification`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
+#### `POST` `/api/v1/auth/email/verify-code`
+
+**Summary:** POST Auth/email/verify Code (verifyOtp)
+
+**Description:** Handles POST request to `/api/v1/auth/email/verify-code` via `App\Http\Controllers\Api\V1\AuthApiController@verifyOtp`.
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -6777,6 +8476,25 @@
 
 ---
 
+#### `POST` `/api/v1/auth/sessions/revoke-others`
+
+**Summary:** POST Auth/sessions/revoke Others (revokeOtherSessions)
+
+**Description:** Handles POST request to `/api/v1/auth/sessions/revoke-others` via `App\Http\Controllers\Api\V1\AuthApiController@revokeOtherSessions`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `DELETE` `/api/v1/auth/sessions/{id}`
 
 **Summary:** DELETE Auth/sessions/{id} (revokeSession)
@@ -6909,6 +8627,27 @@
 
 ---
 
+#### `GET` `/api/v1/payments/appointments/{appointmentId}/receipt-url`
+
+**Summary:** GET Payments/appointments/{appointmentId}/receipt Url (signedUrl)
+
+**Description:** Handles GET request to `/api/v1/payments/appointments/{appointmentId}/receipt-url` via `App\Http\Controllers\Api\V1\ReceiptApiController@signedUrl`.
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `appointmentId` | `path` | Yes | `integer` | Identifier for appointmentId |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+
+---
+
 #### `POST` `/api/v1/payments/checkout`
 
 **Summary:** POST Payments/checkout (checkout)
@@ -6956,11 +8695,41 @@
 
 ---
 
+#### `GET` `/api/v1/payments/receipts/signed/{appointmentId}`
+
+**Summary:** GET Payments/receipts/signed/{appointmentId} (showSigned)
+
+**Description:** Handles GET request to `/api/v1/payments/receipts/signed/{appointmentId}` via `App\Http\Controllers\Api\V1\ReceiptApiController@showSigned`.
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `appointmentId` | `path` | Yes | `integer` | Identifier for appointmentId |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
 #### `GET` `/api/v1/payments/return`
 
 **Summary:** GET Payments/return (returnUrl)
 
 **Description:** Handles GET request to `/api/v1/payments/return` via `App\Http\Controllers\Api\V1\PaymentApiController@returnUrl`.
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+
+---
+
+#### `GET` `/api/v1/payments/webhook`
+
+**Summary:** GET Payments/webhook (returnUrl)
+
+**Description:** Handles GET request to `/api/v1/payments/webhook` via `App\Http\Controllers\Api\V1\PaymentApiController@returnUrl`.
 
 **Expected Responses:**
 

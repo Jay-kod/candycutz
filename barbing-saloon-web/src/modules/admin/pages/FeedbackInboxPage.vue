@@ -33,7 +33,7 @@
         <!-- Error Banner -->
         <div 
           v-if="errorMessage" 
-          class="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-semibold text-red-300" 
+          class="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-semibold text-red-700 dark:text-red-300"
           role="alert"
         >
           {{ errorMessage }}

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { getStorageUrl, getThumbnailUrl, API_ROOT } from '../url';
 
+describe('API URL configuration', () => {
+  it('uses the current origin when no API base URL is configured', () => {
+    if (!import.meta.env.VITE_API_BASE_URL) {
+      expect(API_ROOT).toBe(window.location.origin);
+    }
+  });
+});
+
 describe('getStorageUrl', () => {
   it('returns fallback when path is null or undefined or empty', () => {
     expect(getStorageUrl(null, '/fallback.png')).toBe('/fallback.png');

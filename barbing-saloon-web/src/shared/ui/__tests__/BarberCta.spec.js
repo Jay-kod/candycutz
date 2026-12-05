@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import BarberCta from '../BarberCta.vue';
 
@@ -78,5 +78,44 @@ describe('BarberCta', () => {
     const shade = wrapper.find('.barber-cta__shade');
     expect(shade.attributes('style')).toContain('radial-gradient');
     expect(shade.attributes('style')).toContain('5, 150, 105');
+  });
+
+  it('defaults --barber-cta-height CSS variable to 110 and clamps custom heroHeight', () => {
+    const defaultWrapper = mountCta();
+    expect(defaultWrapper.find('section').attributes('style')).toContain('--barber-cta-height: 110');
+
+    const customWrapper = mountCta({ heroHeight: 80 });
+    expect(customWrapper.find('section').attributes('style')).toContain('--barber-cta-height: 80');
+
+    const lowWrapper = mountCta({ heroHeight: 10 });
+    expect(lowWrapper.find('section').attributes('style')).toContain('--barber-cta-height: 25');
+
+    const highWrapper = mountCta({ heroHeight: 200 });
+    expect(highWrapper.find('section').attributes('style')).toContain('--barber-cta-height: 120');
+  });
+
+  it('adds short-height class and hides scroll indicator below 80vh to prevent button overlap', () => {
+    const defaultWrapper = mountCta({ heroHeight: 110 });
+    expect(defaultWrapper.find('section').classes()).not.toContain('barber-cta--short');
+    expect(defaultWrapper.find('.barber-cta__scroll-indicator').exists()).toBe(true);
+
+    const shortWrapper = mountCta({ heroHeight: 65 });
+    expect(shortWrapper.find('section').classes()).toContain('barber-cta--short');
+    expect(shortWrapper.find('.barber-cta__scroll-indicator').exists()).toBe(false);
+  });
+
+  it('uses immediate scrolling when reduced motion is requested', async () => {
+    const originalMatchMedia = window.matchMedia;
+    const scrollIntoView = vi.fn();
+    window.matchMedia = vi.fn(() => ({ matches: true }));
+    vi.spyOn(document, 'getElementById').mockReturnValue({ scrollIntoView });
+
+    const wrapper = mountCta();
+    await wrapper.find('.barber-cta__scroll-indicator').trigger('click');
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto' });
+
+    vi.restoreAllMocks();
+    window.matchMedia = originalMatchMedia;
   });
 });

@@ -1,7 +1,12 @@
 <template>
-  <div class="min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] flex flex-col transition-colors duration-300">
+  <div ref="layoutRootRef" class="public-layout min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] flex flex-col transition-colors duration-300">
     <header class="public-header">
-      <div class="public-nav-shell" :class="{ 'public-nav-shell--scrolled': y > 20 || route.path !== '/' }">
+      <div class="public-nav-shell" :class="{ 'public-nav-shell--scrolled': scrollY > 20 || route.path !== '/' }">
+        <div
+          class="public-nav-progress"
+          :style="{ transform: `scaleX(${scrollProgress})` }"
+          aria-hidden="true"
+        ></div>
         <RouterLink to="/" class="public-brand" :aria-label="`${brandName} home`">
           <img :src="logoUrl" alt="" class="public-brand__mark" />
           <BrandWordmark class="public-brand__name" :first="brandNameFirst" :second="brandNameSecond" :gold-first="brandGoldPart === 'first'" :space-between="brandNameSeparator === 'space'" />
@@ -12,7 +17,6 @@
           <RouterLink to="/about" @mouseenter="prefetchAbout" @focus="prefetchAbout" active-class="public-nav-link--active" class="public-nav-link">About</RouterLink>
           <RouterLink to="/services" @mouseenter="prefetchServices" @focus="prefetchServices" active-class="public-nav-link--active" class="public-nav-link">Services</RouterLink>
           <RouterLink to="/gallery" @mouseenter="prefetchGallery" @focus="prefetchGallery" active-class="public-nav-link--active" class="public-nav-link">Gallery</RouterLink>
-          <RouterLink to="/directions" active-class="public-nav-link--active" class="public-nav-link">Directions</RouterLink>
           <RouterLink to="/contact" active-class="public-nav-link--active" class="public-nav-link">Contact</RouterLink>
         </nav>
 
@@ -60,7 +64,6 @@
           <RouterLink to="/about" active-class="public-nav-link--active" class="public-mobile-link" @click="mobileMenuOpen = false">About</RouterLink>
           <RouterLink to="/services" active-class="public-nav-link--active" class="public-mobile-link" @click="mobileMenuOpen = false">Services</RouterLink>
           <RouterLink to="/gallery" active-class="public-nav-link--active" class="public-mobile-link" @click="mobileMenuOpen = false">Gallery</RouterLink>
-          <RouterLink to="/directions" active-class="public-nav-link--active" class="public-mobile-link" @click="mobileMenuOpen = false">Directions</RouterLink>
           <RouterLink to="/contact" active-class="public-nav-link--active" class="public-mobile-link" @click="mobileMenuOpen = false">Contact</RouterLink>
           <div class="py-2 px-3 flex items-center justify-between border-y border-[var(--color-border-subtle)] my-1">
             <span class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">Theme</span>
@@ -108,7 +111,6 @@
               <li><RouterLink to="/services" class="hover:text-[var(--color-accent)] transition-colors">Services</RouterLink></li>
               <li><RouterLink to="/gallery" class="hover:text-[var(--color-accent)] transition-colors">Gallery</RouterLink></li>
               <li><RouterLink to="/about" class="hover:text-[var(--color-accent)] transition-colors">About Us</RouterLink></li>
-              <li><RouterLink to="/directions" class="hover:text-[var(--color-accent)] transition-colors">Direct Me to Shop</RouterLink></li>
               <li><RouterLink to="/contact" class="hover:text-[var(--color-accent)] transition-colors">Contact Shop</RouterLink></li>
             </ul>
           </div>
@@ -128,8 +130,8 @@
 
         <!-- Horizontal Divider with Centered Social Icons Embedded in the Line -->
         <div class="relative flex items-center my-10">
-          <div class="public-footer__divider flex-grow border-t border-[var(--color-border-subtle)]"></div>
-          <div v-if="activeFooterSocials.length > 0" class="public-footer__socials flex items-center gap-4 px-4 sm:px-6 text-[var(--color-text-muted)]">
+          <div class="public-footer__divider flex-grow border-t border-[var(--color-border-subtle)]" data-reveal="line"></div>
+          <div v-if="activeFooterSocials.length > 0" class="public-footer__socials flex items-center gap-4 px-4 sm:px-6 text-[var(--color-text-muted)]" data-reveal>
             <a
               v-for="item in activeFooterSocials"
               :key="item.key"
@@ -142,7 +144,7 @@
               <SocialIcon :name="item.key" class="h-4 w-4" />
             </a>
           </div>
-          <div class="public-footer__divider flex-grow border-t border-[var(--color-border-subtle)]"></div>
+          <div class="public-footer__divider flex-grow border-t border-[var(--color-border-subtle)]" data-reveal="line"></div>
         </div>
 
         <!-- Centered Legal Links Separated by Pipes (Exact reference design) -->
@@ -168,19 +170,21 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, onActivated, onDeactivated, watch, provide } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import { useWindowScroll } from '@vueuse/core';
 import ThemeToggleSwitch from '@/components/ThemeToggleSwitch.vue';
 import SocialIcon from '@/components/SocialIcon.vue';
 import { MapPinIcon, ClockIcon } from '@heroicons/vue/24/outline';
 import { useBrandIdentity, applyBrandSettings } from '@/shared/composables/useBrandIdentity';
 import { useCookieConsent } from '@/shared/composables/useCookieConsent';
+import { useNativeScroll } from '@/core/composables/useNativeScroll';
+import { useScrollReveal } from '@/core/composables/useScrollReveal';
 import BrandWordmark from '@/shared/ui/BrandWordmark.vue';
 import { getStorageUrl } from '@/core/utils/url';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
 import { getActivePinia } from 'pinia';
 
+const layoutRootRef = ref(null);
 const getStore = () => (getActivePinia() ? usePublicContentStore() : null);
 
 const prefetchServices = () => {
@@ -207,14 +211,49 @@ const prefetchGallery = () => {
 };
 
 const route = useRoute();
-const { y } = useWindowScroll();
 
+const isLayoutActive = ref(true);
 const mobileMenuOpen = ref(false);
+const {
+  progress: scrollProgress,
+  scrollY,
+  pause: pauseScroll,
+  resume: resumeScroll,
+  scrollToTop,
+} = useNativeScroll();
+const { init: initScrollReveal } = useScrollReveal(layoutRootRef);
+
+provide('isPublicLayout', true);
+provide('publicScroll', {
+  progress: scrollProgress,
+  scrollY,
+  pause: pauseScroll,
+  resume: resumeScroll,
+});
+
 watch(mobileMenuOpen, (isOpen) => {
   document.documentElement.classList.toggle('public-mobile-menu-open', isOpen);
 });
 watch(() => route.fullPath, () => {
   mobileMenuOpen.value = false;
+  if (!isLayoutActive.value) return;
+  if (!route.hash) {
+    scrollToTop(true);
+  }
+  initScrollReveal();
+});
+
+onActivated(() => {
+  isLayoutActive.value = true;
+  if (!route.hash) {
+    scrollToTop(true);
+  }
+});
+
+onDeactivated(() => {
+  isLayoutActive.value = false;
+  mobileMenuOpen.value = false;
+  resumeScroll();
 });
 
 const onKeydown = (e) => {
@@ -360,26 +399,46 @@ onUnmounted(() => {
   display: grid;
   width: min(100%, 56rem);
   min-height: 48px;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   margin: 1.25rem auto 0;
   pointer-events: auto;
   border: 1px solid var(--color-border);
   border-radius: 14px;
   padding: 0.35rem 0.5rem 0.35rem 0.85rem;
-  background: var(--color-bg-secondary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--oled-glass-bg, var(--color-bg-secondary));
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
   color: var(--color-text-primary);
-  box-shadow: 0 8px 32px var(--color-shadow);
-  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
+  box-shadow: var(--oled-specular-rim), var(--oled-shadow-card);
+  transition: transform 220ms ease;
 }
 
 .public-nav-shell--scrolled {
-  border-color: var(--color-accent);
-  background: var(--color-bg-secondary);
-  box-shadow: 0 12px 36px var(--color-shadow), 0 0 16px rgba(255, 153, 0, 0.15);
+  transform: translateY(-0.25rem) scale(0.985);
+  border-color: var(--oled-gold-rim, var(--color-accent));
+  background: var(--oled-glass-bg, var(--color-bg-secondary));
+  box-shadow: 0 4px 14px var(--color-shadow);
+}
+
+.public-brand__mark {
+  transition: none;
+}
+
+.public-nav-progress {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-hover));
+  box-shadow: 0 0 10px rgba(255, 153, 0, 0.5);
+  transform-origin: left center;
+  pointer-events: none;
+  opacity: 0.95;
+  will-change: transform;
 }
 
 .public-brand {
@@ -449,8 +508,8 @@ onUnmounted(() => {
 }
 
 .public-nav-links {
-  justify-content: center;
-  gap: clamp(0.6rem, 1.8vw, 1.5rem);
+  justify-content: flex-end;
+  gap: clamp(0.35rem, 1vw, 0.75rem);
 }
 
 .public-nav-link,
@@ -463,7 +522,8 @@ onUnmounted(() => {
   font-size: 0.825rem;
   font-weight: 550;
   text-decoration: none;
-  padding: 0.4rem 0.55rem;
+  white-space: nowrap;
+  padding: 0.35rem 0.42rem;
   border-radius: 6px;
   transition: color 150ms ease, background-color 150ms ease;
 }
@@ -492,26 +552,46 @@ onUnmounted(() => {
 
 .public-nav-actions {
   justify-content: flex-end;
-  gap: 0.9rem;
+  gap: 0.65rem;
 }
 
 .public-signup,
 .public-mobile-signup {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   min-height: 34px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-accent);
+  white-space: nowrap;
+  border: 1px solid var(--oled-gold-rim, var(--color-accent));
   border-radius: 9px;
   padding: 0.38rem 0.95rem;
-  background: linear-gradient(135deg, var(--color-accent-hover), var(--color-accent));
+  background: var(--oled-btn-primary-bg, linear-gradient(135deg, var(--color-accent-hover), var(--color-accent)));
   color: var(--color-accent-foreground);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-decoration: none;
-  box-shadow: 0 2px 12px rgba(255, 153, 0, 0.28);
-  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--oled-btn-primary-shadow, 0 2px 12px rgba(255, 153, 0, 0.28));
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.public-signup::after,
+.public-mobile-signup::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -65%;
+  width: 48%;
+  transform: skewX(-24deg) translateX(0);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.42) 50%, transparent 100%);
+  pointer-events: none;
+  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.public-signup:hover::after,
+.public-mobile-signup:hover::after {
+  transform: skewX(-24deg) translateX(420%);
 }
 
 .public-signup:hover,

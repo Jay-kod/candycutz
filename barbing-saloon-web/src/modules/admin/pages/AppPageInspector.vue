@@ -528,20 +528,20 @@ onMounted(() => {
         <div class="flex items-center gap-3">
           <RouterLink
             to="/admin/mobile-app"
-            class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-white/70 hover:text-white transition-all"
+            class="flex h-10 w-10 items-center justify-center rounded-xl bg-theme-surface-subtle hover:bg-theme-surface-subtle border border-theme-border text-theme-text/70 hover:text-theme-text transition-all"
             title="Back to App Control Center"
           >
             <ArrowLeftIcon class="h-4 w-4" />
           </RouterLink>
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-xs uppercase tracking-widest text-admin font-bold">The App</span>
-              <span class="text-white/20">/</span>
-              <span class="text-xs uppercase tracking-wider text-white/50">{{ currentPage.category }}</span>
+              <span class="text-xs uppercase tracking-widest text-admin-dark dark:text-admin-light font-bold">The App</span>
+              <span class="text-theme-muted/60">/</span>
+              <span class="text-xs uppercase tracking-wider text-theme-muted">{{ currentPage.category }}</span>
             </div>
-            <h1 class="text-2xl font-display font-bold text-white flex items-center gap-2.5">
+            <h1 class="text-2xl font-display font-bold text-theme-text flex items-center gap-2.5">
               <span>{{ currentPage.title }}</span>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border border-admin/30 bg-admin/10 text-admin-light">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border border-admin/30 bg-admin/10 text-admin-dark dark:text-admin-light">
                 {{ currentPage.role }}
               </span>
             </h1>
@@ -552,10 +552,10 @@ onMounted(() => {
         <div class="flex items-center gap-2">
           <button
             @click="copyDeepLink"
-            class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-white/80 hover:text-white text-xs font-semibold transition-all"
+            class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-theme-surface-subtle hover:bg-theme-surface-subtle border border-theme-border text-theme-text/80 hover:text-theme-text text-xs font-semibold transition-all"
           >
-            <ClipboardDocumentCheckIcon v-if="copiedLink" class="w-4 h-4 text-emerald-400" />
-            <ArrowTopRightOnSquareIcon v-else class="w-4 h-4 text-white/50" />
+            <ClipboardDocumentCheckIcon v-if="copiedLink" class="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+            <ArrowTopRightOnSquareIcon v-else class="w-4 h-4 text-theme-muted" />
             <span>{{ copiedLink ? 'Copied Deep Link' : 'Copy Deep Link' }}</span>
           </button>
 
@@ -806,57 +806,57 @@ onMounted(() => {
         <div class="xl:col-span-7 space-y-6">
           
           <!-- Screen Info Card -->
-          <div class="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-4">
+          <div class="p-6 rounded-2xl bg-theme-surface-subtle border border-theme-border space-y-4">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <div class="flex items-center gap-3">
-                <div :class="['w-10 h-10 rounded-xl bg-gradient-to-br flex items-center justify-center border border-white/10', currentPage.color]">
-                  <component :is="currentPage.icon" class="w-5 h-5 text-white" />
+                <div :class="['w-10 h-10 rounded-xl bg-gradient-to-br flex items-center justify-center border border-theme-border', currentPage.color]">
+                  <component :is="currentPage.icon" class="w-5 h-5 text-theme-text" />
                 </div>
                 <div>
-                  <h3 class="text-base font-bold text-white">{{ currentPage.title }}</h3>
-                  <p class="text-xs text-white/40">{{ currentPage.category }} Flow · Designed for {{ currentPage.role }}</p>
+                  <h3 class="text-base font-bold text-theme-text">{{ currentPage.title }}</h3>
+                  <p class="text-xs text-theme-muted">{{ currentPage.category }} Flow · Designed for {{ currentPage.role }}</p>
                 </div>
               </div>
-              <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 Active in Mobile App
               </span>
             </div>
 
-            <p class="text-sm text-white/70 leading-relaxed">{{ currentPage.description }}</p>
+            <p class="text-sm text-theme-text/70 leading-relaxed">{{ currentPage.description }}</p>
 
             <!-- Technical Route Details Grid -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] space-y-1">
-                <p class="text-[11px] text-white/40 uppercase font-bold tracking-wider">Expo Router File</p>
-                <p class="text-xs font-mono text-admin-light truncate">{{ currentPage.file }}</p>
+              <div class="p-3 rounded-xl bg-theme-surface/[0.02] border border-theme-border space-y-1">
+                <p class="text-[11px] text-theme-muted uppercase font-bold tracking-wider">Expo Router File</p>
+                <p class="text-xs font-mono text-admin-dark dark:text-admin-light truncate">{{ currentPage.file }}</p>
               </div>
-              <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] space-y-1">
-                <p class="text-[11px] text-white/40 uppercase font-bold tracking-wider">In-App Route</p>
-                <p class="text-xs font-mono text-white truncate">{{ currentPage.route }}</p>
+              <div class="p-3 rounded-xl bg-theme-surface/[0.02] border border-theme-border space-y-1">
+                <p class="text-[11px] text-theme-muted uppercase font-bold tracking-wider">In-App Route</p>
+                <p class="text-xs font-mono text-theme-text truncate">{{ currentPage.route }}</p>
               </div>
-              <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] space-y-1">
-                <p class="text-[11px] text-white/40 uppercase font-bold tracking-wider">Deep Link Schema</p>
+              <div class="p-3 rounded-xl bg-theme-surface/[0.02] border border-theme-border space-y-1">
+                <p class="text-[11px] text-theme-muted uppercase font-bold tracking-wider">Deep Link Schema</p>
                 <div class="flex items-center justify-between">
                   <p class="text-xs font-mono text-gold truncate">{{ currentPage.deepLink }}</p>
-                  <button @click="copyDeepLink" class="text-xs text-white/40 hover:text-white ml-2">Copy</button>
+                  <button @click="copyDeepLink" class="text-xs text-theme-muted hover:text-theme-text ml-2">Copy</button>
                 </div>
               </div>
-              <div class="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] space-y-1">
-                <p class="text-[11px] text-white/40 uppercase font-bold tracking-wider">Target User Group</p>
-                <p class="text-xs font-medium text-white truncate">{{ currentPage.role }}</p>
+              <div class="p-3 rounded-xl bg-theme-surface/[0.02] border border-theme-border space-y-1">
+                <p class="text-[11px] text-theme-muted uppercase font-bold tracking-wider">Target User Group</p>
+                <p class="text-xs font-medium text-theme-text truncate">{{ currentPage.role }}</p>
               </div>
             </div>
           </div>
 
           <!-- Feature Flag Controls (If Screen is Controlled by a Flag) -->
-          <div v-if="currentPage.flag" class="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-4">
+          <div v-if="currentPage.flag" class="p-6 rounded-2xl bg-theme-surface-subtle border border-theme-border space-y-4">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2.5">
-                <BoltIcon class="w-5 h-5 text-amber-400" />
+                <BoltIcon class="w-5 h-5 text-amber-700 dark:text-amber-400" />
                 <div>
-                  <h4 class="text-sm font-bold text-white">Associated Feature Flag</h4>
-                  <p class="text-xs text-white/40">Controls whether this flow is live in the mobile app</p>
+                  <h4 class="text-sm font-bold text-theme-text">Associated Feature Flag</h4>
+                  <p class="text-xs text-theme-muted">Controls whether this flow is live in the mobile app</p>
                 </div>
               </div>
               <button
@@ -865,34 +865,34 @@ onMounted(() => {
                 :class="[
                   'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border',
                   featureFlags[currentPage.flag]
-                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25'
-                    : 'bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500/25'
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/25'
+                    : 'bg-red-500/15 border-red-500/30 text-red-700 dark:text-red-400 hover:bg-red-500/25'
                 ]"
               >
                 <span :class="['w-2 h-2 rounded-full', featureFlags[currentPage.flag] ? 'bg-emerald-400' : 'bg-red-400']"></span>
                 {{ featureFlags[currentPage.flag] ? 'ENABLED' : 'DISABLED' }}
               </button>
             </div>
-            <p class="text-xs font-mono text-white/60 bg-black/30 p-2.5 rounded-lg border border-white/5">
-              flag_key: <span class="text-amber-300 font-bold">{{ currentPage.flag }}</span>
+            <p class="text-xs font-mono text-theme-muted bg-black/30 p-2.5 rounded-lg border border-theme-border">
+              flag_key: <span class="text-amber-700 dark:text-amber-300 font-bold">{{ currentPage.flag }}</span>
             </p>
           </div>
 
           <!-- API Dependencies & Live Health Check -->
-          <div class="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-4">
+          <div class="p-6 rounded-2xl bg-theme-surface-subtle border border-theme-border space-y-4">
             <div class="flex items-center justify-between">
-              <h4 class="text-sm font-bold text-white flex items-center gap-2">
-                <CommandLineIcon class="w-4 h-4 text-violet-400" />
+              <h4 class="text-sm font-bold text-theme-text flex items-center gap-2">
+                <CommandLineIcon class="w-4 h-4 text-violet-700 dark:text-violet-400" />
                 Connected API Endpoints
               </h4>
               <button
                 @click="runEndpointTest"
                 :disabled="testingApi"
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 border border-violet-500/20 text-xs font-semibold transition-all disabled:opacity-50"
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 text-violet-700 dark:text-violet-300 border border-violet-500/20 text-xs font-semibold transition-all disabled:opacity-50"
               >
                 <span v-if="testingApi" class="w-3 h-3 border-2 border-violet-300 border-t-transparent animate-spin rounded-full"></span>
-                <CheckCircleIcon v-else-if="testApiSuccess" class="w-3.5 h-3.5 text-emerald-400" />
-                <SignalIcon v-else class="w-3.5 h-3.5 text-violet-400" />
+                <CheckCircleIcon v-else-if="testApiSuccess" class="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                <SignalIcon v-else class="w-3.5 h-3.5 text-violet-700 dark:text-violet-400" />
                 <span>{{ testingApi ? 'Testing...' : testApiSuccess ? 'Healthy (200 OK)' : 'Ping Endpoints' }}</span>
               </button>
             </div>
@@ -900,33 +900,33 @@ onMounted(() => {
               <div
                 v-for="ep in currentPage.endpoints"
                 :key="ep"
-                class="flex items-center justify-between p-2.5 rounded-lg bg-black/20 border border-white/5 text-xs font-mono text-white/80"
+                class="flex items-center justify-between p-2.5 rounded-lg bg-black/20 border border-theme-border text-xs font-mono text-theme-text/80"
               >
                 <span>{{ ep }}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded bg-white/5 text-emerald-400 font-sans font-bold">Mounted</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-theme-surface-subtle text-emerald-700 dark:text-emerald-400 font-sans font-bold">Mounted</span>
               </div>
             </div>
           </div>
 
           <!-- In-App Announcement / Notice Banner for this Screen -->
-          <div class="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-4">
-            <h4 class="text-sm font-bold text-white flex items-center gap-2">
-              <BellAlertIcon class="w-4 h-4 text-admin" />
+          <div class="p-6 rounded-2xl bg-theme-surface-subtle border border-theme-border space-y-4">
+            <h4 class="text-sm font-bold text-theme-text flex items-center gap-2">
+              <BellAlertIcon class="w-4 h-4 text-admin-dark dark:text-admin-light" />
               Screen Notice Banner
             </h4>
-            <p class="text-xs text-white/40">Display an urgent announcement, promo alert, or notice specifically on this screen inside the mobile app.</p>
+            <p class="text-xs text-theme-muted">Display an urgent announcement, promo alert, or notice specifically on this screen inside the mobile app.</p>
             <div class="space-y-3">
               <input
                 v-model="pageNoticeText"
                 type="text"
                 placeholder="e.g. Walk-ins welcome today until 8 PM! VIP cuts available."
-                class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-admin/50"
+                class="w-full px-4 py-2.5 rounded-xl bg-theme-surface-subtle border border-theme-border text-theme-text text-sm placeholder:text-theme-muted/60 focus:outline-none focus:border-admin/50"
               />
               <div class="flex justify-end gap-2">
                 <button
                   v-if="pageNoticeText"
                   @click="pageNoticeText = ''"
-                  class="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/50 text-xs font-medium transition-all"
+                  class="px-3 py-1.5 rounded-lg bg-theme-surface-subtle hover:bg-theme-surface-subtle text-theme-muted text-xs font-medium transition-all"
                 >
                   Clear Notice
                 </button>
@@ -942,8 +942,8 @@ onMounted(() => {
           </div>
 
           <!-- All App Pages Quick Navigator -->
-          <div class="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-3">
-            <h4 class="text-sm font-bold text-white flex items-center gap-2">
+          <div class="p-6 rounded-2xl bg-theme-surface-subtle border border-theme-border space-y-3">
+            <h4 class="text-sm font-bold text-theme-text flex items-center gap-2">
               <DevicePhoneMobileIcon class="w-4 h-4 text-gold" />
               All App Pages ({{ appPages.length }})
             </h4>
@@ -956,7 +956,7 @@ onMounted(() => {
                   'px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 border',
                   p.id === currentPage.id
                     ? 'bg-admin text-obsidian border-admin font-bold shadow-[0_0_10px_rgba(255,103,0,0.3)]'
-                    : 'bg-white/[0.03] border-white/[0.06] text-white/60 hover:text-white hover:bg-white/[0.06]'
+                    : 'bg-theme-surface-subtle border-theme-border text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'
                 ]"
               >
                 <component :is="p.icon" class="w-3.5 h-3.5" />

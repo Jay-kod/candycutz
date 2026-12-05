@@ -95,14 +95,37 @@ class GalleryApiController
 
         $user = $request->user();
         $barber = $user->barber;
-        $barberId = $barber->id ?? ($request->has('barber_id') ? (int) $request->barber_id : null);
+        $userRole = $user->role->value ?? $user->role;
+        $barberId = $userRole === 'barber'
+            ? $barber?->id
+            : ($request->has('barber_id') ? (int) $request->barber_id : null);
 
-        $validated = $request->validate([
+        $isShopEquipment = $this->resolveCategorySlug(
+            is_string($request->input('category')) ? $request->input('category') : null
+        ) === 'shop-equipment';
+
+        if ($isShopEquipment && is_string($request->input('title'))) {
+            $request->merge(['title' => trim($request->input('title'))]);
+        }
+
+        $rules = [
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'category' => 'nullable|string|max:100',
             'image' => 'required|image|max:5120',
-        ]);
+        ];
+
+        if ($isShopEquipment) {
+            $rules['title'] = [
+                'required',
+                'string',
+                'min:3',
+                'max:80',
+                'not_regex:/^(?:\d+(?:\.[a-z0-9]{2,5})?|(?:img|dsc|pxl|vid|photo)[-_ ]?\d+(?:[-_ ]\d+)*(?:\.[a-z0-9]{2,5})?)$/i',
+            ];
+        }
+
+        $validated = $request->validate($rules);
 
         $category = $this->resolveCategorySlug($validated['category'] ?? null);
 
@@ -142,14 +165,39 @@ class GalleryApiController
 
         $this->authorize('update', $item);
 
-        $validated = $request->validate([
+        $requestedCategory = $request->input('category');
+        $effectiveCategory = $requestedCategory !== null
+            ? $this->resolveCategorySlug((string) $requestedCategory)
+            : (string) $item->category;
+        $isShopEquipment = $effectiveCategory === 'shop-equipment';
+
+        if ($isShopEquipment) {
+            $effectiveTitle = $request->input('title', $item->title);
+            if (is_string($effectiveTitle)) {
+                $request->merge(['title' => trim($effectiveTitle)]);
+            }
+        }
+
+        $rules = [
             'title' => 'sometimes|required|string|max:255',
             'description' => 'nullable|string',
             'category' => 'nullable|string|max:100',
             'image' => 'nullable|image|max:5120',
             'image_url' => 'nullable|string',
             'barber_id' => 'nullable|integer|exists:barbers,id',
-        ]);
+        ];
+
+        if ($isShopEquipment) {
+            $rules['title'] = [
+                'required',
+                'string',
+                'min:3',
+                'max:80',
+                'not_regex:/^(?:\d+(?:\.[a-z0-9]{2,5})?|(?:img|dsc|pxl|vid|photo)[-_ ]?\d+(?:[-_ ]\d+)*(?:\.[a-z0-9]{2,5})?)$/i',
+            ];
+        }
+
+        $validated = $request->validate($rules);
 
         if (isset($validated['category'])) {
             $item->category = $this->resolveCategorySlug((string) $validated['category']);

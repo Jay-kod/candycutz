@@ -1,9 +1,10 @@
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount, getCurrentInstance } from 'vue';
 import { getActivePinia } from 'pinia';
 import { useToast } from '@/core/composables/useToast';
 import api from '@/shared/api/client';
 import { getStorageUrl as resolveStorageUrl } from '@/core/utils/url';
 import { DEFAULT_OVERLAY_PRESETS } from '@/core/utils/heroOverlay';
+import { clampHeroHeight, DEFAULT_HOME_HERO_HEIGHT, resolveHeroHeightFromSettings } from '@/core/utils/heroHeight';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
 
 export function useCmsSettings() {
@@ -42,6 +43,7 @@ export function useCmsSettings() {
     hero_image_opacity: 22,
     hero_overlay_opacity: 45,
     hero_overlay_color: '#D4AF37',
+    hero_height: DEFAULT_HOME_HERO_HEIGHT,
     hero_overlay_presets: JSON.stringify(DEFAULT_OVERLAY_PRESETS),
     // Proof Stats
     stats_years: '10+',
@@ -61,24 +63,31 @@ export function useCmsSettings() {
   const currentHeroImage = ref(null);
   const heroImageFile = ref(null);
   const imageLoadError = ref(false);
+  const localHeroPreviewUrl = ref(null);
 
   const currentAboutImage = ref(null);
   const aboutImageFile = ref(null);
   const aboutImageLoadError = ref(false);
+  const localAboutPreviewUrl = ref(null);
 
-  const previewUrl = computed(() => {
-    if (heroImageFile.value) {
-      return URL.createObjectURL(heroImageFile.value);
+  const revokePreviewUrl = (urlRef) => {
+    if (urlRef.value) {
+      URL.revokeObjectURL(urlRef.value);
+      urlRef.value = null;
     }
-    return null;
-  });
+  };
 
-  const previewAboutUrl = computed(() => {
-    if (aboutImageFile.value) {
-      return URL.createObjectURL(aboutImageFile.value);
-    }
-    return null;
-  });
+  const clearPreviewUrls = () => {
+    revokePreviewUrl(localHeroPreviewUrl);
+    revokePreviewUrl(localAboutPreviewUrl);
+  };
+
+  if (getCurrentInstance()) {
+    onBeforeUnmount(clearPreviewUrls);
+  }
+
+  const previewUrl = computed(() => localHeroPreviewUrl.value);
+  const previewAboutUrl = computed(() => localAboutPreviewUrl.value);
 
   const isDirty = computed(() => {
     if (heroImageFile.value || aboutImageFile.value) return true;
@@ -90,10 +99,14 @@ export function useCmsSettings() {
     return resolveStorageUrl(path);
   };
 
+  let latestFetchToken = 0;
+
   const fetchSettings = async () => {
+    const token = ++latestFetchToken;
     loading.value = true;
     try {
       const response = await api.get('/v1/admin/settings');
+      if (token !== latestFetchToken) return;
       const data = response.data.data;
       if (data) {
         Object.keys(settings.value).forEach(key => {
@@ -137,6 +150,7 @@ export function useCmsSettings() {
           settings.value.hero_overlay_opacity = 45;
         }
         settings.value.hero_overlay_color = data.hero_overlay_color || data.page_hero_home_overlay_color || '#D4AF37';
+        settings.value.hero_height = resolveHeroHeightFromSettings(data, 'home');
         if (data.hero_overlay_presets !== undefined && data.hero_overlay_presets !== null) {
           settings.value.hero_overlay_presets = typeof data.hero_overlay_presets === 'string'
             ? data.hero_overlay_presets
@@ -151,9 +165,12 @@ export function useCmsSettings() {
         lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       }
     } catch (error) {
+      if (token !== latestFetchToken) return;
       console.error('Failed to load settings:', error);
     } finally {
-      loading.value = false;
+      if (token === latestFetchToken) {
+        loading.value = false;
+      }
     }
   };
 
@@ -164,9 +181,13 @@ export function useCmsSettings() {
         return false;
       }
       if (type === 'hero') {
+        revokePreviewUrl(localHeroPreviewUrl);
         heroImageFile.value = file;
+        localHeroPreviewUrl.value = URL.createObjectURL(file);
       } else {
+        revokePreviewUrl(localAboutPreviewUrl);
         aboutImageFile.value = file;
+        localAboutPreviewUrl.value = URL.createObjectURL(file);
       }
       return true;
     }
@@ -189,6 +210,8 @@ export function useCmsSettings() {
   };
 
   const saveSettings = async (fileInputRef, aboutFileInputRef) => {
+    if (saving.value) return;
+
     // Validate required fields
     const p1 = (settings.value.cta_title_part_one || '').trim();
     const p2 = (settings.value.cta_title_part_two || '').trim();
@@ -199,6 +222,9 @@ export function useCmsSettings() {
       toast.error('Headline, supporting line, and primary button label are required.');
       return;
     }
+
+    const normalizedHeight = clampHeroHeight(settings.value.hero_height, DEFAULT_HOME_HERO_HEIGHT);
+    settings.value.hero_height = normalizedHeight;
 
     saving.value = true;
     try {
@@ -241,6 +267,8 @@ export function useCmsSettings() {
       formData.append('settings[page_hero_home_overlay_opacity]', settings.value.hero_overlay_opacity ?? 45);
       formData.append('settings[hero_overlay_color]', settings.value.hero_overlay_color || '#D4AF37');
       formData.append('settings[page_hero_home_overlay_color]', settings.value.hero_overlay_color || '#D4AF37');
+      formData.append('settings[hero_height]', String(normalizedHeight));
+      formData.append('settings[page_hero_home_height]', String(normalizedHeight));
       
       const presetsVal = typeof settings.value.hero_overlay_presets === 'string'
         ? settings.value.hero_overlay_presets
@@ -265,12 +293,18 @@ export function useCmsSettings() {
       const updatedData = response.data.data;
       if (updatedData) {
         currentHeroImage.value = updatedData.hero_image || currentHeroImage.value;
-        heroImageFile.value = null; 
+        heroImageFile.value = null;
+        revokePreviewUrl(localHeroPreviewUrl);
         clearFileInput(fileInputRef);
         
         currentAboutImage.value = updatedData.about_teaser_image || currentAboutImage.value;
         aboutImageFile.value = null;
+        revokePreviewUrl(localAboutPreviewUrl);
         clearFileInput(aboutFileInputRef);
+
+        if (updatedData.hero_height !== undefined || updatedData.page_hero_home_height !== undefined) {
+          settings.value.hero_height = resolveHeroHeightFromSettings(updatedData, 'home');
+        }
 
         initialSnapshot.value = JSON.stringify(settings.value);
         lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });

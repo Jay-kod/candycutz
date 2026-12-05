@@ -1,10 +1,12 @@
 export default [
 	{ path: '/', name: 'home', component: () => import('../../modules/public/pages/HomePage.vue'), meta: { public: true } },
 	{ path: '/services', name: 'public-services', component: () => import('../../modules/public/pages/ServicesPage.vue'), meta: { public: true } },
+	{ path: '/services/:id', name: 'public-service-details', component: () => import('../../modules/public/pages/PublicServiceDetailsPage.vue'), meta: { public: true } },
+	{ path: '/barbers/:id', name: 'public-barber-profile', component: () => import('../../modules/public/pages/PublicBarberProfilePage.vue'), meta: { public: true } },
 	{ path: '/gallery', name: 'public-gallery', component: () => import('../../modules/public/pages/GalleryPage.vue'), meta: { public: true } },
 	{ path: '/about', name: 'public-about', component: () => import('../../modules/public/pages/AboutPage.vue'), meta: { public: true } },
 	{ path: '/contact', name: 'public-contact', component: () => import('../../modules/public/pages/ContactPage.vue'), meta: { public: true } },
-	{ path: '/directions', name: 'directions', component: () => import('@/features/directions/pages/DirectMeToShopPage.vue'), meta: { public: true } },
+	{ path: '/directions', name: 'directions', redirect: '/customer/dashboard/directions' },
 	{ path: '/privacy', name: 'privacy', component: () => import('../../modules/public/pages/PrivacyPage.vue'), meta: { public: true } },
 	{ path: '/terms', name: 'terms', component: () => import('../../modules/public/pages/TermsPage.vue'), meta: { public: true } },
 	{

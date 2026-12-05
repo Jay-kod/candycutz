@@ -1,52 +1,56 @@
 <template>
-  <article class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-sm lg:col-span-2">
-    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--color-border-subtle)]">
-      <h2 class="font-display text-lg sm:text-xl text-[var(--color-text-primary)] flex items-center gap-2">
-        <BellIcon class="w-5 h-5 text-[var(--color-accent)]" />
-        <span>Recent <strong class="text-[var(--color-accent)] font-semibold">Activity & Alerts</strong></span>
+  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm lg:col-span-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-3 sm:pb-4 border-b border-[var(--color-border-subtle)]">
+      <h2 class="font-display text-base sm:text-xl text-[var(--color-text-primary)] flex items-center gap-2 min-w-0">
+        <BellIcon class="w-5 h-5 text-[var(--color-accent)] shrink-0" />
+        <span class="truncate">Recent <strong class="text-[var(--color-accent)] font-semibold">Activity & Alerts</strong></span>
       </h2>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
           v-if="recentActivities.length > 0 && !activityReset"
           type="button"
           aria-label="Reset activity list for this view"
           title="Clear the list on this screen only. Reload to restore it."
-          class="text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]"
+          class="min-h-[36px] px-2 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]"
           @click="activityReset = true"
         >
           Reset
         </button>
-        <RouterLink to="/customer/dashboard/notifications" class="text-xs font-bold text-[var(--color-accent)] hover:underline">
-          View notification inbox &rarr;
+        <RouterLink
+          to="/customer/dashboard/notifications"
+          class="inline-flex min-h-[36px] items-center text-xs font-bold text-[var(--color-accent)] hover:underline"
+        >
+          <span class="sm:hidden">Inbox &rarr;</span>
+          <span class="hidden sm:inline">View notification inbox &rarr;</span>
         </RouterLink>
       </div>
     </div>
 
-    <div class="mt-5 space-y-3">
+    <div class="mt-4 sm:mt-5 space-y-2.5 sm:space-y-3">
       <div
         v-for="activity in visibleActivities"
         :key="activity.key"
-        class="flex gap-3.5 p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/50 hover:bg-[var(--color-bg-tertiary)] transition-colors"
+        class="flex gap-3 p-3 sm:p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/50 hover:bg-[var(--color-bg-tertiary)] transition-colors"
       >
         <div class="h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/20 flex items-center justify-center text-[var(--color-accent)] font-display text-xs font-bold">
           {{ activity.initial }}
         </div>
         <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-2">
             <h3 class="font-semibold text-xs sm:text-sm text-[var(--color-text-primary)] truncate">
               {{ activity.title }}
             </h3>
-            <span class="text-[10px] font-mono text-[var(--color-text-muted)] shrink-0">
+            <span v-if="activity.dateLabel" class="text-[10px] font-mono text-[var(--color-text-muted)] shrink-0">
               {{ activity.dateLabel }}
             </span>
           </div>
-          <p class="mt-0.5 text-xs text-[var(--color-text-secondary)] leading-relaxed">
+          <p class="mt-1 sm:mt-0.5 text-xs text-[var(--color-text-secondary)] leading-relaxed break-words">
             {{ activity.message }}
           </p>
         </div>
       </div>
       
-      <div v-if="visibleActivities.length === 0" class="rounded-xl border border-dashed border-[var(--color-border)] p-8 text-center bg-[var(--color-bg-tertiary)]/30">
+      <div v-if="visibleActivities.length === 0" class="rounded-xl border border-dashed border-[var(--color-border)] p-5 sm:p-8 text-center bg-[var(--color-bg-tertiary)]/30">
         <BellIcon class="h-6 w-6 text-[var(--color-text-muted)] mx-auto mb-2 opacity-50" />
         <p v-if="activityReset" class="text-xs text-[var(--color-text-secondary)]">
           Activity cleared from this view. Reload the page to restore it.

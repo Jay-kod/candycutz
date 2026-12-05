@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { ApiError } from '../ApiError';
-import { handleApiError } from '../handleApiError';
+import { handleApiError, resetApiErrorState } from '../handleApiError';
 import { useAuthStore } from '@/modules/auth/store/auth.store';
 import { authApi } from '@/shared/api/old_authApi';
 import * as toastModule from '@/core/composables/useToast';
@@ -12,6 +12,8 @@ describe('Workstream E: Web Client Resilient API & Auth State Machine', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     localStorage.clear();
+    sessionStorage.clear();
+    resetApiErrorState();
 
     mockToast = {
       success: vi.fn(),
@@ -127,8 +129,8 @@ describe('Workstream E: Web Client Resilient API & Auth State Machine', () => {
       expect(auth.user).toBeNull();
     });
 
-    it('transitions to authenticated mode when token and /auth/me succeed', async () => {
-      localStorage.setItem('candycutz_auth_token', 'valid-token');
+    it('transitions to authenticated mode when token and /auth/me succeed (tab-locked in sessionStorage)', async () => {
+      sessionStorage.setItem('candycutz_auth_token', 'valid-token');
       vi.spyOn(authApi, 'me').mockResolvedValueOnce({
         data: {
           data: {
@@ -146,12 +148,13 @@ describe('Workstream E: Web Client Resilient API & Auth State Machine', () => {
       expect(auth.status).toBe('authenticated');
       expect(auth.isAuthenticated).toBe(true);
       expect(auth.user.name).toBe('Jane Doe');
-      expect(localStorage.getItem('candycutz_auth_token')).toBe('valid-token');
+      expect(sessionStorage.getItem('candycutz_auth_token')).toBe('valid-token');
+      expect(localStorage.getItem('candycutz_auth_token')).toBeNull();
     });
 
     it('transitions to degraded mode on network error without wiping token or cached user', async () => {
-      localStorage.setItem('candycutz_auth_token', 'existing-token');
-      localStorage.setItem(
+      sessionStorage.setItem('candycutz_auth_token', 'existing-token');
+      sessionStorage.setItem(
         'candycutz_cached_user',
         JSON.stringify({ id: 2, name: 'John Barber', role: 'barber' })
       );
@@ -174,11 +177,12 @@ describe('Workstream E: Web Client Resilient API & Auth State Machine', () => {
       expect(auth.isAuthenticated).toBe(true); // Degraded session still authenticated with cached identity
       expect(auth.user.name).toBe('John Barber');
       expect(auth.token).toBe('existing-token');
-      expect(localStorage.getItem('candycutz_auth_token')).toBe('existing-token');
+      expect(sessionStorage.getItem('candycutz_auth_token')).toBe('existing-token');
+      expect(localStorage.getItem('candycutz_auth_token')).toBeNull();
     });
 
     it('wipes token and enters expired state on AUTH_TOKEN_INVALID / action=logout', async () => {
-      localStorage.setItem('candycutz_auth_token', 'stale-token');
+      sessionStorage.setItem('candycutz_auth_token', 'stale-token');
 
       vi.spyOn(authApi, 'me').mockRejectedValueOnce(
         new ApiError({
@@ -195,7 +199,35 @@ describe('Workstream E: Web Client Resilient API & Auth State Machine', () => {
       expect(auth.status).toBe('expired');
       expect(auth.isAuthenticated).toBe(false);
       expect(auth.token).toBeNull();
+      expect(sessionStorage.getItem('candycutz_auth_token')).toBeNull();
       expect(localStorage.getItem('candycutz_auth_token')).toBeNull();
+    });
+
+    it('ignores localStorage tokens from other tabs and clears tab session completely on logout', async () => {
+      localStorage.setItem('candycutz_auth_token', 'other-tab-token');
+
+      const auth = useAuthStore();
+      await auth.bootstrap();
+
+      expect(auth.status).toBe('guest');
+      expect(auth.isAuthenticated).toBe(false);
+      expect(auth.token).toBeNull();
+
+      auth.setToken('tab-token');
+      auth.setUser({ id: 1, name: 'Tab User', role: 'admin' });
+      expect(sessionStorage.getItem('candycutz_auth_token')).toBe('tab-token');
+      expect(localStorage.getItem('candycutz_auth_token')).toBeNull();
+
+      vi.spyOn(authApi, 'logout').mockResolvedValueOnce({ data: { success: true } });
+      await auth.logout();
+
+      expect(auth.status).toBe('guest');
+      expect(auth.isAuthenticated).toBe(false);
+      expect(auth.token).toBeNull();
+      expect(auth.user).toBeNull();
+      expect(sessionStorage.getItem('candycutz_auth_token')).toBeNull();
+      expect(sessionStorage.getItem('candycutz_cached_user')).toBeNull();
+      expect(sessionStorage.getItem('candycutz_tab_logged_out')).toBe('1');
     });
 
     it('does not wipe token or clear state on login AUTH_INVALID_CREDENTIALS', async () => {
@@ -214,6 +246,92 @@ describe('Workstream E: Web Client Resilient API & Auth State Machine', () => {
       // State is preserved on the form, no forced logout / wipe
       expect(auth.status).toBe('booting');
       expect(auth.token).toBeNull();
+    });
+
+    it('prevents stale in-flight bootstrap from wiping a newer login session', async () => {
+      sessionStorage.setItem('candycutz_auth_token', 'old-expired-token');
+
+      let rejectStaleMe;
+      vi.spyOn(authApi, 'me').mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectStaleMe = reject;
+          })
+      );
+
+      const auth = useAuthStore();
+      const pendingBootstrap = auth.bootstrap();
+
+      vi.spyOn(authApi, 'login').mockResolvedValueOnce({
+        data: {
+          data: {
+            token: 'fresh-token',
+            user: { id: 9, name: 'Fresh User', role: 'customer', is_email_verified: true },
+          },
+        },
+      });
+      await auth.login({ email: 'fresh@example.com', password: 'secret' });
+
+      rejectStaleMe(
+        new ApiError({
+          code: 'AUTH_TOKEN_EXPIRED',
+          status: 401,
+          action: 'logout',
+        })
+      );
+      await pendingBootstrap;
+
+      expect(auth.status).toBe('authenticated');
+      expect(auth.token).toBe('fresh-token');
+      expect(sessionStorage.getItem('candycutz_auth_token')).toBe('fresh-token');
+      expect(sessionStorage.getItem('candycutz_tab_logged_out')).toBeNull();
+    });
+
+    it('immediately clears local tab session and coalesces concurrent logout calls', async () => {
+      sessionStorage.setItem('candycutz_auth_token', 'active-token');
+      let resolveRevoke;
+      const logoutSpy = vi.spyOn(authApi, 'logout').mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRevoke = resolve;
+          })
+      );
+
+      const auth = useAuthStore();
+      auth.setToken('active-token');
+      auth.setUser({ id: 3, name: 'Admin', role: 'admin' });
+      auth.status = 'authenticated';
+
+      const firstLogout = auth.logout();
+      const secondLogout = auth.logout();
+
+      // Immediately cleared before server response arrives
+      expect(auth.status).toBe('guest');
+      expect(auth.token).toBeNull();
+      expect(sessionStorage.getItem('candycutz_auth_token')).toBeNull();
+      expect(sessionStorage.getItem('candycutz_tab_logged_out')).toBe('1');
+      expect(logoutSpy).toHaveBeenCalledOnce();
+      expect(logoutSpy).toHaveBeenCalledWith('active-token');
+
+      resolveRevoke({ data: { success: true } });
+      await Promise.all([firstLogout, secondLogout]);
+    });
+
+    it('coalesces simultaneous logout error storms into a single toast', () => {
+      const err = new ApiError({
+        code: 'AUTH_TOKEN_REVOKED',
+        status: 401,
+        action: 'logout',
+        message: 'Session revoked.',
+      });
+
+      handleApiError(err);
+      handleApiError(err);
+      handleApiError(err);
+
+      expect(mockToast.error).toHaveBeenCalledOnce();
+      expect(mockToast.error).toHaveBeenCalledWith('Session revoked.');
+      resetApiErrorState();
     });
   });
 });

@@ -14,7 +14,7 @@ vi.mock('@/shared/api/client', () => ({
 describe('useNotifications composable', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    localStorage.setItem('candycutz_auth_token', 'mock-token')
+    sessionStorage.setItem('candycutz_auth_token', 'mock-token')
   })
 
   it('initializes with reactive state and exposes helper methods', () => {

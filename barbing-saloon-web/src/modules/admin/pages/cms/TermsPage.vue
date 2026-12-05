@@ -37,6 +37,7 @@
           :sections="sections"
           :preview-hero-image="previewHeroImage"
           :hero-opacity="heroOpacity"
+          :hero-height="heroHeight"
           @exit="activeTab = 'all'"
         />
       </div>
@@ -49,6 +50,7 @@
             ref="heroFormRef"
             :content="content"
             v-model:hero-opacity="heroOpacity"
+            v-model:hero-height="heroHeight"
             v-model:terms-version="termsVersion"
             :preview-hero-image="previewHeroImage"
             @image-selected="selectHeroImage"
@@ -68,11 +70,11 @@
         </div>
 
         <!-- Bottom Action Bar -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#12161C] p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-          <div class="flex items-center gap-2.5 text-xs text-white/50">
+        <div class="rounded-2xl border border-theme-border bg-theme-surface p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+          <div class="flex items-center gap-2.5 text-xs text-theme-muted">
             <span class="h-2 w-2 rounded-full" :class="isDirty ? 'bg-amber-400' : 'bg-emerald-400'"></span>
             <span>{{ isDirty ? 'Unsaved modifications pending' : 'All terms clauses in sync with production' }}</span>
-            <span v-if="lastSaved" class="text-white/30">• Last synced {{ lastSaved }}</span>
+            <span v-if="lastSaved" class="text-theme-muted/60">• Last synced {{ lastSaved }}</span>
           </div>
 
           <button 
@@ -116,6 +118,7 @@ const {
   activeTab,
   termsVersion,
   heroOpacity,
+  heroHeight,
   previewHeroImage,
   totalWords,
   estimatedReadTime,

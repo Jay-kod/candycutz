@@ -49,13 +49,23 @@ class AuthenticateUser
             })
             ->first();
 
-        $isValidPassword = $user && Hash::check($password, $user->password);
-
-        if (! $user || ! $isValidPassword) {
+        if (! $user) {
             $this->logFailure($identifier);
-            throw AuthException::invalidCredentials(
-                'Invalid credentials. Please check your username, email, or password.'
-            );
+            $accountMessage = $this->missingAccountMessage($identifier);
+
+            throw AuthException::invalidCredentials($accountMessage, [
+                'email' => [$accountMessage],
+                'identity' => [$accountMessage],
+            ]);
+        }
+
+        if (! Hash::check($password, $user->password)) {
+            $this->logFailure($identifier);
+            $passwordMessage = 'Wrong password. Please check your password and try again.';
+
+            throw AuthException::invalidCredentials($passwordMessage, [
+                'password' => [$passwordMessage],
+            ]);
         }
 
         if (! $user->is_active || in_array($user->status, ['deactivated', 'suspended'], true)) {
@@ -81,6 +91,19 @@ class AuthenticateUser
             'user' => $user->loadMissing('barber'),
             'token' => $token,
         ];
+    }
+
+    protected function missingAccountMessage(string $identifier): string
+    {
+        if (str_contains($identifier, '@')) {
+            return 'Wrong email address. No account was found with that email.';
+        }
+
+        if (preg_match('/^\+?[0-9\s\-\(\)]{7,20}$/', $identifier) === 1) {
+            return 'Wrong phone number. No account was found with that phone number.';
+        }
+
+        return 'Wrong username. No account was found with that username.';
     }
 
     protected function logFailure(string $identifier): void

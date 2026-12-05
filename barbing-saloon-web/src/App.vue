@@ -2,10 +2,13 @@
   <div class="min-h-[100dvh] w-full bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] font-sans">
     <NavigationProgressBar />
     <SystemConnectionBanner />
-    <router-view v-slot="{ Component }">
-      <KeepAlive :include="['HomePage', 'ServicesPage', 'GalleryPage', 'AboutPage', 'ContactPage']">
-        <component :is="Component" />
-      </KeepAlive>
+    <router-view v-slot="{ Component, route: currentRoute }">
+      <Transition v-if="currentRoute.meta?.public" name="public-page" mode="out-in">
+        <KeepAlive :include="['HomePage', 'ServicesPage', 'GalleryPage', 'AboutPage', 'ContactPage']">
+          <component :is="Component" :key="currentRoute.path" />
+        </KeepAlive>
+      </Transition>
+      <component v-else :is="Component" :key="currentRoute.path" />
     </router-view>
     <ConfirmModal />
     <ToastNotification />

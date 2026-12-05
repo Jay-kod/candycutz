@@ -71,6 +71,9 @@ describe('useTheme Composable', () => {
     expect(isDashboardPath('/')).toBe(false);
     expect(isDashboardPath('/about')).toBe(false);
     expect(isDashboardPath('/services')).toBe(false);
+    expect(isDashboardPath('/services/14')).toBe(false);
+    expect(isDashboardPath('/barbers')).toBe(false);
+    expect(isDashboardPath('/barbers/5')).toBe(false);
     expect(isDashboardPath('/customer/login')).toBe(false);
     expect(isDashboardPath('/barber/login')).toBe(false);
     expect(isDashboardPath('/admin/login')).toBe(false);
@@ -129,5 +132,22 @@ describe('useTheme Composable', () => {
     expect(isDark.value).toBe(false);
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(localStorage.getItem('candycutz_dashboard_theme')).toBe('light');
+  });
+
+  it('keeps public website theme unchanged when opening /barbers/:id or /services/:id', () => {
+    syncThemeForRoute('/admin/dashboard');
+    setTheme('dark', 'dashboard');
+
+    syncThemeForRoute('/');
+    expect(activeContext.value).toBe('website');
+    expect(isDark.value).toBe(false);
+
+    syncThemeForRoute('/barbers/5');
+    expect(activeContext.value).toBe('website');
+    expect(isDark.value).toBe(false);
+
+    syncThemeForRoute({ path: '/services/14', meta: { public: true } });
+    expect(activeContext.value).toBe('website');
+    expect(isDark.value).toBe(false);
   });
 });

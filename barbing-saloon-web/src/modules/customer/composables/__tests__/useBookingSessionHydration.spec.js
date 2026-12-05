@@ -34,10 +34,11 @@ describe('useBookingSessionHydration', () => {
   });
 
   it('hydrates form state from sessionStorage when valid', () => {
+    const appointmentDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const savedState = {
       service_id: serviceId,
       barber_id: 2,
-      appointment_date: '2026-12-01',
+      appointment_date: appointmentDate,
       appointment_time: '11:00',
       notes: 'Previous draft notes',
       saved_at: Date.now(),
@@ -58,7 +59,7 @@ describe('useBookingSessionHydration', () => {
     expect(restored).toBe(true);
     expect(isHydrated.value).toBe(true);
     expect(form.barber_id).toBe(2);
-    expect(form.appointment_date).toBe('2026-12-01');
+    expect(form.appointment_date).toBe(appointmentDate);
     expect(form.appointment_time).toBe('11:00');
     expect(form.notes).toBe('Previous draft notes');
   });

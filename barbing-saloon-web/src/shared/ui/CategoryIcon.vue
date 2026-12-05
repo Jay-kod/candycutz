@@ -17,7 +17,7 @@ const props = defineProps({
   },
   fallback: {
     type: String,
-    default: 'tag'
+    default: 'scissors'
   }
 });
 

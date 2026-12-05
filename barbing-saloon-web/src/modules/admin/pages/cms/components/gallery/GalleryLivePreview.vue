@@ -24,6 +24,7 @@
           :fallback-subtitle="content.gallery_subtitle || 'Browse our portfolio of premium cuts and styles.'"
           :background-image="previewImage"
           :overlay-opacity="heroOpacity"
+          :hero-height="heroHeight"
           :load-settings="false"
         />
       </div>
@@ -94,6 +95,10 @@ defineProps({
   heroOpacity: {
     type: Number,
     default: 76
+  },
+  heroHeight: {
+    type: Number,
+    default: 100
   }
 });
 

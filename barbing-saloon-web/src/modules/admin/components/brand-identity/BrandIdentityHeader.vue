@@ -1,5 +1,5 @@
 <template>
-  <header class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C]/90 p-5 sm:p-7 backdrop-blur-xl shadow-2xl">
+  <header class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-5 sm:p-7 backdrop-blur-xl shadow-2xl">
     <!-- Ambient Glow Accent -->
     <div class="pointer-events-none absolute -top-24 right-1/4 h-56 w-96 rounded-full bg-gradient-to-r from-[#FF6700]/15 via-amber-500/10 to-transparent blur-3xl"></div>
 
@@ -14,23 +14,23 @@
 
           <span
             v-if="hasChanges"
-            class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-400"
+            class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400"
           >
             <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"></span>
             Unsaved Changes
           </span>
 
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-white/60">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-theme-border bg-theme-surface-subtle px-2.5 py-0.5 text-[11px] font-medium text-theme-muted">
             <SparklesIcon class="h-3 w-3 text-[#FF6700]" />
-            Active: <strong class="text-white ml-0.5">{{ fullName }}</strong>
+            Active: <strong class="text-theme-text ml-0.5">{{ fullName }}</strong>
           </span>
         </div>
 
         <div>
-          <h1 class="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <h1 class="font-display text-2xl font-bold tracking-tight text-theme-text sm:text-3xl">
             Shop Name &amp; <span class="bg-gradient-to-r from-[#FF6700] via-amber-400 to-amber-200 bg-clip-text text-transparent">Branding</span>
           </h1>
-          <p class="mt-1 text-xs sm:text-sm text-white/50 max-w-xl">
+          <p class="mt-1 text-xs sm:text-sm text-theme-muted max-w-xl">
             Configure the shop title, wordmark typography, color distribution, and customer-facing tagline.
           </p>
         </div>
@@ -44,7 +44,7 @@
           type="button"
           @click="$emit('reset')"
           :disabled="saving"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-white/70 hover:bg-white/[0.08] hover:text-white transition-colors disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-theme-border bg-theme-surface-subtle px-3.5 py-2 text-xs font-semibold text-theme-text/70 hover:bg-theme-surface-subtle hover:text-theme-text transition-colors disabled:opacity-50"
         >
           <ArrowUturnLeftIcon class="h-4 w-4" />
           <span>Discard</span>
@@ -55,7 +55,7 @@
           type="button"
           @click="$emit('refresh')"
           :disabled="loading || saving"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-white/70 hover:bg-white/[0.08] hover:text-white transition-colors disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-theme-border bg-theme-surface-subtle px-3.5 py-2 text-xs font-semibold text-theme-text/70 hover:bg-theme-surface-subtle hover:text-theme-text transition-colors disabled:opacity-50"
           title="Reload settings from server"
         >
           <ArrowPathIcon class="h-4 w-4" :class="{ 'animate-spin text-[#FF6700]': loading }" />
@@ -69,7 +69,7 @@
           :disabled="loading || saving || !hasChanges"
           class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6700] to-amber-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#FF6700]/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-[#FF6700]/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
         >
-          <span v-if="saving" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+          <span v-if="saving" class="h-4 w-4 animate-spin rounded-full border-2 border-theme-border border-t-transparent"></span>
           <CheckIcon v-else class="h-4 w-4" />
           <span>{{ saving ? 'Saving Branding...' : 'Save Branding' }}</span>
         </button>

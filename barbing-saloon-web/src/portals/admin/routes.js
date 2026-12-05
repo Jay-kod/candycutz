@@ -4,6 +4,7 @@ export default [
 	{ path: '/admin/no-shows', name: 'admin-no-shows', component: () => import('@/features/no-shows/pages/AdminNoShowsPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },
 	{ path: '/admin/refunds', name: 'admin-refunds', component: () => import('@/features/refunds/pages/AdminRefundsPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },
 	{ path: '/admin/feature-flags', name: 'admin-feature-flags', component: () => import('../../modules/admin/pages/FeatureFlagsPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },
+	{ path: '/admin/demo-login', name: 'admin-demo-login', component: () => import('../../modules/admin/pages/DemoLoginSettingsPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },
 	{ path: '/admin/walk-in', name: 'admin-walk-in', component: () => import('../../modules/admin/pages/WalkInPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },
 	{ path: '/admin/barbers', name: 'admin-barbers', component: () => import('../../modules/admin/pages/BarbersPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },
 	{ path: '/admin/barbers/new', name: 'admin-barber-new', component: () => import('@/features/barbers/pages/BarberFormPage.vue'), meta: { requiresAuth: true, roles: ['admin'] } },

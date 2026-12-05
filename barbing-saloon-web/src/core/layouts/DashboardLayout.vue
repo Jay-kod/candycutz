@@ -33,6 +33,7 @@
         :user-initials="userInitials"
         :user-name="authStore.user?.name || 'User'"
         :profile-route="profileRoute"
+        :show-mobile-theme-toggle="useMobileHeaderThemeToggle"
         @toggle-mobile="isMobileSidebarOpen = true"
         @toggle-collapse="isSidebarCollapsed = !isSidebarCollapsed"
       />
@@ -101,14 +102,20 @@ const resolvedMobileTabs = computed(() => {
   return props.navItems.slice(0, 4);
 });
 
+const useMobileHeaderThemeToggle = computed(() => {
+  const isCustomerOrBarber = props.theme === 'customer' || props.theme === 'barber';
+  const hasBottomProfileTab = resolvedMobileTabs.value.some((tab) => tab.name === 'Profile');
+  return isCustomerOrBarber && hasBottomProfileTab;
+});
+
 const { isDark } = useTheme();
 
 const layoutBgClass = computed(() => {
-  return isDark.value ? 'bg-[#0B0F17] text-slate-100' : 'bg-[#FAF9F6] text-slate-900';
+  return isDark.value ? 'bg-[#060608] text-slate-100' : 'bg-[#FAF9F6] text-slate-900';
 });
 
 const mainBgClass = computed(() => {
-  return isDark.value ? 'bg-[#0B0F17]' : 'bg-[#FAF9F6]';
+  return isDark.value ? 'bg-[#060608]' : 'bg-[#FAF9F6]';
 });
 
 const themeClasses = computed(() => {
@@ -168,7 +175,7 @@ const groupedNavItems = computed(() => {
       'Account Deletion Page'
     ],
     'Integrations & Comms': ['Notifications', 'Integrations', 'Google Authentication', 'Resend Email Setup', 'API Directory'],
-    'Governance & System': ['Working Hours', 'Feature Flags', 'Verifications', 'Consent Log', 'System Logs', 'Health Checker', 'System Errors', 'Backup & Restore'],
+    'Governance & System': ['Working Hours', 'Feature Flags', 'Demo Login', 'Verifications', 'Consent Log', 'System Logs', 'Health Checker', 'System Errors', 'Backup & Restore'],
   };
 
   const superAdminSections = {
@@ -223,35 +230,44 @@ const userAvatarUrl = computed(() => {
   return getStorageUrl(avatar);
 });
 
-const handleLogout = async () => {
-  const ok = await confirm({
-    title: 'Sign Out',
-    message: 'Are you sure you want to sign out of your account?',
-    confirmText: 'Sign Out',
-    resolutionType: 'confirmed',
-    resolutionTitle: 'Signed Out Successfully',
-    resolutionMessage: 'You have been signed out of your account.',
-    resolutionBadgeText: 'SIGNED OUT',
-  });
-  if (!ok) return;
+const isLoggingOut = ref(false);
 
+const handleLogout = async () => {
+  if (isLoggingOut.value) return;
+  isLoggingOut.value = true;
   try {
-    const isAdmin = authStore.isAdmin || authStore.isSuperAdmin;
+    const ok = await confirm({
+      title: 'Sign Out',
+      message: 'Are you sure you want to sign out of your account?',
+      confirmText: 'Sign Out',
+      resolutionType: 'confirmed',
+      resolutionTitle: 'Signed Out Successfully',
+      resolutionMessage: 'You have been signed out of your account.',
+      resolutionBadgeText: 'SIGNED OUT',
+    });
+    if (!ok) return;
+
+    const isSuperAdmin = authStore.isSuperAdmin;
+    const isAdmin = authStore.isAdmin || isSuperAdmin;
     const isCustomer = authStore.isCustomer;
 
     await authStore.logout();
 
-    if (isAdmin) {
-      router.push('/admin/login');
+    if (isSuperAdmin) {
+      await router.replace('/superadmin/login');
+    } else if (isAdmin) {
+      await router.replace('/admin/login');
     } else if (isCustomer) {
-      router.push('/customer/login');
+      await router.replace('/customer/login');
     } else {
-      router.push('/barber/login');
+      await router.replace('/barber/login');
     }
 
     toast.success('Logged out successfully');
   } catch (error) {
     // Handled by interceptor
+  } finally {
+    isLoggingOut.value = false;
   }
 };
 </script>

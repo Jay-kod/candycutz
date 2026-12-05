@@ -3,28 +3,28 @@
     <!-- Expanded Profile Card -->
     <div
       v-if="!isCollapsed"
-      class="rounded-xl border border-[var(--color-border-subtle)] dark:border-white/[0.06] bg-[var(--color-bg-tertiary)]/70 dark:bg-white/[0.02] p-2.5 transition-all duration-200 hover:border-amber-500/20"
+      class="rounded-xl border border-[var(--color-border-subtle)] dark:border-white/[0.06] bg-[var(--color-bg-tertiary)]/70 dark:bg-white/[0.02] p-2.5 transition-all duration-200 hover:border-[color-mix(in_srgb,var(--color-accent)_20%,transparent)]"
     >
       <div class="flex items-center gap-3">
         <!-- User Avatar with Online Dot -->
         <RouterLink
           v-if="profileRoute"
           :to="profileRoute"
-          class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full overflow-hidden border border-amber-500/30 group"
+          class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full overflow-hidden border border-[color-mix(in_srgb,var(--color-accent)_30%,transparent)] group"
           title="View Settings / Profile"
         >
           <img v-if="userAvatarUrl" :src="userAvatarUrl" alt="Avatar" class="h-full w-full object-cover" />
-          <div v-else class="flex h-full w-full items-center justify-center text-xs font-bold bg-amber-500/15 text-amber-500 dark:text-amber-400">
+          <div v-else class="flex h-full w-full items-center justify-center text-xs font-bold bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] text-[var(--color-accent)]">
             {{ userInitials }}
           </div>
           <span class="absolute bottom-0 right-0 h-2 w-2 rounded-full ring-2 ring-[var(--color-bg-secondary)] dark:ring-[#121824] bg-emerald-500"></span>
         </RouterLink>
         <div
           v-else
-          class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full overflow-hidden border border-amber-500/30"
+          class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full overflow-hidden border border-[color-mix(in_srgb,var(--color-accent)_30%,transparent)]"
         >
           <img v-if="userAvatarUrl" :src="userAvatarUrl" alt="Avatar" class="h-full w-full object-cover" />
-          <div v-else class="flex h-full w-full items-center justify-center text-xs font-bold bg-amber-500/15 text-amber-500 dark:text-amber-400">
+          <div v-else class="flex h-full w-full items-center justify-center text-xs font-bold bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] text-[var(--color-accent)]">
             {{ userInitials }}
           </div>
           <span class="absolute bottom-0 right-0 h-2 w-2 rounded-full ring-2 ring-[var(--color-bg-secondary)] dark:ring-[#121824] bg-emerald-500"></span>
@@ -35,7 +35,7 @@
           <RouterLink
             v-if="profileRoute"
             :to="profileRoute"
-            class="block truncate text-xs font-semibold text-[var(--color-text-primary)] hover:text-amber-500 dark:hover:text-amber-400 transition-colors"
+            class="block truncate text-xs font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-accent)] transition-colors"
           >
             {{ userName }}
           </RouterLink>
@@ -74,11 +74,11 @@
       <RouterLink
         v-if="profileRoute"
         :to="profileRoute"
-        class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full overflow-hidden border border-amber-500/30"
+        class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full overflow-hidden border border-[color-mix(in_srgb,var(--color-accent)_30%,transparent)]"
         :title="userName + ' - Profile'"
       >
         <img v-if="userAvatarUrl" :src="userAvatarUrl" alt="Avatar" class="h-full w-full object-cover" />
-        <div v-else class="flex h-full w-full items-center justify-center text-xs font-bold bg-amber-500/15 text-amber-500 dark:text-amber-400">
+        <div v-else class="flex h-full w-full items-center justify-center text-xs font-bold bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] text-[var(--color-accent)]">
           {{ userInitials }}
         </div>
         <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--color-bg-secondary)] dark:ring-[#121824] bg-emerald-500"></span>

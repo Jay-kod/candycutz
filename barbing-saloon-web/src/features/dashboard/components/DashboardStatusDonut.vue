@@ -1,19 +1,19 @@
 <template>
-  <div class="rounded-2xl border border-white/[0.07] bg-[#0A0F12]/80 backdrop-blur-xl p-5 lg:p-6 shadow-xl flex flex-col justify-between">
+  <div class="rounded-2xl border border-theme-border bg-theme-surface backdrop-blur-xl p-5 lg:p-6 shadow-xl flex flex-col justify-between">
     <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-white/[0.05]">
+    <div class="flex items-center justify-between pb-4 border-b border-theme-border">
       <div class="flex items-center gap-3">
-        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-admin/10 border border-admin/20 text-admin shrink-0">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-admin/10 border border-admin/20 text-admin-dark dark:text-admin-light shrink-0">
           <ChartPieIcon class="h-5 w-5" />
         </div>
         <div>
-          <h2 class="text-sm font-bold text-white tracking-wide">Appointment Status</h2>
-          <p class="text-[11px] text-white/40">Status breakdown ratio</p>
+          <h2 class="text-sm font-bold text-theme-text tracking-wide">Appointment Status</h2>
+          <p class="text-[11px] text-theme-muted">Status breakdown ratio</p>
         </div>
       </div>
 
       <!-- Completion Ratio Pill -->
-      <div class="rounded-full bg-emerald-500/10 px-2.5 py-0.5 border border-emerald-500/20 text-[10px] font-bold text-emerald-400">
+      <div class="rounded-full bg-emerald-500/10 px-2.5 py-0.5 border border-emerald-500/20 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
         {{ completionPercent }}% Completed
       </div>
     </div>
@@ -51,10 +51,10 @@
 
         <!-- Center Label -->
         <div class="absolute inset-0 flex flex-col items-center justify-center">
-          <span class="text-2xl font-bold text-white tabular-nums tracking-tight font-sans">
+          <span class="text-2xl font-bold text-theme-text tabular-nums tracking-tight font-sans">
             {{ computedTotal }}
           </span>
-          <span class="text-[9px] uppercase tracking-wider font-semibold text-white/40">
+          <span class="text-[9px] uppercase tracking-wider font-semibold text-theme-muted">
             Total
           </span>
         </div>
@@ -69,17 +69,17 @@
         >
           <div class="flex items-center gap-2 min-w-0">
             <span class="h-2 w-2 rounded-full shrink-0" :style="{ backgroundColor: item.color }"></span>
-            <span class="text-xs text-white/60 capitalize truncate group-hover:text-white transition-colors">
+            <span class="text-xs text-theme-muted capitalize truncate group-hover:text-theme-text transition-colors">
               {{ item.label.replace('_', ' ') }}
             </span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="text-xs font-bold text-white tabular-nums">{{ item.count }}</span>
-            <span class="text-[10px] text-white/30 tabular-nums">({{ item.pct }}%)</span>
+            <span class="text-xs font-bold text-theme-text tabular-nums">{{ item.count }}</span>
+            <span class="text-[10px] text-theme-muted/60 tabular-nums">({{ item.pct }}%)</span>
           </div>
         </div>
 
-        <div v-if="!donutLegend.length" class="text-center py-4 text-xs text-white/30">
+        <div v-if="!donutLegend.length" class="text-center py-4 text-xs text-theme-muted/60">
           No appointment records
         </div>
       </div>

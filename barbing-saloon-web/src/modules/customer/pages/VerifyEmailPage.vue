@@ -15,11 +15,21 @@
               Email <span class="text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-accent)] to-amber-200">Verification</span>
             </h1>
             <p class="max-w-xl text-xs sm:text-sm text-slate-600 dark:text-white/70 leading-relaxed">
-              Verify your email address to permanently secure your account. Verified emails cannot be registered or claimed by any other user and receive all official booking confirmations, receipts, and schedule updates.
+              Verify your email address to permanently secure your account. Verified emails are required before booking appointments and receive all official confirmations and receipts.
             </p>
           </div>
 
           <router-link
+            v-if="pendingBookingTarget && isVerified"
+            :to="pendingBookingTarget"
+            data-test="continue-booking-btn"
+            class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[var(--color-accent)] text-xs font-bold text-[var(--color-accent-foreground)] shadow-lg hover:brightness-110 transition-all self-start sm:self-auto shrink-0"
+          >
+            <span>Continue to Booking</span>
+            <ArrowRightIcon class="w-4 h-4" />
+          </router-link>
+          <router-link
+            v-else
             to="/customer/dashboard/profile"
             class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-xs font-semibold text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors self-start sm:self-auto shrink-0"
           >
@@ -29,8 +39,18 @@
         </div>
       </div>
 
+      <!-- Booking Gate Contextual Banner -->
+      <div
+        v-if="isBookingGate && !isVerified"
+        role="status"
+        class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs sm:text-sm text-amber-200 flex items-center gap-3"
+      >
+        <ShieldCheckIcon class="w-5 h-5 text-amber-400 shrink-0" />
+        <span>Complete your email verification below to unlock appointment booking.</span>
+      </div>
+
       <!-- Verification Interactive Card -->
-      <EmailVerificationCard />
+      <EmailVerificationCard @verified="handleVerified" />
 
       <!-- Security & Policy Explainer -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
@@ -69,7 +89,28 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import CustomerLayout from '@/portals/customer/layouts/CustomerLayout.vue';
 import EmailVerificationCard from '@/shared/components/EmailVerificationCard.vue';
-import { ShieldCheckIcon, ArrowLeftIcon } from '@heroicons/vue/24/outline';
+import { useAuthStore, sanitizeInternalRedirect } from '@/modules/auth/store/auth.store';
+import { ShieldCheckIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/vue/24/outline';
+
+const route = useRoute();
+const router = useRouter();
+const authStore = useAuthStore();
+
+const isVerified = computed(() => authStore.isEmailVerified);
+const isBookingGate = computed(() => route.query?.reason === 'verification_required');
+const pendingBookingTarget = computed(
+  () => sanitizeInternalRedirect(route.query?.redirect) || authStore.intendedRoute
+);
+
+async function handleVerified() {
+  const target = pendingBookingTarget.value;
+  if (target) {
+    authStore.setIntendedRoute(null);
+    await router.push(target);
+  }
+}
 </script>

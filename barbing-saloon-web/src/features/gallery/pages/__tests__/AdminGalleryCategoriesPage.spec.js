@@ -76,7 +76,7 @@ describe('AdminGalleryCategoriesPage.vue', () => {
       expect.objectContaining({
         name: 'Beard Art',
         slug: 'beard-art',
-        icon: 'camera',
+        icon: 'scissors',
       })
     );
     expect(invalidateMock).toHaveBeenCalledWith('galleryCategories');

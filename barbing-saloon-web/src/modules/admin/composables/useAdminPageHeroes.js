@@ -4,6 +4,7 @@ import client from '@/shared/api/client';
 import { getStorageUrl } from '@/core/utils/url';
 import { useToast } from '@/core/composables/useToast';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
+import { resolveHeroHeightFromSettings, clampHeroHeight, getDefaultHeroHeight, DEFAULT_PAGE_HERO_HEIGHT } from '@/core/utils/heroHeight';
 
 export const HERO_PAGES = [
   { key: 'home', label: 'Home', defaultTitle: 'Precision Cuts. Made for You.', defaultSubtitle: 'Expert barbers. Fresh fades. A better kind of barbershop experience.' },
@@ -37,7 +38,8 @@ export function useAdminPageHeroes() {
     subtitle: '',
     image: '',
     opacity: 76,
-    color: '#D4AF37'
+    color: '#D4AF37',
+    height: DEFAULT_PAGE_HERO_HEIGHT
   });
 
   const originalState = reactive({
@@ -45,7 +47,8 @@ export function useAdminPageHeroes() {
     subtitle: '',
     image: '',
     opacity: 76,
-    color: '#D4AF37'
+    color: '#D4AF37',
+    height: DEFAULT_PAGE_HERO_HEIGHT
   });
 
   const currentPage = computed(() => {
@@ -57,6 +60,7 @@ export function useAdminPageHeroes() {
   const subtitleKey = computed(() => (isHome.value ? 'cta_subtitle' : `page_hero_${selectedPage.value}_subtitle`));
   const imageKey = computed(() => (isHome.value ? 'hero_image' : `page_hero_${selectedPage.value}_image`));
   const opacityKey = computed(() => `page_hero_${selectedPage.value}_overlay_opacity`);
+  const heightKey = computed(() => `page_hero_${selectedPage.value}_height`);
 
   const previewImage = computed(() => {
     if (localPreviewUrl.value) return localPreviewUrl.value;
@@ -69,6 +73,7 @@ export function useAdminPageHeroes() {
       form.subtitle !== originalState.subtitle ||
       form.opacity !== originalState.opacity ||
       form.color !== originalState.color ||
+      form.height !== originalState.height ||
       selectedFile.value !== null ||
       removeImage.value === true;
   });
@@ -100,8 +105,10 @@ export function useAdminPageHeroes() {
     form.color = isHome.value
       ? (settings.value.hero_overlay_color || settings.value.page_hero_home_overlay_color || '#D4AF37')
       : (settings.value[`page_hero_${selectedPage.value}_overlay_color`] || '#111827');
+    form.height = resolveHeroHeightFromSettings(settings.value, selectedPage.value);
     originalState.opacity = form.opacity;
     originalState.color = form.color;
+    originalState.height = form.height;
 
     selectedFile.value = null;
     removeImage.value = false;
@@ -132,40 +139,62 @@ export function useAdminPageHeroes() {
       : currentPage.value.defaultSubtitle;
   };
 
+  let latestLoadToken = 0;
+
   const loadSettings = async () => {
+    const token = ++latestLoadToken;
     loading.value = true;
     error.value = null;
     try {
       const response = await client.get('/admin/settings');
+      if (token !== latestLoadToken) return;
       settings.value = response.data?.data || {};
       loadSelectedPage();
     } catch (err) {
+      if (token !== latestLoadToken) return;
       console.error('Failed to load page hero settings:', err);
       error.value = 'Failed to load page hero settings from server.';
       toast.error('Could not load page hero settings.');
     } finally {
-      loading.value = false;
+      if (token === latestLoadToken) {
+        loading.value = false;
+      }
     }
   };
 
   const save = async () => {
+    if (saving.value) return false;
     if (!form.title.trim() || !form.subtitle.trim()) {
       toast.error('A hero title and subtitle are required.');
       return false;
     }
+
+    const fallbackHeight = getDefaultHeroHeight(selectedPage.value);
+    const clampedHeight = clampHeroHeight(form.height, fallbackHeight);
+    const parsedOpacity = Number(form.opacity);
+    const clampedOpacity = Number.isFinite(parsedOpacity)
+      ? Math.round(Math.max(0, Math.min(100, parsedOpacity)))
+      : (isHome.value ? 45 : 76);
+
+    form.height = clampedHeight;
+    form.opacity = clampedOpacity;
 
     saving.value = true;
     try {
       const formData = new FormData();
       formData.append(`settings[${titleKey.value}]`, form.title.trim());
       formData.append(`settings[${subtitleKey.value}]`, form.subtitle.trim());
-      formData.append(`settings[${opacityKey.value}]`, String(form.opacity));
+      formData.append(`settings[${opacityKey.value}]`, String(clampedOpacity));
       if (isHome.value) {
-        formData.append('settings[hero_overlay_opacity]', String(form.opacity));
+        formData.append('settings[hero_overlay_opacity]', String(clampedOpacity));
       }
       formData.append(`settings[page_hero_${selectedPage.value}_overlay_color]`, form.color);
       if (isHome.value) {
         formData.append('settings[hero_overlay_color]', form.color);
+      }
+      formData.append(`settings[${heightKey.value}]`, String(clampedHeight));
+      if (isHome.value) {
+        formData.append('settings[hero_height]', String(clampedHeight));
       }
       formData.append('page_hero_page', selectedPage.value);
 
@@ -185,7 +214,8 @@ export function useAdminPageHeroes() {
       return true;
     } catch (err) {
       console.error(`Failed to save ${currentPage.value.label} hero:`, err);
-      toast.error(`Could not save the ${currentPage.value.label} hero.`);
+      const message = err?.response?.data?.message || `Could not save the ${currentPage.value.label} hero.`;
+      toast.error(message);
       return false;
     } finally {
       saving.value = false;

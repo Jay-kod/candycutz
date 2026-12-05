@@ -1,14 +1,14 @@
 <template>
   <div class="space-y-6">
     <!-- Quick Actions Card -->
-    <div class="rounded-2xl border border-white/[0.07] bg-[#0A0F12]/80 backdrop-blur-xl p-5 lg:p-6 shadow-xl">
-      <div class="flex items-center gap-3 pb-4 border-b border-white/[0.05]">
-        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-admin/10 border border-admin/20 text-admin shrink-0">
+    <div class="rounded-2xl border border-theme-border bg-theme-surface backdrop-blur-xl p-5 lg:p-6 shadow-xl">
+      <div class="flex items-center gap-3 pb-4 border-b border-theme-border">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-admin/10 border border-admin/20 text-admin-dark dark:text-admin-light shrink-0">
           <BoltIcon class="h-5 w-5" />
         </div>
         <div>
-          <h2 class="text-sm font-bold text-white tracking-wide">Quick Actions</h2>
-          <p class="text-[11px] text-white/40">Frequent management operations</p>
+          <h2 class="text-sm font-bold text-theme-text tracking-wide">Quick Actions</h2>
+          <p class="text-[11px] text-theme-muted">Frequent management operations</p>
         </div>
       </div>
 
@@ -17,12 +17,12 @@
           v-for="action in quickActions" 
           :key="action.label" 
           :to="action.to" 
-          class="flex flex-col items-center justify-center gap-2 rounded-xl bg-white/[0.02] border border-white/[0.06] p-4 text-center transition-all duration-300 hover:bg-admin/10 hover:border-admin/30 hover:-translate-y-0.5 group"
+          class="flex flex-col items-center justify-center gap-2 rounded-xl bg-theme-surface/[0.02] border border-theme-border p-4 text-center transition-all duration-300 hover:bg-admin/10 hover:border-admin/30 hover:-translate-y-0.5 group"
         >
-          <div class="h-8 w-8 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-white/60 group-hover:text-admin group-hover:border-admin/30 transition-colors">
+          <div class="h-8 w-8 rounded-lg bg-theme-surface-subtle border border-theme-border flex items-center justify-center text-theme-muted group-hover:text-admin-dark dark:group-hover:text-admin-light group-hover:border-admin/30 transition-colors">
             <component :is="action.icon" class="h-4 w-4" />
           </div>
-          <span class="text-xs font-semibold text-white/70 group-hover:text-white transition-colors">
+          <span class="text-xs font-semibold text-theme-text/70 group-hover:text-theme-text transition-colors">
             {{ action.label }}
           </span>
         </RouterLink>
@@ -30,21 +30,21 @@
     </div>
 
     <!-- Recent Activity Feed Card -->
-    <div class="rounded-2xl border border-white/[0.07] bg-[#0A0F12]/80 backdrop-blur-xl shadow-xl overflow-hidden">
-      <div class="px-5 lg:px-6 py-4 border-b border-white/[0.05] flex items-center justify-between">
+    <div class="rounded-2xl border border-theme-border bg-theme-surface backdrop-blur-xl shadow-xl overflow-hidden">
+      <div class="px-5 lg:px-6 py-4 border-b border-theme-border flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 shrink-0">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-700 dark:text-cyan-400 shrink-0">
             <ClockIcon class="h-5 w-5" />
           </div>
           <div>
-            <h2 class="text-sm font-bold text-white tracking-wide">Recent Activity</h2>
-            <p class="text-[11px] text-white/40">Audit trail events</p>
+            <h2 class="text-sm font-bold text-theme-text tracking-wide">Recent Activity</h2>
+            <p class="text-[11px] text-theme-muted">Audit trail events</p>
           </div>
         </div>
 
         <RouterLink 
           to="/admin/system-logs" 
-          class="text-xs font-semibold text-admin hover:text-admin-light transition-colors"
+          class="text-xs font-semibold text-admin-dark dark:text-admin-light hover:text-admin-dark transition-colors"
         >
           View Logs
         </RouterLink>
@@ -54,7 +54,7 @@
         <div 
           v-for="(activity, idx) in displayedActivity" 
           :key="activity.id || idx" 
-          class="px-5 lg:px-6 py-3.5 flex items-start gap-3 hover:bg-white/[0.02] transition-colors"
+          class="px-5 lg:px-6 py-3.5 flex items-start gap-3 hover:bg-theme-surface/[0.02] transition-colors"
         >
           <!-- Activity Icon Badge -->
           <div 
@@ -66,18 +66,18 @@
 
           <!-- Description & Time -->
           <div class="flex-1 min-w-0">
-            <p class="text-xs text-white/80 leading-snug">
-              <span class="font-semibold text-white">{{ activity.user_name || 'System' }}</span>
-              <span class="text-white/50 ml-1">{{ formatActionText(activity.action) }}</span>
+            <p class="text-xs text-theme-text/80 leading-snug">
+              <span class="font-semibold text-theme-text">{{ activity.user_name || 'System' }}</span>
+              <span class="text-theme-muted ml-1">{{ formatActionText(activity.action) }}</span>
             </p>
-            <p class="text-[10px] text-white/35 mt-0.5 font-medium">
+            <p class="text-[10px] text-theme-muted mt-0.5 font-medium">
               {{ timeAgo(activity.created_at) }}
             </p>
           </div>
         </div>
 
-        <div v-if="!displayedActivity?.length" class="flex flex-col items-center justify-center py-10 text-white/30">
-          <ClockIcon class="h-8 w-8 mb-2 opacity-40 text-cyan-400" />
+        <div v-if="!displayedActivity?.length" class="flex flex-col items-center justify-center py-10 text-theme-muted/60">
+          <ClockIcon class="h-8 w-8 mb-2 opacity-40 text-cyan-700 dark:text-cyan-400" />
           <p class="text-xs font-medium">No recent logs recorded</p>
         </div>
       </div>
@@ -123,11 +123,11 @@ const activityIcon = (action) => {
 
 const activityIconClass = (action) => {
   const act = (action || '').toLowerCase();
-  if (act.includes('login')) return 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20';
-  if (act.includes('appointment') || act.includes('booking')) return 'bg-admin/10 text-admin border-admin/20';
-  if (act.includes('complete') || act.includes('approved')) return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-  if (act.includes('cancel') || act.includes('error')) return 'bg-red-500/10 text-red-400 border-red-500/20';
-  return 'bg-white/5 text-white/60 border-white/10';
+  if (act.includes('login')) return 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20';
+  if (act.includes('appointment') || act.includes('booking')) return 'bg-admin/10 text-admin-dark dark:text-admin-light border-admin/20';
+  if (act.includes('complete') || act.includes('approved')) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20';
+  if (act.includes('cancel') || act.includes('error')) return 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20';
+  return 'bg-theme-surface-subtle text-theme-muted border-theme-border';
 };
 
 const formatActionText = (action) => {

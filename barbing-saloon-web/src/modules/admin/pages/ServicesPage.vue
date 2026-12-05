@@ -6,7 +6,11 @@
 
       <!-- Interactive Services Content -->
       <div v-else class="space-y-6 animate-fade-in pb-10">
-        <div class="flex justify-end">
+        <div class="flex flex-wrap justify-end gap-2">
+          <BulkServiceImport
+            :existing-services="services"
+            @imported="loadServices(true)"
+          />
           <router-link to="/admin/service-categories" class="rounded-xl border border-theme-border px-4 py-2 text-sm font-bold text-theme-text transition hover:bg-theme-surface">
             Manage service categories
           </router-link>
@@ -58,6 +62,7 @@
 <script setup>
 import { onMounted } from 'vue';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
+import BulkServiceImport from '@/features/services/components/BulkServiceImport.vue';
 import ServicesHeader from '@/features/services/components/ServicesHeader.vue';
 import ServicesStats from '@/features/services/components/ServicesStats.vue';
 import ServicesFilters from '@/features/services/components/ServicesFilters.vue';

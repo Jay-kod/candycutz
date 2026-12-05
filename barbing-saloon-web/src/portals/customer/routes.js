@@ -14,7 +14,7 @@ export default [
   { path: '/customer/dashboard/barber/:id', name: 'customer-barber-profile', component: () => import('../../modules/customer/pages/BarberProfilePage.vue'), meta: { requiresAuth: true, roles: ['customer'] } },
   { path: '/customer/dashboard/services', name: 'customer-services', component: () => import('../../modules/customer/pages/BrowseServicesPage.vue'), meta: { requiresAuth: true, roles: ['customer'] } },
   { path: '/customer/dashboard/services/:id', name: 'customer-service-details', component: () => import('../../modules/customer/pages/ServiceDetailsPage.vue'), meta: { requiresAuth: true, roles: ['customer'] } },
-  { path: '/customer/dashboard/book/:serviceId', name: 'customer-book-service', component: () => import('../../modules/customer/pages/BookServicePage.vue'), meta: { requiresAuth: true, roles: ['customer'] } },
+  { path: '/customer/dashboard/book/:serviceId', name: 'customer-book-service', component: () => import('../../modules/customer/pages/BookServicePage.vue'), meta: { requiresAuth: true, requiresVerifiedEmail: true, roles: ['customer'] } },
   { path: '/customer/dashboard/payment', name: 'customer-payment', component: () => import('@/features/payment/pages/PaymentModalPage.vue'), meta: { requiresAuth: true, roles: ['customer'] } },
   { path: '/customer/dashboard/payment/:appointmentId', name: 'customer-payment-appointment', component: () => import('@/features/payment/pages/PaymentModalPage.vue'), meta: { requiresAuth: true, roles: ['customer'] } },
   { path: '/customer/dashboard/payment/callback', name: 'customer-payment-callback', component: () => import('@/features/payment/pages/PaymentCallbackPage.vue'), meta: { requiresAuth: true, roles: ['customer'] } },

@@ -39,22 +39,22 @@ const onFileChange = (e) => {
       ></div>
 
       <!-- Modal Content -->
-      <div class="relative w-full max-w-md bg-[#0E1217] border border-white/[0.08] rounded-2xl p-6 shadow-2xl z-10 space-y-5 animate-fade-in">
+      <div class="relative w-full max-w-md bg-theme-surface border border-theme-border rounded-2xl p-6 shadow-2xl z-10 space-y-5 animate-fade-in">
         <!-- Header -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center">
-              <CloudArrowUpIcon class="w-5 h-5 text-indigo-400" />
+              <CloudArrowUpIcon class="w-5 h-5 text-indigo-700 dark:text-indigo-400" />
             </div>
             <div>
-              <h3 class="text-base font-bold text-white tracking-tight">Upload Snapshot Archive</h3>
-              <p class="text-xs text-zinc-400">Import an existing external database backup file</p>
+              <h3 class="text-base font-bold text-theme-text tracking-tight">Upload Snapshot Archive</h3>
+              <p class="text-xs text-theme-muted">Import an existing external database backup file</p>
             </div>
           </div>
           <button
             type="button"
             @click="$emit('close')"
-            class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+            class="p-1.5 rounded-lg text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle transition-colors"
           >
             <XMarkIcon class="w-5 h-5" />
           </button>
@@ -63,7 +63,7 @@ const onFileChange = (e) => {
         <!-- Form Body -->
         <div class="space-y-4">
           <div>
-            <label class="text-xs font-semibold text-zinc-300 block mb-1.5">
+            <label class="text-xs font-semibold text-theme-text block mb-1.5">
               Select Archive (.sql, .sqlite, .gz)
             </label>
             <div class="relative">
@@ -71,21 +71,21 @@ const onFileChange = (e) => {
                 type="file"
                 accept=".sql,.sqlite,.gz"
                 @change="onFileChange"
-                class="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/[0.08] border-dashed text-zinc-400 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border file:border-white/10 file:bg-white/[0.06] file:text-zinc-200 file:text-xs file:font-semibold focus:outline-none focus:border-indigo-500/40 transition-colors"
+                class="w-full px-4 py-3 rounded-xl bg-theme-surface-subtle border border-theme-border border-dashed text-theme-muted text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border file:border-theme-border file:bg-theme-surface-subtle file:text-theme-text file:text-xs file:font-semibold focus:outline-none focus:border-indigo-500/40 transition-colors"
               />
             </div>
-            <div class="flex items-center justify-between text-[10px] text-zinc-500 mt-1.5 font-mono">
+            <div class="flex items-center justify-between text-[10px] text-theme-muted mt-1.5 font-mono">
               <span>Accepted: .sql, .sqlite, .gz</span>
               <span>Max size: 100 MB</span>
             </div>
           </div>
 
           <!-- Selected File Preview -->
-          <div v-if="uploadFile" class="rounded-xl p-3 bg-white/[0.02] border border-white/[0.06] flex items-center gap-3">
-            <DocumentIcon class="w-5 h-5 text-indigo-400 shrink-0" />
+          <div v-if="uploadFile" class="rounded-xl p-3 bg-theme-surface/[0.02] border border-theme-border flex items-center gap-3">
+            <DocumentIcon class="w-5 h-5 text-indigo-700 dark:text-indigo-400 shrink-0" />
             <div class="min-w-0 flex-1 text-xs">
-              <p class="text-white font-mono font-semibold truncate">{{ uploadFile.name }}</p>
-              <p class="text-zinc-500 font-mono text-[10px]">{{ (uploadFile.size / (1024 * 1024)).toFixed(2) }} MB</p>
+              <p class="text-theme-text font-mono font-semibold truncate">{{ uploadFile.name }}</p>
+              <p class="text-theme-muted font-mono text-[10px]">{{ (uploadFile.size / (1024 * 1024)).toFixed(2) }} MB</p>
             </div>
           </div>
 
@@ -94,7 +94,7 @@ const onFileChange = (e) => {
             <button
               type="button"
               @click="$emit('close')"
-              class="flex-1 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-zinc-400 text-xs font-semibold hover:text-white hover:bg-white/[0.06] transition-all"
+              class="flex-1 py-2.5 rounded-xl bg-theme-surface-subtle border border-theme-border text-theme-muted text-xs font-semibold hover:text-theme-text hover:bg-theme-surface-subtle transition-all"
             >
               Cancel
             </button>

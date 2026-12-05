@@ -1,10 +1,11 @@
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onBeforeUnmount, getCurrentInstance } from 'vue';
 import { getActivePinia } from 'pinia';
 import { useToast } from '@/core/composables/useToast';
 import api from '@/shared/api/client';
 import { getStorageUrl } from '@/core/utils/url';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
 import { extractGoogleMapsCoordinates, extractGoogleMapsLocation } from '@/features/directions/utils/googleMaps';
+import { clampHeroHeight, DEFAULT_PAGE_HERO_HEIGHT, resolveHeroHeightFromSettings } from '@/core/utils/heroHeight';
 import { DEFAULT_CONTACT_CONTENT, PLATFORMS_LIST } from './contactConstants';
 
 export function useContactCms() {
@@ -21,6 +22,7 @@ export function useContactCms() {
 
   const heroImage = ref('');
   const heroOpacity = ref(76);
+  const heroHeight = ref(DEFAULT_PAGE_HERO_HEIGHT);
   const selectedFile = ref(null);
   const removeImage = ref(false);
   const localPreviewUrl = ref('');
@@ -36,7 +38,8 @@ export function useContactCms() {
     if (!initialSnapshot.value) return false;
     const current = JSON.stringify({
       content: content.value,
-      heroOpacity: heroOpacity.value
+      heroOpacity: heroOpacity.value,
+      heroHeight: heroHeight.value
     });
     return initialSnapshot.value !== current;
   });
@@ -67,11 +70,11 @@ export function useContactCms() {
 
   const getPlatformStatusBadge = (platform) => {
     const link = (content.value[platform.linkKey] || '').trim();
-    if (!link) return 'border-white/10 text-white/40 bg-white/5';
+    if (!link) return 'border-theme-border text-theme-muted bg-theme-surface-subtle';
     const showFooter = isOptionChecked(platform.footerKey);
     const showContact = isOptionChecked(platform.contactKey);
-    if (showFooter || showContact) return 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10';
-    return 'border-amber-500/30 text-amber-400 bg-amber-500/10';
+    if (showFooter || showContact) return 'border-emerald-500/30 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10';
+    return 'border-amber-500/30 text-amber-700 dark:text-amber-400 bg-amber-500/10';
   };
 
   const activeSocialCount = computed(() => {
@@ -192,19 +195,25 @@ export function useContactCms() {
     initialSnapshot.value = JSON.stringify({
       content: content.value,
       heroOpacity: heroOpacity.value,
+      heroHeight: heroHeight.value,
     });
     await refreshResolvedShop();
     initialSnapshot.value = JSON.stringify({
       content: content.value,
       heroOpacity: heroOpacity.value,
+      heroHeight: heroHeight.value,
     });
     lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   };
 
+  let latestFetchToken = 0;
+
   const fetchContent = async () => {
+    const token = ++latestFetchToken;
     loading.value = true;
     try {
       const response = await api.get('/v1/admin/settings');
+      if (token !== latestFetchToken) return;
       const data = response.data?.data || {};
       if (data) {
         const keys = Object.keys(content.value);
@@ -245,17 +254,26 @@ export function useContactCms() {
         });
         heroImage.value = data.page_hero_contact_image || '';
         heroOpacity.value = Number(data.page_hero_contact_overlay_opacity ?? 76);
+        heroHeight.value = resolveHeroHeightFromSettings(data, 'contact');
 
         await syncResolvedSnapshot();
       }
     } catch (error) {
+      if (token !== latestFetchToken) return;
       console.error('Failed to load contact CMS content:', error);
     } finally {
-      loading.value = false;
+      if (token === latestFetchToken) {
+        loading.value = false;
+      }
     }
   };
 
   const saveContent = async (imageInputRef) => {
+    if (saving.value) return;
+
+    const normalizedHeight = clampHeroHeight(heroHeight.value, DEFAULT_PAGE_HERO_HEIGHT);
+    heroHeight.value = normalizedHeight;
+
     saving.value = true;
     try {
       const formData = new FormData();
@@ -272,6 +290,7 @@ export function useContactCms() {
       formData.append('settings[whatsapp]', content.value.social_whatsapp ?? '');
       formData.append('settings[twitter]', content.value.social_twitter ?? '');
       formData.append('settings[page_hero_contact_overlay_opacity]', String(heroOpacity.value));
+      formData.append('settings[page_hero_contact_height]', String(normalizedHeight));
       formData.append('page_hero_page', 'contact');
 
       if (selectedFile.value) {
@@ -290,6 +309,9 @@ export function useContactCms() {
       const data = response.data?.data;
       if (data) {
         heroImage.value = data.page_hero_contact_image || '';
+        if (data.page_hero_contact_height !== undefined && data.page_hero_contact_height !== null) {
+          heroHeight.value = resolveHeroHeightFromSettings(data, 'contact');
+        }
         if (data.contact_map_iframe !== undefined && data.contact_map_iframe !== null) {
           content.value.contact_map_iframe = String(data.contact_map_iframe);
         }
@@ -315,11 +337,15 @@ export function useContactCms() {
 
       await syncResolvedSnapshot();
     } catch (error) {
-      toast.error('Failed to save changes. Please try again.');
+      toast.error(error?.response?.data?.message || 'Failed to save changes. Please try again.');
     } finally {
       saving.value = false;
     }
   };
+
+  if (getCurrentInstance()) {
+    onBeforeUnmount(clearPreviewUrl);
+  }
 
   return {
     content,
@@ -330,6 +356,7 @@ export function useContactCms() {
     activeTab,
     heroImage,
     heroOpacity,
+    heroHeight,
     selectedFile,
     removeImage,
     localPreviewUrl,

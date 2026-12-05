@@ -36,6 +36,8 @@ const scrollProgress = ref(0);
 const usesDashboardScroll = ref(false);
 const route = useRoute();
 let mainContainer = null;
+let frameId = null;
+let attachTimeout = null;
 const ringCircumference = 2 * Math.PI * 24;
 const ringOffset = computed(() => ringCircumference * (1 - scrollProgress.value / 100));
 
@@ -46,12 +48,24 @@ const checkScroll = () => {
   const maxScroll = Math.max(scrollHeight - clientHeight, 0);
   const clampedScrollY = Math.max(scrollY, 0);
 
-  isVisible.value = clampedScrollY > 300;
+  isVisible.value = clampedScrollY > 400;
   scrollProgress.value = maxScroll > 0 ? Math.min((clampedScrollY / maxScroll) * 100, 100) : 0;
 };
 
+const scheduleCheckScroll = () => {
+  if (frameId !== null) return;
+  if (typeof window.requestAnimationFrame !== 'function') {
+    checkScroll();
+    return;
+  }
+  frameId = window.requestAnimationFrame(() => {
+    frameId = null;
+    checkScroll();
+  });
+};
+
 const scrollToTop = () => {
-  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
   if (mainContainer && mainContainer.scrollTop > 0) {
     mainContainer.scrollTo({
@@ -67,22 +81,22 @@ const scrollToTop = () => {
 };
 
 const attachListeners = () => {
-  window.removeEventListener('scroll', checkScroll);
-  window.removeEventListener('resize', checkScroll);
+  window.removeEventListener('scroll', scheduleCheckScroll);
+  window.removeEventListener('resize', scheduleCheckScroll);
   if (mainContainer) {
-    mainContainer.removeEventListener('scroll', checkScroll);
+    mainContainer.removeEventListener('scroll', scheduleCheckScroll);
   }
 
   mainContainer = document.getElementById('main-scroll-container');
   usesDashboardScroll.value = Boolean(mainContainer);
   
   if (mainContainer) {
-    mainContainer.addEventListener('scroll', checkScroll);
+    mainContainer.addEventListener('scroll', scheduleCheckScroll, { passive: true });
   } else {
-    window.addEventListener('scroll', checkScroll);
+    window.addEventListener('scroll', scheduleCheckScroll, { passive: true });
   }
 
-  window.addEventListener('resize', checkScroll);
+  window.addEventListener('resize', scheduleCheckScroll, { passive: true });
   
   checkScroll();
 };
@@ -94,14 +108,19 @@ onMounted(() => {
 // Re-attach listeners when the route changes (e.g. moving between PublicLayout and DashboardLayout)
 watch(() => route.path, async () => {
   await nextTick();
-  setTimeout(attachListeners, 100);
+  window.clearTimeout(attachTimeout);
+  attachTimeout = window.setTimeout(attachListeners, 100);
 });
 
 onUnmounted(() => {
-  window.removeEventListener('scroll', checkScroll);
-  window.removeEventListener('resize', checkScroll);
+  window.clearTimeout(attachTimeout);
+  window.removeEventListener('scroll', scheduleCheckScroll);
+  window.removeEventListener('resize', scheduleCheckScroll);
   if (mainContainer) {
-    mainContainer.removeEventListener('scroll', checkScroll);
+    mainContainer.removeEventListener('scroll', scheduleCheckScroll);
+  }
+  if (frameId !== null && typeof window.cancelAnimationFrame === 'function') {
+    window.cancelAnimationFrame(frameId);
   }
 });
 </script>
@@ -119,7 +138,7 @@ onUnmounted(() => {
   color: var(--back-to-top-gold);
   box-shadow: none;
   cursor: pointer;
-  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms ease, opacity 180ms ease;
 }
 
 .back-to-top::before {
@@ -159,7 +178,6 @@ onUnmounted(() => {
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--back-to-top-gold) 85%, transparent)) drop-shadow(0 0 7px color-mix(in srgb, var(--back-to-top-gold) 55%, transparent));
   transform: rotate(-90deg);
   transform-origin: 32px 32px;
-  transition: stroke-dashoffset 100ms linear;
 }
 
 .back-to-top:hover {

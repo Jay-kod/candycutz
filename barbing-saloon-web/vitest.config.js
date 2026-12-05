@@ -10,6 +10,8 @@ export default defineConfig({
     },
   },
   test: {
+    pool: 'vmThreads',
+    maxWorkers: 4,
     environment: 'jsdom',
     environmentOptions: {
       jsdom: {

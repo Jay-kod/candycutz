@@ -59,5 +59,52 @@ describe('PageHeroesForm.vue', () => {
     await resetButton.trigger('click');
     expect(wrapper.emitted('reset-text')).toBeTruthy();
   });
+
+  it('renders Header Height controls with page vs home presets and updates form.height', async () => {
+    const homeForm = reactive({
+      title: 'Precision Cuts.',
+      subtitle: 'Fresh fades.',
+      image: '',
+      opacity: 45,
+      height: 110
+    });
+
+    const homeWrapper = mount(PageHeroesForm, {
+      props: {
+        form: homeForm,
+        selectedFile: null,
+        previewImage: '',
+        pageLabel: 'Home'
+      }
+    });
+
+    expect(homeWrapper.text()).toContain('Header Height');
+    expect(homeWrapper.text()).toContain('110vh (Default)');
+    const preset80 = homeWrapper.findAll('button').find(b => b.text() === '80vh');
+    await preset80.trigger('click');
+    expect(homeForm.height).toBe(80);
+
+    const innerForm = reactive({
+      title: 'Privacy Policy',
+      subtitle: 'Details',
+      image: '',
+      opacity: 76,
+      height: 100
+    });
+
+    const innerWrapper = mount(PageHeroesForm, {
+      props: {
+        form: innerForm,
+        selectedFile: null,
+        previewImage: '',
+        pageLabel: 'Privacy Policy'
+      }
+    });
+
+    expect(innerWrapper.text()).toContain('100vh (Default)');
+    const preset50 = innerWrapper.findAll('button').find(b => b.text() === '50vh');
+    await preset50.trigger('click');
+    expect(innerForm.height).toBe(50);
+  });
 });
 

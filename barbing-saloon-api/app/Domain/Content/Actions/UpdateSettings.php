@@ -51,10 +51,28 @@ class UpdateSettings
             }
         }
 
+        $this->syncHomeHeroHeight($savedFlat);
         $this->syncShopLocationAndBranch($savedFlat, $previousCoords->all());
 
         app(SettingsService::class)->clearCache();
         Cache::forget('catalogue.shop_location');
+    }
+
+    /**
+     * Keep hero_height and page_hero_home_height synchronized if a client updates only one key.
+     *
+     * @param  array<string, mixed>  $savedFlat
+     */
+    private function syncHomeHeroHeight(array $savedFlat): void
+    {
+        $hasHeroHeight = array_key_exists('hero_height', $savedFlat);
+        $hasPageHomeHeight = array_key_exists('page_hero_home_height', $savedFlat);
+
+        if ($hasHeroHeight && ! $hasPageHomeHeight) {
+            $this->persistSetting('page_hero_home_height', $savedFlat['hero_height'], 'hero');
+        } elseif ($hasPageHomeHeight && ! $hasHeroHeight) {
+            $this->persistSetting('hero_height', $savedFlat['page_hero_home_height'], 'hero');
+        }
     }
 
     private function persistSetting(string $key, mixed $newValue, ?string $group = null): void

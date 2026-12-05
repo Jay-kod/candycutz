@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
@@ -75,15 +76,12 @@ it('allows admin to create, list, and delete backups', function () {
     $admin = User::factory()->create(['role' => 'admin']);
 
     // 1. Create a backup
-    $customName = 'test_backup_suite_'.uniqid().'.sqlite';
-    $createResponse = $this->actingAs($admin)->postJson('/api/v1/admin/system/backups', [
-        'filename' => $customName,
-    ]);
+    $createResponse = $this->actingAs($admin)->postJson('/api/v1/admin/system/backups');
 
     $createResponse->assertOk();
     $createResponse->assertJsonPath('success', true);
     $createdFile = $createResponse->json('data.filename');
-    expect($createdFile)->toBe($customName);
+    expect($createdFile)->toMatch('/^candycutz_backup_\d{4}-\d{2}-\d{2}_\d{6}_\d{6}\.sqlite$/');
     $backupPath = storage_path('app/backups/'.$createdFile);
     expect(File::exists($backupPath))->toBeTrue();
     expect(File::size($backupPath))->toBeGreaterThan(0);
@@ -112,6 +110,35 @@ it('allows admin to create, list, and delete backups', function () {
     expect($remaining)->not->toContain($createdFile);
 });
 
+it('runs the restore command after admin confirmation', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $createdFile = 'restore_test_'.uniqid().'.sqlite';
+    $backupPath = storage_path('app/backups').DIRECTORY_SEPARATOR.$createdFile;
+    File::put($backupPath, 'snapshot');
+
+    Artisan::shouldReceive('call')
+        ->once()
+        ->with('db:restore', [
+            'file' => $backupPath,
+            '--force' => true,
+        ])
+        ->andReturn(0);
+    Artisan::shouldReceive('output')
+        ->once()
+        ->andReturn('Database restore drill SUCCESSFUL!');
+
+    $restoreResponse = $this->actingAs($admin)->postJson('/api/v1/admin/system/backups/restore', [
+        'filename' => $createdFile,
+        'confirm' => true,
+    ]);
+
+    $restoreResponse->assertOk();
+    $restoreResponse->assertJsonPath('success', true);
+    $restoreResponse->assertJsonPath('data.restored_file', $createdFile);
+
+    File::delete($backupPath);
+});
+
 it('denies customers from accessing system health or backups', function () {
     $customer = User::factory()->create(['role' => 'customer']);
 
@@ -122,4 +149,33 @@ it('denies customers from accessing system health or backups', function () {
     $this->actingAs($customer)
         ->getJson('/api/v1/admin/system/backups')
         ->assertStatus(403);
+});
+
+it('ignores transient journal and temporary files when listing backups', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $dir = storage_path('app/backups');
+    File::ensureDirectoryExists($dir);
+
+    $validName = 'valid_snapshot_'.uniqid().'.sqlite';
+    $journalName = 'active_write_'.uniqid().'.sqlite-journal';
+    $tmpName = 'pending_encrypt_'.uniqid().'.sqlite.enc.tmp_dump';
+
+    File::put($dir.DIRECTORY_SEPARATOR.$validName, 'sqlite-snapshot');
+    File::put($dir.DIRECTORY_SEPARATOR.$journalName, 'journal');
+    File::put($dir.DIRECTORY_SEPARATOR.$tmpName, 'tmp');
+
+    try {
+        $response = $this->actingAs($admin)->getJson('/api/v1/admin/system/backups');
+        $response->assertOk();
+        $filenames = collect($response->json('data.backups'))->pluck('filename')->all();
+        expect($filenames)->toContain($validName);
+        expect($filenames)->not->toContain($journalName);
+        expect($filenames)->not->toContain($tmpName);
+    } finally {
+        File::delete([
+            $dir.DIRECTORY_SEPARATOR.$validName,
+            $dir.DIRECTORY_SEPARATOR.$journalName,
+            $dir.DIRECTORY_SEPARATOR.$tmpName,
+        ]);
+    }
 });

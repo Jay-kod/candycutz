@@ -29,7 +29,14 @@ describe('admin routes', () => {
     expect(adminRoutes.some(route => route.path === '/admin/no-shows' && route.meta.roles.includes('admin'))).toBe(true);
     expect(adminRoutes.some(route => route.path === '/admin/refunds' && route.meta.roles.includes('admin'))).toBe(true);
     expect(customerRoutes.some(route => route.path === '/customer/dashboard/refunds' && route.meta.roles.includes('customer'))).toBe(true);
-    expect(customerRoutes.some(route => route.path === '/customer/dashboard/directions' && route.meta.roles.includes('customer'))).toBe(true);
-    expect(publicRoutes.some(route => route.path === '/directions' && route.meta.public === true)).toBe(true);
+  });
+
+  it('restricts shop directions to registered customers', () => {
+    expect(customerRoutes.find(route => route.path === '/customer/dashboard/directions')).toMatchObject({
+      meta: { requiresAuth: true, roles: ['customer'] },
+    });
+    expect(publicRoutes.find(route => route.path === '/directions')).toMatchObject({
+      redirect: '/customer/dashboard/directions',
+    });
   });
 });

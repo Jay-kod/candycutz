@@ -4,6 +4,57 @@ import { publicApi } from '@/shared/api/old_publicApi';
 const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes memory cache
 const SWR_STORAGE_KEY = 'candycutz_public_swr_v1';
 
+// Track per-store-instance in-flight promises and invalidation epochs so
+// concurrent mounts share one request and invalidated responses cannot overwrite fresh clears.
+const storeConcurrencyState = new WeakMap();
+
+function getConcurrencyState(store) {
+  let entry = storeConcurrencyState.get(store);
+  if (!entry) {
+    entry = {
+      inFlight: new Map(),
+      epochs: {
+        settings: 0,
+        services: 0,
+        categories: 0,
+        testimonials: 0,
+        gallery: 0,
+        galleryCategories: 0,
+      },
+    };
+    storeConcurrencyState.set(store, entry);
+  }
+  return entry;
+}
+
+function coalesceRevalidation(store, key, loadingProp, assignData) {
+  const state = getConcurrencyState(store);
+  const existing = state.inFlight.get(key);
+  if (existing) {
+    return existing;
+  }
+
+  const requestEpoch = state.epochs[key] || 0;
+  store[loadingProp] = true;
+
+  const promise = (async () => {
+    try {
+      await assignData(requestEpoch, state.epochs);
+    } finally {
+      if (state.inFlight.get(key) === promise) {
+        state.inFlight.delete(key);
+      }
+      if (requestEpoch === (state.epochs[key] || 0)) {
+        store[loadingProp] = false;
+      }
+    }
+    return store[key];
+  })();
+
+  state.inFlight.set(key, promise);
+  return promise;
+}
+
 function readPersistedSwr() {
   if (typeof window === 'undefined' || !window.sessionStorage) return {};
   try {
@@ -80,6 +131,10 @@ export const usePublicContentStore = defineStore('publicContent', {
 
   actions: {
     clearSettingsCache() {
+      const state = getConcurrencyState(this);
+      state.epochs.settings += 1;
+      state.inFlight.delete('settings');
+      this.settingsLoading = false;
       this.settings = null;
       this.settingsLastFetched = 0;
       writePersistedSwr(this);
@@ -97,19 +152,17 @@ export const usePublicContentStore = defineStore('publicContent', {
     },
 
     async revalidateSettings() {
-      if (this.settingsLoading) return this.settings;
-      this.settingsLoading = true;
-      try {
-        const response = await publicApi.settings();
-        this.settings = response.data?.data || {};
-        this.settingsLastFetched = Date.now();
-        writePersistedSwr(this);
-      } catch (err) {
-        console.error('[PublicContentStore] Failed to fetch settings:', err);
-      } finally {
-        this.settingsLoading = false;
-      }
-      return this.settings;
+      return coalesceRevalidation(this, 'settings', 'settingsLoading', async (epoch, epochs) => {
+        try {
+          const response = await publicApi.settings();
+          if (epoch !== epochs.settings) return;
+          this.settings = response.data?.data || {};
+          this.settingsLastFetched = Date.now();
+          writePersistedSwr(this);
+        } catch (err) {
+          console.error('[PublicContentStore] Failed to fetch settings:', err);
+        }
+      });
     },
 
     async getServices(force = false) {
@@ -124,20 +177,18 @@ export const usePublicContentStore = defineStore('publicContent', {
     },
 
     async revalidateServices() {
-      if (this.servicesLoading) return this.services;
-      this.servicesLoading = true;
-      try {
-        const response = await publicApi.services();
-        const items = response.data?.data || response.data || [];
-        this.services = Array.isArray(items) ? items : [];
-        this.servicesLastFetched = Date.now();
-        writePersistedSwr(this);
-      } catch (err) {
-        console.error('[PublicContentStore] Failed to fetch services:', err);
-      } finally {
-        this.servicesLoading = false;
-      }
-      return this.services;
+      return coalesceRevalidation(this, 'services', 'servicesLoading', async (epoch, epochs) => {
+        try {
+          const response = await publicApi.services();
+          if (epoch !== epochs.services) return;
+          const items = response.data?.data || response.data || [];
+          this.services = Array.isArray(items) ? items : [];
+          this.servicesLastFetched = Date.now();
+          writePersistedSwr(this);
+        } catch (err) {
+          console.error('[PublicContentStore] Failed to fetch services:', err);
+        }
+      });
     },
 
     async getCategories(force = false) {
@@ -152,20 +203,18 @@ export const usePublicContentStore = defineStore('publicContent', {
     },
 
     async revalidateCategories() {
-      if (this.categoriesLoading) return this.categories;
-      this.categoriesLoading = true;
-      try {
-        const response = await publicApi.serviceCategories();
-        const items = response.data?.data || response.data || [];
-        this.categories = Array.isArray(items) ? items : [];
-        this.categoriesLastFetched = Date.now();
-        writePersistedSwr(this);
-      } catch (err) {
-        console.error('[PublicContentStore] Failed to fetch categories:', err);
-      } finally {
-        this.categoriesLoading = false;
-      }
-      return this.categories;
+      return coalesceRevalidation(this, 'categories', 'categoriesLoading', async (epoch, epochs) => {
+        try {
+          const response = await publicApi.serviceCategories();
+          if (epoch !== epochs.categories) return;
+          const items = response.data?.data || response.data || [];
+          this.categories = Array.isArray(items) ? items : [];
+          this.categoriesLastFetched = Date.now();
+          writePersistedSwr(this);
+        } catch (err) {
+          console.error('[PublicContentStore] Failed to fetch categories:', err);
+        }
+      });
     },
 
     async getTestimonials(force = false) {
@@ -180,29 +229,27 @@ export const usePublicContentStore = defineStore('publicContent', {
     },
 
     async revalidateTestimonials() {
-      if (this.testimonialsLoading) return this.testimonials;
-      this.testimonialsLoading = true;
-      try {
-        const response = await publicApi.testimonials();
-        const items = response.data?.data || response.data || [];
-        if (Array.isArray(items)) {
-          this.testimonials = items
-            .filter((item) => item.review || item.comment)
-            .slice(0, 12)
-            .map((item) => ({
-              ...item,
-              client_name: item.client_name || item.customer_name || 'CandyCutz client',
-              client_avatar: item.client_avatar || item.avatar_url || null,
-            }));
-          this.testimonialsLastFetched = Date.now();
-          writePersistedSwr(this);
+      return coalesceRevalidation(this, 'testimonials', 'testimonialsLoading', async (epoch, epochs) => {
+        try {
+          const response = await publicApi.testimonials();
+          if (epoch !== epochs.testimonials) return;
+          const items = response.data?.data || response.data || [];
+          if (Array.isArray(items)) {
+            this.testimonials = items
+              .filter((item) => item.review || item.comment)
+              .slice(0, 12)
+              .map((item) => ({
+                ...item,
+                client_name: item.client_name || item.customer_name || 'CandyCutz client',
+                client_avatar: item.client_avatar || item.avatar_url || null,
+              }));
+            this.testimonialsLastFetched = Date.now();
+            writePersistedSwr(this);
+          }
+        } catch (err) {
+          console.error('[PublicContentStore] Failed to fetch testimonials:', err);
         }
-      } catch (err) {
-        console.error('[PublicContentStore] Failed to fetch testimonials:', err);
-      } finally {
-        this.testimonialsLoading = false;
-      }
-      return this.testimonials;
+      });
     },
 
     async getGallery(force = false) {
@@ -217,20 +264,18 @@ export const usePublicContentStore = defineStore('publicContent', {
     },
 
     async revalidateGallery() {
-      if (this.galleryLoading) return this.gallery;
-      this.galleryLoading = true;
-      try {
-        const response = await publicApi.gallery();
-        const items = response.data?.data?.items || response.data?.data || response.data || [];
-        this.gallery = Array.isArray(items) ? items : [];
-        this.galleryLastFetched = Date.now();
-        writePersistedSwr(this);
-      } catch (err) {
-        console.error('[PublicContentStore] Failed to fetch gallery:', err);
-      } finally {
-        this.galleryLoading = false;
-      }
-      return this.gallery;
+      return coalesceRevalidation(this, 'gallery', 'galleryLoading', async (epoch, epochs) => {
+        try {
+          const response = await publicApi.gallery();
+          if (epoch !== epochs.gallery) return;
+          const items = response.data?.data?.items || response.data?.data || response.data || [];
+          this.gallery = Array.isArray(items) ? items : [];
+          this.galleryLastFetched = Date.now();
+          writePersistedSwr(this);
+        } catch (err) {
+          console.error('[PublicContentStore] Failed to fetch gallery:', err);
+        }
+      });
     },
 
     async getGalleryCategories(force = false) {
@@ -245,42 +290,52 @@ export const usePublicContentStore = defineStore('publicContent', {
     },
 
     async revalidateGalleryCategories() {
-      if (this.galleryCategoriesLoading) return this.galleryCategories;
-      this.galleryCategoriesLoading = true;
-      try {
-        const response = await publicApi.galleryCategories();
-        const items = response.data?.data || response.data || [];
-        this.galleryCategories = Array.isArray(items) ? items : [];
-        this.galleryCategoriesLastFetched = Date.now();
-        writePersistedSwr(this);
-      } catch (err) {
-        console.error('[PublicContentStore] Failed to fetch gallery categories:', err);
-      } finally {
-        this.galleryCategoriesLoading = false;
-      }
-      return this.galleryCategories;
+      return coalesceRevalidation(this, 'galleryCategories', 'galleryCategoriesLoading', async (epoch, epochs) => {
+        try {
+          const response = await publicApi.galleryCategories();
+          if (epoch !== epochs.galleryCategories) return;
+          const items = response.data?.data || response.data || [];
+          this.galleryCategories = Array.isArray(items) ? items : [];
+          this.galleryCategoriesLastFetched = Date.now();
+          writePersistedSwr(this);
+        } catch (err) {
+          console.error('[PublicContentStore] Failed to fetch gallery categories:', err);
+        }
+      });
     },
 
     invalidate(key = 'all') {
+      const state = getConcurrencyState(this);
+      const keysToBump = [];
       if (key === 'all' || key === 'settings') {
         this.settingsLastFetched = 0;
+        keysToBump.push('settings');
       }
       if (key === 'all' || key === 'services') {
         this.servicesLastFetched = 0;
+        keysToBump.push('services');
       }
       if (key === 'all' || key === 'categories') {
         this.categoriesLastFetched = 0;
+        keysToBump.push('categories');
       }
       if (key === 'all' || key === 'testimonials') {
         this.testimonialsLastFetched = 0;
+        keysToBump.push('testimonials');
       }
       if (key === 'all' || key === 'gallery') {
         this.galleryLastFetched = 0;
         this.galleryCategoriesLastFetched = 0;
+        keysToBump.push('gallery', 'galleryCategories');
       }
       if (key === 'all' || key === 'galleryCategories') {
         this.galleryCategoriesLastFetched = 0;
+        keysToBump.push('galleryCategories');
       }
+      keysToBump.forEach((k) => {
+        state.epochs[k] = (state.epochs[k] || 0) + 1;
+        state.inFlight.delete(k);
+      });
       writePersistedSwr(this);
     },
   },

@@ -2,6 +2,7 @@ import { api } from '@/shared/api/client';
 
 export const catalogueApi = {
   getServices: () => api.get('/v1/services'),
+  bulkCreateServices: (payload) => api.post('/v1/services/bulk', payload),
   getService: (idOrSlug) => api.get(`/v1/services/${idOrSlug}`),
   getCategories: () => api.get('/v1/service-categories'),
   createCategory: (payload) => api.post('/v1/service-categories', payload),

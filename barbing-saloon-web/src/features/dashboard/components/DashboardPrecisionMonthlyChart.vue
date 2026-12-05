@@ -1,5 +1,5 @@
 <template>
-  <div class="lg:col-span-4 rounded-xl border border-slate-200 dark:border-theme-border bg-white dark:bg-theme-surface/90 p-5 sm:p-6 relative overflow-hidden group hover:border-admin/40 transition-all flex flex-col justify-between shadow-sm">
+  <div class="lg:col-span-4 rounded-xl border border-theme-border dark:border-theme-border bg-white dark:bg-theme-surface/90 p-5 sm:p-6 relative overflow-hidden group hover:border-admin/40 transition-all flex flex-col justify-between shadow-sm">
     <!-- Technical Corner Ticks with CandyCutz Accent -->
     <span class="absolute top-1.5 left-1.5 w-1.5 h-1.5 border-t border-l border-admin/30 group-hover:border-admin transition-colors"></span>
     <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 border-t border-r border-admin/30 group-hover:border-admin transition-colors"></span>
@@ -7,12 +7,12 @@
     <span class="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 border-b border-r border-admin/30 group-hover:border-admin transition-colors"></span>
 
     <!-- Header with Real Peak/Current Revenue -->
-    <div class="flex items-start justify-between pb-6 border-b border-slate-100 dark:border-theme-border">
+    <div class="flex items-start justify-between pb-6 border-b border-theme-border dark:border-theme-border">
       <div>
-        <div class="text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-theme-text tracking-tight font-sans tabular-nums">
+        <div class="text-2xl sm:text-[28px] font-bold text-theme-text dark:text-theme-text tracking-tight font-sans tabular-nums">
           ₦{{ formatCurrency(topPeriodVal) }}
         </div>
-        <p class="text-xs text-slate-500 dark:text-theme-text-muted mt-0.5">Monthly Revenue ({{ currentMonthName }})</p>
+        <p class="text-xs text-theme-muted dark:text-theme-text-muted mt-0.5">Monthly Revenue ({{ currentMonthName }})</p>
       </div>
 
       <div class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-mono">
@@ -50,7 +50,7 @@
       </div>
 
       <!-- Month Labels -->
-      <div class="flex justify-between text-[10px] text-slate-500 dark:text-theme-text-muted font-mono px-3">
+      <div class="flex justify-between text-[10px] text-theme-muted dark:text-theme-text-muted font-mono px-3">
         <span v-for="m in monthlyBars" :key="'lbl-' + m.month">{{ m.month }}</span>
       </div>
     </div>

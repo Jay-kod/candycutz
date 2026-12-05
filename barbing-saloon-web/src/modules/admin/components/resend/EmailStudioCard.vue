@@ -5,13 +5,13 @@
       <!-- LEFT COLUMN: Settings, Template Selection & Customization Controls (5 cols) -->
       <div class="lg:col-span-5 space-y-6">
         <!-- Card 1: Template Switcher -->
-        <div class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161F] p-6 shadow-2xl space-y-4">
+        <div class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161F] p-6 shadow-2xl space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-white/60 flex items-center gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-theme-muted dark:text-white/60 flex items-center gap-2">
               <PaintBrushIcon class="h-4 w-4 text-[var(--color-accent)]" />
               <span>Select Template To Edit</span>
             </h2>
-            <span class="text-[11px] text-slate-400 dark:text-white/40">5 Core Templates</span>
+            <span class="text-[11px] text-theme-muted dark:text-white/40">5 Core Templates</span>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
@@ -23,8 +23,8 @@
               :class="[
                 'text-left p-3 rounded-2xl border transition-all text-xs font-medium cursor-pointer',
                 activeTemplateId === tpl.id
-                  ? 'bg-[var(--color-accent)]/15 border-[var(--color-accent)] text-slate-900 dark:text-white shadow-sm'
-                  : 'bg-slate-50 dark:bg-white/[0.02] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20',
+                  ? 'bg-[var(--color-accent)]/15 border-[var(--color-accent)] text-theme-text dark:text-white shadow-sm'
+                  : 'bg-slate-50 dark:bg-white/[0.02] border-theme-border dark:border-white/[0.08] text-theme-muted dark:text-slate-300 hover:border-theme-border dark:hover:border-white/20',
                 tpl.id === 'otp_verification' ? 'col-span-2' : ''
               ]"
             >
@@ -32,15 +32,15 @@
                 <span>{{ tpl.name }}</span>
                 <span v-if="activeTemplateId === tpl.id" class="text-[10px] text-[var(--color-accent)] font-bold">✓ Active</span>
               </div>
-              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">{{ tpl.desc }}</div>
+              <div class="text-[10px] text-theme-muted dark:text-slate-400 mt-1 leading-snug">{{ tpl.desc }}</div>
             </button>
           </div>
         </div>
 
         <!-- Card 2: Email Structure & Copy Customizer -->
-        <div class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161F] p-6 shadow-2xl space-y-4">
+        <div class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161F] p-6 shadow-2xl space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-white/60 flex items-center gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-theme-muted dark:text-white/60 flex items-center gap-2">
               <SwatchIcon class="h-4 w-4 text-[var(--color-accent)]" />
               <span>Header &amp; Subject Customizer</span>
             </h2>
@@ -58,60 +58,60 @@
 
           <div class="space-y-3.5 text-xs">
             <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Subject Line</label>
+              <label class="block font-semibold text-theme-muted dark:text-slate-300 mb-1">Subject Line</label>
               <input
                 v-model="activeTemplate.subject"
                 type="text"
                 @input="syncToForm"
-                class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white placeholder-slate-400 focus:border-[var(--color-accent)] outline-none font-medium text-xs transition-all"
+                class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-theme-border dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-theme-text dark:text-white placeholder-slate-400 focus:border-[var(--color-accent)] outline-none font-medium text-xs transition-all"
               />
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Sender Name</label>
+                <label class="block font-semibold text-theme-muted dark:text-slate-300 mb-1">Sender Name</label>
                 <input
                   v-model="form.mail_from_name"
                   type="text"
                   placeholder="CandyCutz"
-                  class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:border-[var(--color-accent)] outline-none text-xs transition-all"
+                  class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-theme-border dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-theme-text dark:text-white focus:border-[var(--color-accent)] outline-none text-xs transition-all"
                 />
               </div>
               <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Sender Address</label>
+                <label class="block font-semibold text-theme-muted dark:text-slate-300 mb-1">Sender Address</label>
                 <input
                   v-model="form.mail_from"
                   type="email"
                   placeholder="concierge@candycutz.com"
-                  class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:border-[var(--color-accent)] outline-none text-xs transition-all"
+                  class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-theme-border dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-theme-text dark:text-white focus:border-[var(--color-accent)] outline-none text-xs transition-all"
                 />
               </div>
             </div>
 
             <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Headline Greeting</label>
+              <label class="block font-semibold text-theme-muted dark:text-slate-300 mb-1">Headline Greeting</label>
               <input
                 v-model="activeTemplate.headline"
                 type="text"
-                class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:border-[var(--color-accent)] outline-none text-xs transition-all"
+                class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-theme-border dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-theme-text dark:text-white focus:border-[var(--color-accent)] outline-none text-xs transition-all"
               />
             </div>
 
             <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Custom Arrival / Instructions Note</label>
+              <label class="block font-semibold text-theme-muted dark:text-slate-300 mb-1">Custom Arrival / Instructions Note</label>
               <textarea
                 v-model="activeTemplate.note"
                 rows="2"
                 @input="syncToForm"
-                class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/[0.1] rounded-xl px-3.5 py-2 text-slate-900 dark:text-white focus:border-[var(--color-accent)] outline-none text-xs transition-all"
+                class="w-full bg-slate-50 dark:bg-[#0B0E14] border border-theme-border dark:border-white/[0.1] rounded-xl px-3.5 py-2 text-theme-text dark:text-white focus:border-[var(--color-accent)] outline-none text-xs transition-all"
               ></textarea>
             </div>
           </div>
         </div>
 
         <!-- Card 3: Layout & Feature Toggles (Context aware) -->
-        <div class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161F] p-6 shadow-2xl space-y-4">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-white/60 flex items-center gap-2">
+        <div class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161F] p-6 shadow-2xl space-y-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-theme-muted dark:text-white/60 flex items-center gap-2">
             <SparklesIcon class="h-4 w-4 text-[var(--color-accent)]" />
             <span>{{ activeTemplate.type === 'otp' ? 'OTP Security & Delivery Specs' : 'Interactive Content Modules' }}</span>
           </h2>
@@ -119,58 +119,58 @@
           <!-- If OTP Template is selected -->
           <div v-if="activeTemplate.type === 'otp'" class="space-y-2.5 text-xs">
             <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200/90 space-y-1">
-              <div class="font-bold flex items-center gap-1.5 text-amber-300">
-                <ClockIcon class="w-4 h-4 text-amber-400" />
+              <div class="font-bold flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
+                <ClockIcon class="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <span>Code Expiration: 15 Minutes (900s)</span>
               </div>
-              <p class="text-[11px] text-slate-300">OTPs are purged from Redis memory automatically after 15 minutes.</p>
+              <p class="text-[11px] text-theme-text">OTPs are purged from Redis memory automatically after 15 minutes.</p>
             </div>
 
             <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-200/90 space-y-1">
-              <div class="font-bold flex items-center gap-1.5 text-emerald-300">
-                <ShieldCheckIcon class="w-4 h-4 text-emerald-400" />
+              <div class="font-bold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
+                <ShieldCheckIcon class="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>Anti-Brute Force Throttling Active</span>
               </div>
-              <p class="text-[11px] text-slate-300">Strict 60-second cooldown per notification; max 3 requests/hr per IP.</p>
+              <p class="text-[11px] text-theme-text">Strict 60-second cooldown per notification; max 3 requests/hr per IP.</p>
             </div>
 
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] text-slate-300 space-y-1">
-              <div class="font-bold flex items-center gap-1.5 text-white">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-theme-border dark:border-white/[0.06] text-theme-text space-y-1">
+              <div class="font-bold flex items-center gap-1.5 text-theme-text">
                 <CheckBadgeIcon class="w-4 h-4 text-[var(--color-accent)]" />
                 <span>Dual Verification Supported</span>
               </div>
-              <p class="text-[11px] text-slate-400">Users can manually enter the 6 digits or click the direct signed link.</p>
+              <p class="text-[11px] text-theme-muted">Users can manually enter the 6 digits or click the direct signed link.</p>
             </div>
           </div>
 
           <!-- If Transactional Template is selected -->
           <div v-else class="space-y-2.5 text-xs">
-            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors">
-              <span class="text-slate-700 dark:text-slate-200 font-medium">Show Google Maps Saloon Directions</span>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-theme-border dark:border-white/[0.06] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors">
+              <span class="text-theme-muted dark:text-slate-200 font-medium">Show Google Maps Saloon Directions</span>
               <input type="checkbox" v-model="showMaps" @change="syncToForm" class="w-4 h-4 accent-[var(--color-accent)] rounded" />
             </label>
 
-            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors">
-              <span class="text-slate-700 dark:text-slate-200 font-medium">Show "Add to Calendar (.ics)" Button</span>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-theme-border dark:border-white/[0.06] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors">
+              <span class="text-theme-muted dark:text-slate-200 font-medium">Show "Add to Calendar (.ics)" Button</span>
               <input type="checkbox" v-model="showCalendar" @change="syncToForm" class="w-4 h-4 accent-[var(--color-accent)] rounded" />
             </label>
 
-            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors">
-              <span class="text-slate-700 dark:text-slate-200 font-medium">Show WhatsApp Concierge Assistance Link</span>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-theme-border dark:border-white/[0.06] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors">
+              <span class="text-theme-muted dark:text-slate-200 font-medium">Show WhatsApp Concierge Assistance Link</span>
               <input type="checkbox" v-model="showWhatsApp" @change="syncToForm" class="w-4 h-4 accent-[var(--color-accent)] rounded" />
             </label>
 
-            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors">
-              <span class="text-slate-700 dark:text-slate-200 font-medium">Include Fast Check-In QR Snippet</span>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-theme-border dark:border-white/[0.06] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors">
+              <span class="text-theme-muted dark:text-slate-200 font-medium">Include Fast Check-In QR Snippet</span>
               <input type="checkbox" v-model="showQr" @change="syncToForm" class="w-4 h-4 accent-[var(--color-accent)] rounded" />
             </label>
           </div>
         </div>
 
         <!-- Card 4: Immediate Test Dispatcher -->
-        <div class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161F] p-6 shadow-2xl space-y-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-white/60 flex items-center gap-2">
-            <PaperAirplaneIcon class="h-4 w-4 text-emerald-400" />
+        <div class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161F] p-6 shadow-2xl space-y-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-theme-muted dark:text-white/60 flex items-center gap-2">
+            <PaperAirplaneIcon class="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
             <span>Send Real Test Email</span>
           </h2>
           <div class="flex gap-2">
@@ -178,20 +178,20 @@
               v-model="testEmail"
               type="email"
               placeholder="admin@candycutz.com"
-              class="flex-1 bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[var(--color-accent)] outline-none"
+              class="flex-1 bg-slate-50 dark:bg-[#0B0E14] border border-theme-border dark:border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-theme-text dark:text-white focus:border-[var(--color-accent)] outline-none"
             />
             <button
               type="button"
               @click="handleDispatchTest"
               :disabled="testing || !testEmail || !testEmail.includes('@')"
-              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-xs hover:brightness-110 active:scale-95 transition-all disabled:opacity-40 flex items-center gap-1.5 shrink-0 cursor-pointer shadow-md shadow-emerald-500/20"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-theme-text font-bold text-xs hover:brightness-110 active:scale-95 transition-all disabled:opacity-40 flex items-center gap-1.5 shrink-0 cursor-pointer shadow-md shadow-emerald-500/20"
             >
               <ArrowPathIcon v-if="testing" class="h-3.5 w-3.5 animate-spin" />
               <PaperAirplaneIcon v-else class="h-3.5 w-3.5" />
               <span>{{ testing ? 'Sending...' : 'Send Test' }}</span>
             </button>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-white/40">
+          <p class="text-[11px] text-theme-muted dark:text-white/40">
             Dispatches the currently previewed template with simulated booking data to verify live delivery in your inbox.
           </p>
         </div>

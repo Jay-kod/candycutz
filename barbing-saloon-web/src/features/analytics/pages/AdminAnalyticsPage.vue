@@ -17,14 +17,14 @@
       <!-- Error State -->
       <div
         v-else-if="error"
-        class="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-8 text-center"
+        class="rounded-2xl border border-rose-500/30 bg-rose-50 p-8 text-center dark:border-rose-500/20 dark:bg-rose-500/5"
       >
-        <p class="font-display text-lg font-bold text-rose-400">Failed to Load Platform Analytics</p>
-        <p class="mt-1 text-xs text-rose-300/70">{{ error }}</p>
+        <p class="font-display text-lg font-bold text-rose-700 dark:text-rose-400">Failed to Load Platform Analytics</p>
+        <p class="mt-1 text-xs text-rose-600 dark:text-rose-300/70">{{ error }}</p>
         <button
           type="button"
           @click="fetchAnalytics(false)"
-          class="mt-4 inline-flex items-center gap-2 rounded-xl bg-rose-500/20 px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/30 transition-colors"
+          class="mt-4 inline-flex items-center gap-2 rounded-xl bg-rose-100 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-200 transition-colors dark:bg-rose-500/20 dark:text-rose-300 dark:hover:bg-rose-500/30"
         >
           Retry Connection
         </button>

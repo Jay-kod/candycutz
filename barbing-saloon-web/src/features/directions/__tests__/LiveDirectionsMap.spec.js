@@ -147,4 +147,30 @@ describe('LiveDirectionsMap.vue', () => {
     expect(markerInstances[1].dragging.enable).toHaveBeenCalled()
     expect(wrapper.text()).toContain('Lock Pin')
   })
+
+  it('preserves Leaflet container classes on the map node across originLocked and pinModeActive toggles', async () => {
+    const wrapper = mount(LiveDirectionsMap, {
+      props: {
+        shop: { name: 'Candycutz', latitude: 8.854541, longitude: 7.915391 },
+        origin: { latitude: 8.843518, longitude: 7.915356, label: 'Home' },
+        originLocked: false,
+        pinModeActive: true,
+      },
+    })
+
+    await nextTick()
+    await nextTick()
+
+    const mapNode = wrapper.find('.h-full.w-full').element
+    mapNode.classList.add('leaflet-container', 'leaflet-touch')
+
+    await wrapper.setProps({ originLocked: true, pinModeActive: false })
+    await nextTick()
+    expect(mapNode.classList.contains('leaflet-container')).toBe(true)
+    expect(mapNode.classList.contains('leaflet-touch')).toBe(true)
+
+    await wrapper.setProps({ originLocked: false, pinModeActive: true })
+    await nextTick()
+    expect(mapNode.classList.contains('leaflet-container')).toBe(true)
+  })
 })

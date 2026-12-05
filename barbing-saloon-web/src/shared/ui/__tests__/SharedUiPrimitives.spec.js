@@ -85,15 +85,61 @@ describe('Shared UI Primitives', () => {
       });
 
       expect(wrapper.text()).not.toContain('Edit Profile');
-      const button = wrapper.find('button[aria-haspopup="true"]');
+      const button = wrapper.find('button[aria-haspopup="menu"]');
       await button.trigger('click');
 
       expect(wrapper.text()).toContain('Edit Profile');
       expect(wrapper.text()).toContain('Delete');
+      expect(wrapper.find('[role="menu"]').exists()).toBe(true);
 
       const editBtn = wrapper.findAll('button').find((b) => b.text().includes('Edit Profile'));
       await editBtn.trigger('click');
       expect(actionFn).toHaveBeenCalledTimes(1);
+    });
+
+    it('supports arrow navigation, Escape, and trigger focus restoration', async () => {
+      const wrapper = mount(ActionDropdown, {
+        props: {
+          items: [
+            { label: 'First action' },
+            { label: 'Second action' },
+          ],
+        },
+        attachTo: document.body,
+      });
+
+      const trigger = wrapper.find('button[aria-haspopup="menu"]');
+      await trigger.trigger('keydown', { key: 'ArrowDown' });
+      await wrapper.vm.$nextTick();
+
+      const items = wrapper.findAll('[role="menuitem"]');
+      expect(document.activeElement).toBe(items[0].element);
+
+      await items[0].trigger('keydown', { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(items[1].element);
+
+      await items[1].trigger('keydown', { key: 'Escape' });
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(trigger.element);
+
+      wrapper.unmount();
+    });
+
+    it('closes on an outside click without stealing focus', async () => {
+      const wrapper = mount(ActionDropdown, {
+        props: { items: [{ label: 'First action' }] },
+        attachTo: document.body,
+      });
+
+      await wrapper.find('button[aria-haspopup="menu"]').trigger('click');
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('[role="menu"]').exists()).toBe(true);
+
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+      wrapper.unmount();
     });
   });
 

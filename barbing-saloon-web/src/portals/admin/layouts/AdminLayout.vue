@@ -99,6 +99,7 @@ const navItems = [
   // Governance & System
   { name: 'Working Hours', to: '/admin/working-hours', icon: ClockIcon },
   { name: 'Feature Flags', to: '/admin/feature-flags', icon: FlagIcon },
+  { name: 'Demo Login', to: '/admin/demo-login', icon: KeyIcon },
   { name: 'Verifications', to: '/admin/verifications', icon: ShieldCheckIcon },
   { name: 'Consent Log', to: '/admin/consents', icon: ShieldCheckIcon },
   { name: 'System Logs', to: '/admin/system-logs', icon: ClipboardDocumentListIcon },

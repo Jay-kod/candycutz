@@ -1,14 +1,14 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C]/90 p-5 sm:p-6 backdrop-blur-xl shadow-xl">
+  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-5 sm:p-6 backdrop-blur-xl shadow-xl">
     <div class="flex items-center justify-between mb-4">
       <div>
-        <h2 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-          Booking <span class="bg-gradient-to-r from-[#FF6700] to-rose-400 bg-clip-text text-transparent">Volume</span>
+        <h2 class="font-display text-lg sm:text-xl font-bold text-theme-text flex items-center gap-2">
+          Booking <span class="text-admin-dark dark:text-admin-light">Volume</span>
         </h2>
-        <p class="text-xs text-white/50">Daily distribution of completed service slots.</p>
+        <p class="text-xs text-theme-muted">Daily distribution of completed service slots.</p>
       </div>
 
-      <span class="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-xs font-semibold text-white/70">
+      <span class="inline-flex items-center gap-1.5 rounded-lg border border-theme-border bg-theme-surface-subtle px-2.5 py-1 text-xs font-semibold text-theme-text">
         Peak: {{ maxCount }} appts
       </span>
     </div>
@@ -21,15 +21,15 @@
         class="group"
       >
         <div class="flex justify-between text-xs mb-1.5">
-          <span class="font-medium text-white/70 group-hover:text-white transition-colors">
+          <span class="font-medium text-theme-muted group-hover:text-theme-text transition-colors">
             {{ item.label }}
           </span>
-          <span class="font-display font-bold text-white tabular-nums">
-            {{ item.count }} <span class="text-[10px] text-white/40 font-normal">appts</span>
+          <span class="font-display font-bold text-theme-text tabular-nums">
+            {{ item.count }} <span class="text-[10px] text-theme-muted font-normal">appts</span>
           </span>
         </div>
 
-        <div class="h-2 w-full overflow-hidden rounded-full bg-white/[0.05] border border-white/[0.04]">
+        <div class="h-2 w-full overflow-hidden rounded-full bg-theme-surface-subtle border border-theme-border">
           <div
             class="h-full rounded-full bg-gradient-to-r from-[#FF6700] to-rose-500 transition-all duration-700"
             :style="{ width: `${item.percentage}%` }"
@@ -37,7 +37,7 @@
         </div>
       </div>
 
-      <div v-if="normalizedTrends.length === 0" class="py-8 text-center text-xs text-white/40">
+      <div v-if="normalizedTrends.length === 0" class="py-8 text-center text-xs text-theme-muted">
         No booking trend volume available for this timeframe.
       </div>
     </div>

@@ -114,7 +114,7 @@ import PageHero from '@/shared/ui/PageHero.vue';
 import { useScrollReveal } from '../../../core/composables/useScrollReveal';
 import { publicApi } from '@/shared/api/old_publicApi';
 
-const { init: initScrollReveal } = useScrollReveal();
+useScrollReveal();
 
 const pageNotice = ref('');
 const email = ref('');
@@ -159,10 +159,6 @@ const handleSubmit = async () => {
 };
 
 onMounted(() => {
-  window.scrollTo(0, 0);
   fetchSettings();
-  setTimeout(() => {
-    initScrollReveal();
-  }, 100);
 });
 </script>

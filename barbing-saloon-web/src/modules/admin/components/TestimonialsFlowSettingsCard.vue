@@ -4,7 +4,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-theme-border">
       <div>
         <div class="flex items-center gap-2">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-admin/20 border border-admin/30 text-admin-light text-[11px] font-bold uppercase tracking-wider">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-admin/20 border border-admin/30 text-admin-dark dark:text-admin-light text-[11px] font-bold uppercase tracking-wider">
             ⚡ Website Flow Motion
           </span>
         </div>
@@ -44,7 +44,7 @@
     <div class="grid gap-6 md:grid-cols-2 pt-6">
       <!-- 1. Direction Control -->
       <div class="space-y-3">
-        <label class="text-xs font-bold uppercase tracking-wider text-admin-light block">
+        <label class="text-xs font-bold uppercase tracking-wider text-admin-dark dark:text-admin-light block">
           Flow Direction
         </label>
         <div class="grid grid-cols-2 gap-3">
@@ -53,7 +53,7 @@
             @click="flowDirection = 'left'"
             class="flex flex-col items-center justify-center gap-2 rounded-2xl border p-4 text-center transition-all duration-200"
             :class="flowDirection === 'left'
-              ? 'border-admin bg-admin/15 text-admin-light shadow-md shadow-admin/10 ring-1 ring-admin/50'
+              ? 'border-admin bg-admin/15 text-admin-dark dark:text-admin-light shadow-md shadow-admin/10 ring-1 ring-admin/50'
               : 'border-theme-border bg-theme-surface-subtle text-theme-text-muted hover:border-theme-border/80 hover:text-theme-text'"
           >
             <div class="flex items-center justify-center size-9 rounded-xl bg-theme-surface border border-theme-border text-lg">
@@ -70,7 +70,7 @@
             @click="flowDirection = 'right'"
             class="flex flex-col items-center justify-center gap-2 rounded-2xl border p-4 text-center transition-all duration-200"
             :class="flowDirection === 'right'
-              ? 'border-admin bg-admin/15 text-admin-light shadow-md shadow-admin/10 ring-1 ring-admin/50'
+              ? 'border-admin bg-admin/15 text-admin-dark dark:text-admin-light shadow-md shadow-admin/10 ring-1 ring-admin/50'
               : 'border-theme-border bg-theme-surface-subtle text-theme-text-muted hover:border-theme-border/80 hover:text-theme-text'"
           >
             <div class="flex items-center justify-center size-9 rounded-xl bg-theme-surface border border-theme-border text-lg">
@@ -87,10 +87,10 @@
       <!-- 2. Speed Control -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
-          <label class="text-xs font-bold uppercase tracking-wider text-admin-light">
+          <label class="text-xs font-bold uppercase tracking-wider text-admin-dark dark:text-admin-light">
             Flow Speed
           </label>
-          <span class="rounded-full bg-admin/20 border border-admin/30 px-2.5 py-0.5 text-xs font-mono font-bold text-admin-light">
+          <span class="rounded-full bg-admin/20 border border-admin/30 px-2.5 py-0.5 text-xs font-mono font-bold text-admin-dark dark:text-admin-light">
             {{ flowSpeed }}s · {{ getSpeedLabel(flowSpeed) }}
           </span>
         </div>

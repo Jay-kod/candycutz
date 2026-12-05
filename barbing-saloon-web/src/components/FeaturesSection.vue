@@ -5,7 +5,7 @@
 
     <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <!-- Section Header -->
-      <div v-if="displayTitle || displaySubtitle" class="text-center max-w-3xl mx-auto mb-12 md:mb-16" data-reveal>
+      <div v-if="displayTitle || displaySubtitle" class="text-center max-w-3xl mx-auto mb-12 md:mb-16" data-reveal="mask">
         <h2 v-if="displayTitle" class="font-display text-3xl sm:text-4xl lg:text-5xl text-[var(--color-accent)] drop-shadow-sm">
           {{ displayTitle }}
         </h2>
@@ -15,25 +15,38 @@
       </div>
 
       <!-- Features Block Grid (efferd/features-1) -->
-      <div class="w-full" data-reveal>
-        <div class="grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-4 sm:gap-6">
+      <div class="w-full">
+        <div class="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
           <div
             v-for="(feature, index) in featureList"
             :key="feature.title || index"
-            class="feature-card group relative flex flex-col items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 text-center shadow-md shadow-[var(--color-shadow)] transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-xl sm:p-7"
+            data-reveal="scale"
+            :data-reveal-delay="index * 65"
+            v-spotlight
+            class="feature-card motion-spotlight motion-feedback oled-surface group relative overflow-hidden flex flex-col items-center justify-center rounded-xl sm:rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 xs:p-4 text-center transition-transform duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)]/60 sm:p-7"
           >
+            <!-- Top Specular OLED Rim -->
+            <div
+              class="pointer-events-none absolute top-0 inset-x-6 h-[1px] bg-gradient-to-r from-transparent via-[var(--color-accent)]/65 to-transparent opacity-45 group-hover:opacity-100 transition-opacity duration-500"
+              aria-hidden="true"
+            ></div>
+            <!-- Diagonal Gloss Sweep -->
+            <div
+              class="pointer-events-none absolute -inset-full bg-gradient-to-r from-transparent via-white/[0.06] to-transparent -rotate-45 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"
+              aria-hidden="true"
+            ></div>
             <!-- Feature Icon -->
-            <div class="relative flex items-center justify-center size-12 rounded-xl bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/20 text-[var(--color-accent)] transition-all duration-300 group-hover:scale-110 group-hover:bg-[var(--color-accent)]/20 group-hover:shadow-[0_0_20px_rgba(201,168,76,0.3)]">
-              <component :is="resolveIcon(feature.icon)" class="size-6 transition-transform group-hover:rotate-6" />
+            <div class="relative flex items-center justify-center size-10 sm:size-12 rounded-xl bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/20 text-[var(--color-accent)] transition-all duration-300 group-hover:scale-110 group-hover:bg-[var(--color-accent)]/20 group-hover:shadow-[0_0_20px_rgba(201,168,76,0.3)]">
+              <component :is="resolveIcon(feature.icon)" class="size-5 sm:size-6 transition-transform group-hover:rotate-6" />
             </div>
 
             <!-- Title -->
-            <h3 class="font-heading mt-4 font-semibold text-sm md:text-base text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors">
+            <h3 class="font-heading mt-3 sm:mt-4 font-semibold text-xs sm:text-base text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors">
               {{ feature.title }}
             </h3>
 
             <!-- Description -->
-            <p class="mt-2 text-xs text-[var(--color-text-secondary)] leading-relaxed max-w-[200px] text-center mx-auto">
+            <p class="mt-1 sm:mt-2 text-[10px] xs:text-xs text-[var(--color-text-secondary)] leading-relaxed max-w-[200px] text-center mx-auto">
               {{ feature.description }}
             </p>
           </div>
@@ -45,6 +58,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { vSpotlight } from '@/core/motion/directives';
 import {
   Zap,
   ShieldCheck,

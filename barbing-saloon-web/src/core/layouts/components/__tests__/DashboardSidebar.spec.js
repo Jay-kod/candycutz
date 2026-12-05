@@ -119,6 +119,31 @@ describe('DashboardSidebar.vue', () => {
     expect(scrollContainer.scrollTop).toBe(180);
   });
 
+  it('uses the same neutral pill and theme-accent glow for every dashboard portal', () => {
+    const portals = ['Customer', 'Barber', 'Admin', 'Super Admin'];
+
+    for (const portalName of portals) {
+      const wrapper = mount(DashboardSidebar, {
+        props: {
+          portalName,
+          homeRoute: '/admin/dashboard',
+          groupedNavItems: createGroups(),
+          isActiveRoute: (to) => to === '/admin/dashboard',
+        },
+        global: { stubs },
+      });
+
+      const activeLink = wrapper.find('[data-active="true"]');
+      expect(activeLink.classes()).toContain('bg-[var(--color-sidebar-active-bg)]');
+      expect(activeLink.classes()).toContain('border-[var(--color-sidebar-active-border)]');
+      expect(activeLink.classes()).toContain('rounded-lg');
+      expect(activeLink.find('[data-active-glow="true"]').classes()).toContain('sidebar-active-gradient');
+      expect(activeLink.find('[data-active-edge="true"]').classes()).toContain('sidebar-active-edge');
+      expect(activeLink.attributes('aria-current')).toBe('page');
+      wrapper.unmount();
+    }
+  });
+
   it('keeps the active collapsible group open and re-scrolls when route changes', async () => {
     const activePath = ref('/admin/dashboard');
 

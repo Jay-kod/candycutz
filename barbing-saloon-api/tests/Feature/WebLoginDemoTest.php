@@ -46,3 +46,84 @@ it('allows all demo accounts to login via /api/v1/auth/login', function () {
         expect($role)->toBe($acc['role']);
     }
 });
+
+it('preserves the legacy global demo-login setting for existing clients', function () {
+    $publicRes = $this->getJson('/api/v1/settings');
+    $publicRes->assertStatus(200);
+    expect($publicRes->json('data.demo_login_enabled'))->toBe('true');
+
+    $admin = \App\Models\User::factory()->create(['role' => 'admin']);
+    $customer = \App\Models\User::factory()->create(['role' => 'customer']);
+
+    $this->actingAs($customer, 'sanctum')
+        ->postJson('/api/v1/admin/settings', [
+            'settings' => ['demo_login_enabled' => 'false'],
+        ])
+        ->assertStatus(403);
+
+    $this->actingAs($admin, 'sanctum')
+        ->postJson('/api/v1/admin/settings', [
+            'settings' => ['demo_login_enabled' => 'false'],
+        ])
+        ->assertStatus(200);
+
+    $updatedPublic = $this->getJson('/api/v1/settings');
+    $updatedPublic->assertStatus(200);
+    expect($updatedPublic->json('data.demo_login_enabled'))->toBe('false');
+
+    $this->actingAs($admin, 'sanctum')
+        ->postJson('/api/v1/admin/settings', [
+            'settings' => ['demo_login_enabled' => 'true'],
+        ])
+        ->assertStatus(200);
+
+    expect($this->getJson('/api/v1/settings')->json('data.demo_login_enabled'))->toBe('true');
+});
+
+it('exposes independent customer and barber demo-login settings to the public and admins', function () {
+    $publicRes = $this->getJson('/api/v1/settings');
+    $publicRes->assertStatus(200)
+        ->assertJsonPath('data.demo_login_customer_enabled', 'true')
+        ->assertJsonPath('data.demo_login_barber_enabled', 'true');
+
+    $admin = \App\Models\User::factory()->create(['role' => 'admin']);
+    $customer = \App\Models\User::factory()->create(['role' => 'customer']);
+
+    $payload = [
+        'settings' => [
+            'demo_login_customer_enabled' => 'false',
+            'demo_login_barber_enabled' => 'true',
+        ],
+    ];
+
+    $this->actingAs($customer, 'sanctum')
+        ->postJson('/api/v1/admin/settings', $payload)
+        ->assertStatus(403);
+
+    $this->actingAs($admin, 'sanctum')
+        ->postJson('/api/v1/admin/settings', $payload)
+        ->assertStatus(200);
+
+    $this->getJson('/api/v1/settings')
+        ->assertStatus(200)
+        ->assertJsonPath('data.demo_login_customer_enabled', 'false')
+        ->assertJsonPath('data.demo_login_barber_enabled', 'true');
+
+    $this->actingAs($admin, 'sanctum')
+        ->getJson('/api/v1/admin/settings')
+        ->assertStatus(200)
+        ->assertJsonPath('data.demo_login_customer_enabled', 'false')
+        ->assertJsonPath('data.demo_login_barber_enabled', 'true');
+});
+
+it('uses the legacy global setting as the default until each role is configured', function () {
+    \App\Models\Setting::updateOrCreate(
+        ['key' => 'demo_login_enabled'],
+        ['value' => 'false', 'group' => 'general']
+    );
+
+    $this->getJson('/api/v1/settings')
+        ->assertStatus(200)
+        ->assertJsonPath('data.demo_login_customer_enabled', 'false')
+        ->assertJsonPath('data.demo_login_barber_enabled', 'false');
+});

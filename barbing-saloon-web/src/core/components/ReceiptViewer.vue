@@ -3,6 +3,7 @@ import { ref, computed, onUnmounted, watch } from 'vue'
 import { XMarkIcon, CheckIcon, XCircleIcon, ArrowPathIcon, DocumentIcon, ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline'
 import api from '@/shared/api/client'
 import { API_V1_BASE_URL } from '@/core/utils/url'
+import { getTabToken } from '@/core/auth/tabSession'
 
 const props = defineProps({
   booking: {
@@ -33,7 +34,7 @@ const loadReceipt = async () => {
   if (!props.booking.receipt_image) return
 
   try {
-    const token = localStorage.getItem('candycutz_auth_token')
+    const token = getTabToken()
     const response = await fetch(`${API_V1_BASE_URL}/payments/appointments/${props.booking.id}/receipt`, {
       headers: { Authorization: `Bearer ${token}` },
     })

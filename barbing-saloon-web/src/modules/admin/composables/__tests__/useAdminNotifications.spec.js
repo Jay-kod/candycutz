@@ -24,7 +24,7 @@ describe('useAdminNotifications composable', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     resetNotifications()
-    localStorage.setItem('candycutz_auth_token', 'mock-admin-token')
+    sessionStorage.setItem('candycutz_auth_token', 'mock-admin-token')
   })
 
   it('shares reactive notification state with the global useNotifications', () => {

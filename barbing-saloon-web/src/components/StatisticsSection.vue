@@ -22,7 +22,7 @@
 
     <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <!-- Standardized Section Header -->
-      <div class="text-center max-w-3xl mx-auto mb-12 md:mb-16" data-reveal>
+      <div class="text-center max-w-3xl mx-auto mb-12 md:mb-16" data-reveal="mask">
         <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl text-[var(--color-accent)] drop-shadow-sm text-center">
           Proven Craftsmanship by the Numbers
         </h2>
@@ -33,15 +33,15 @@
 
       <!-- Statistics Grid -->
       <div
-        class="grid gap-5 sm:gap-6 items-stretch"
-        :class="statItems.length >= 4 ? 'grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3'"
-        data-reveal
+        class="grid grid-cols-2 gap-3 sm:gap-6 items-stretch"
+        :class="statItems.length >= 4 ? 'lg:grid-cols-4' : 'sm:grid-cols-3'"
       >
         <div
           v-for="(stat, index) in statItems"
           :key="stat.id"
-          class="stat-card group relative flex flex-col items-center gap-3 rounded-2xl p-4 xs:p-6 sm:p-7 lg:p-8 text-center transition-all duration-300 hover:-translate-y-1 cursor-default overflow-hidden border border-[var(--color-border)] hover:border-[var(--color-accent)]/50 bg-[var(--color-bg-secondary)] backdrop-blur-xl shadow-md shadow-[var(--color-shadow)] hover:shadow-xl"
-          :style="{ '--reveal-delay': `${index * 0.15}s` }"
+          data-reveal="scale"
+          :data-reveal-delay="index * 75"
+          class="stat-card motion-feedback group relative flex flex-col items-center gap-2 sm:gap-3 rounded-xl sm:rounded-2xl p-3 xs:p-4 sm:p-7 lg:p-8 text-center transition-transform duration-300 hover:-translate-y-1 cursor-default overflow-hidden border border-[var(--color-border)] hover:border-[var(--color-accent)]/50 bg-[var(--color-bg-secondary)] backdrop-blur-xl shadow-md shadow-[var(--color-shadow)] hover:shadow-xl"
         >
           <!-- Corner Decor Crosshairs -->
           <DecorIcon position="top-right" class="opacity-30 group-hover:opacity-80 group-hover:stroke-gold transition-opacity" />
@@ -62,11 +62,11 @@
           <!-- Card Header: Glowing Icon Vessel & Rating -->
           <div class="flex flex-col items-center">
             <div
-              class="relative flex items-center justify-center size-12 sm:size-14 rounded-xl bg-gradient-to-b from-gold/20 via-gold/10 to-transparent border border-gold/30 text-gold shadow-[0_0_15px_rgba(255,153,0,0.15)] transition-all duration-300 group-hover:scale-105 group-hover:shadow-[0_0_24px_rgba(255,153,0,0.3)] group-hover:border-gold/60"
+              class="relative flex items-center justify-center size-10 sm:size-14 rounded-xl bg-gradient-to-b from-gold/20 via-gold/10 to-transparent border border-gold/30 text-gold shadow-[0_0_15px_rgba(255,153,0,0.15)] transition-all duration-300 group-hover:scale-105 group-hover:shadow-[0_0_24px_rgba(255,153,0,0.3)] group-hover:border-gold/60"
             >
               <component
                 :is="stat.icon"
-                class="size-6 sm:size-7 transition-transform duration-300 group-hover:rotate-6"
+                class="size-5 sm:size-7 transition-transform duration-300 group-hover:rotate-6"
               />
             </div>
 
@@ -92,20 +92,20 @@
               :aria-label="stat.ariaLabel"
             >
               <span
-                class="stat-number font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight tabular-nums text-[var(--color-accent)] select-none"
+                class="stat-number font-display text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight tabular-nums text-[var(--color-accent)] select-none"
               >
                 {{ splitValue(displayValues[stat.id] || stat.value).num }}
               </span>
               <span
                 v-if="splitValue(displayValues[stat.id] || stat.value).suffix"
-                class="stat-suffix font-display text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-[var(--color-accent)] ml-1 select-none"
+                class="stat-suffix font-display text-base sm:text-2xl lg:text-3xl font-bold tracking-tight text-[var(--color-accent)] ml-1 select-none"
               >
                 {{ splitValue(displayValues[stat.id] || stat.value).suffix }}
               </span>
             </div>
 
             <h3
-              class="stat-label mt-2 text-xs sm:text-sm font-bold uppercase tracking-widest text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors duration-300 text-center"
+              class="stat-label mt-2 text-[10px] sm:text-sm font-bold uppercase tracking-wide sm:tracking-widest text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors duration-300 text-center"
             >
               {{ stat.label }}
             </h3>

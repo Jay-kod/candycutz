@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p class="text-xs font-bold uppercase tracking-[0.24em] text-admin">Authentication</p>
+          <p class="text-xs font-bold uppercase tracking-[0.24em] text-admin-dark dark:text-admin-light">Authentication</p>
           <h1 class="mt-1 text-2xl font-bold text-theme-text sm:text-3xl">Google Authentication</h1>
           <p class="mt-2 max-w-2xl text-sm text-theme-muted">
             Connect Google Sign-In and monitor whether customers use Google or the normal registration form.
@@ -22,7 +22,7 @@
       <div class="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <div class="rounded-2xl border border-theme-border bg-theme-surface p-5">
           <p class="text-xs font-bold uppercase tracking-wider text-theme-muted">Google users</p>
-          <p class="mt-2 text-3xl font-bold text-blue-400">{{ googleUsers.length }}</p>
+          <p class="mt-2 text-3xl font-bold text-blue-700 dark:text-blue-400">{{ googleUsers.length }}</p>
         </div>
         <div class="rounded-2xl border border-theme-border bg-theme-surface p-5">
           <p class="text-xs font-bold uppercase tracking-wider text-theme-muted">Normal registration</p>
@@ -30,15 +30,15 @@
         </div>
         <div class="rounded-2xl border border-theme-border bg-theme-surface p-5">
           <p class="text-xs font-bold uppercase tracking-wider text-theme-muted">Verified emails</p>
-          <p class="mt-2 text-3xl font-bold text-green-400">{{ verifiedUsers.length }}</p>
+          <p class="mt-2 text-3xl font-bold text-green-700 dark:text-green-400">{{ verifiedUsers.length }}</p>
         </div>
         <div class="rounded-2xl border border-theme-border bg-theme-surface p-5">
           <p class="text-xs font-bold uppercase tracking-wider text-theme-muted">Unverified emails</p>
-          <p class="mt-2 text-3xl font-bold text-amber-400">{{ unverifiedUsers.length }}</p>
+          <p class="mt-2 text-3xl font-bold text-amber-700 dark:text-amber-400">{{ unverifiedUsers.length }}</p>
         </div>
         <div class="rounded-2xl border border-theme-border bg-theme-surface p-5">
           <p class="text-xs font-bold uppercase tracking-wider text-theme-muted">Repeated names</p>
-          <p class="mt-2 text-3xl font-bold text-red-400">{{ duplicateNameGroups.length }}</p>
+          <p class="mt-2 text-3xl font-bold text-red-700 dark:text-red-400">{{ duplicateNameGroups.length }}</p>
         </div>
         <div class="rounded-2xl border border-theme-border bg-theme-surface p-5">
           <p class="text-xs font-bold uppercase tracking-wider text-theme-muted">Connection status</p>
@@ -114,7 +114,7 @@
             <button
               type="button"
               :disabled="testing || !googleConfigured"
-              class="rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-3 text-sm font-bold text-blue-300 disabled:cursor-not-allowed disabled:opacity-50"
+              class="rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-3 text-sm font-bold text-blue-700 dark:text-blue-300 disabled:cursor-not-allowed disabled:opacity-50"
               @click="testConnection"
             >
               {{ testing ? 'Testing connection...' : 'Test connection' }}
@@ -134,7 +134,7 @@
                 :class="testResult.connected ? 'bg-green-400' : 'bg-red-400'"
               ></span>
               <div>
-                <p class="text-sm font-bold" :class="testResult.connected ? 'text-green-400' : 'text-red-400'">
+                <p class="text-sm font-bold" :class="testResult.connected ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'">
                   {{ testResult.connected ? 'Connection active and running' : 'Connection test failed' }}
                 </p>
                 <p class="mt-1 text-xs text-theme-muted">{{ testResult.message }}</p>
@@ -189,7 +189,7 @@
               These names belong to more than one account. Email addresses remain the account identifiers.
             </p>
           </div>
-          <span class="rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-[10px] font-bold uppercase text-red-400">
+          <span class="rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-[10px] font-bold uppercase text-red-700 dark:text-red-400">
             {{ duplicateNameGroups.length }} name groups
           </span>
         </div>
@@ -201,7 +201,7 @@
           >
             <div class="flex items-center justify-between gap-3">
               <p class="font-bold text-theme-text">{{ displayNameForDuplicate(group.name) }}</p>
-              <span class="text-[10px] font-bold uppercase text-red-400">{{ group.count }} accounts</span>
+              <span class="text-[10px] font-bold uppercase text-red-700 dark:text-red-400">{{ group.count }} accounts</span>
             </div>
             <div class="mt-2 space-y-1">
               <p
@@ -210,7 +210,7 @@
                 class="text-xs text-theme-muted"
               >
                 {{ customer.email || 'No email' }}
-                <span :class="customer.is_email_verified ? 'text-green-400' : 'text-amber-400'">
+                <span :class="customer.is_email_verified ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'">
                   — {{ customer.is_email_verified ? 'verified' : 'unverified' }}
                 </span>
               </p>
@@ -258,7 +258,7 @@
                     <span class="text-sm font-semibold text-theme-text">{{ customer.name || 'Unnamed customer' }}</span>
                     <span
                       v-if="duplicateNameCount(customer) > 1"
-                      class="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-red-400"
+                      class="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-red-700 dark:text-red-400"
                       :title="`${duplicateNameCount(customer)} users share this name`"
                     >
                       {{ duplicateNameCount(customer) }} users
@@ -270,8 +270,8 @@
                   <span
                     class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase"
                     :class="customer.is_email_verified
-                      ? 'border border-green-500/20 bg-green-500/10 text-green-400'
-                      : 'border border-amber-500/20 bg-amber-500/10 text-amber-400'"
+                      ? 'border border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-400'
+                      : 'border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400'"
                   >
                     {{ customer.is_email_verified ? 'Verified' : 'Unverified' }}
                   </span>
@@ -292,7 +292,7 @@
                   <button
                     v-if="String(customer.auth_provider || '').toLowerCase() === 'google'"
                     type="button"
-                    class="rounded-lg border border-red-500/30 px-3 py-2 text-[10px] font-bold uppercase text-red-400 hover:bg-red-500/10"
+                    class="rounded-lg border border-red-500/30 px-3 py-2 text-[10px] font-bold uppercase text-red-700 dark:text-red-400 hover:bg-red-500/10"
                     @click="unlinkGoogleCustomer(customer)"
                   >
                     Unlink
@@ -351,10 +351,10 @@ const connectionStatusLabel = computed(() => {
 
 const connectionStatusClass = computed(() => {
   if (!googleAuthEnabled.value) return 'text-theme-muted';
-  if (!googleConfigured.value) return 'text-amber-400';
-  if (testResult.value?.connected) return 'text-green-400';
-  if (testResult.value) return 'text-red-400';
-  return 'text-blue-300';
+  if (!googleConfigured.value) return 'text-amber-700 dark:text-amber-400';
+  if (testResult.value?.connected) return 'text-green-700 dark:text-green-400';
+  if (testResult.value) return 'text-red-700 dark:text-red-400';
+  return 'text-blue-700 dark:text-blue-300';
 });
 
 const connectionDotClass = computed(() => {
@@ -375,10 +375,10 @@ const connectionBadgeLabel = computed(() => {
 
 const connectionBadgeClass = computed(() => {
   if (!googleAuthEnabled.value) return 'border-theme-border bg-theme-surface text-theme-muted';
-  if (!googleConfigured.value) return 'border-amber-500/30 bg-amber-500/10 text-amber-400';
-  if (testResult.value?.connected) return 'border-green-500/30 bg-green-500/10 text-green-400';
-  if (testResult.value) return 'border-red-500/30 bg-red-500/10 text-red-400';
-  return 'border-blue-500/30 bg-blue-500/10 text-blue-300';
+  if (!googleConfigured.value) return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400';
+  if (testResult.value?.connected) return 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400';
+  if (testResult.value) return 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400';
+  return 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300';
 });
 
 const googleUsers = computed(() =>
@@ -442,7 +442,7 @@ const filteredUsers = computed(() => {
 function providerLabel(customer) {
   const provider = String(customer.auth_provider || 'local').toLowerCase();
   if (provider === 'google') {
-    return { label: 'Google', className: 'bg-blue-500/10 text-blue-400 border border-blue-500/20' };
+    return { label: 'Google', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20' };
   }
   if (provider === 'apple') {
     return { label: 'Apple', className: 'bg-theme-text/10 text-theme-text border border-theme-border' };

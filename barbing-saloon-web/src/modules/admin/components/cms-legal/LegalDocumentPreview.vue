@@ -23,7 +23,10 @@
     <!-- Formal Document Sheet -->
     <div class="p-6 sm:p-10 max-w-4xl mx-auto space-y-8">
       <!-- Document Header -->
-      <div class="border-b border-white/10 pb-6 text-center space-y-2">
+      <div
+        class="border-b border-white/10 pb-6 text-center space-y-2 flex flex-col items-center justify-center"
+        :style="{ minHeight: `${resolvedHeroHeight}vh` }"
+      >
         <span class="text-[11px] font-bold uppercase tracking-widest text-[#FF6700]">
           CandyCutz Official Document
         </span>
@@ -72,17 +75,24 @@
 <script setup>
 import { computed } from 'vue';
 import { EyeIcon } from '@heroicons/vue/24/outline';
+import { clampHeroHeight } from '@/core/utils/heroHeight';
 
-defineProps({
+const props = defineProps({
   title: {
     type: String,
     required: true
+  },
+  heroHeight: {
+    type: Number,
+    default: 100
   },
   sections: {
     type: Array,
     required: true
   }
 });
+
+const resolvedHeroHeight = computed(() => clampHeroHeight(props.heroHeight));
 
 const currentDate = computed(() => {
   return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });

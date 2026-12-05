@@ -28,6 +28,7 @@
       <div v-if="activeTab === 'preview'" class="transition-all duration-300">
         <ServicesLivePreview 
           :content="content"
+          :hero-height="heroHeight"
           @exit="activeTab = 'all'"
         />
       </div>
@@ -35,28 +36,28 @@
       <!-- Editor Forms Container -->
       <div v-else class="space-y-6">
         <section v-show="activeTab === 'all' || activeTab === 'copy'" class="overflow-hidden rounded-2xl border border-admin/10 bg-black/30 shadow-xl">
-          <div class="border-b border-white/5 bg-gradient-to-r from-admin/10 to-transparent px-6 py-5 sm:px-8">
+          <div class="border-b border-theme-border bg-gradient-to-r from-admin/10 to-transparent px-6 py-5 sm:px-8">
             <h2 class="font-display text-xl text-theme-text">Services Hero Cover</h2>
-            <p class="mt-1 text-xs text-ivory/45">Upload a cover image and adjust the dark overlay behind the Services page title.</p>
+            <p class="mt-1 text-xs text-theme-muted">Upload a cover image and adjust the dark overlay behind the Services page title.</p>
           </div>
           <div class="grid gap-8 p-6 sm:p-8 xl:grid-cols-2">
             <div class="space-y-6">
               <div>
-                <label for="services-hero-image" class="mb-2 block text-xs font-bold uppercase tracking-widest text-ivory/50">Hero cover image</label>
+                <label for="services-hero-image" class="mb-2 block text-xs font-bold uppercase tracking-widest text-theme-muted">Hero cover image</label>
                 <input
                   id="services-hero-image"
                   ref="heroImageInput"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-theme-text file:mr-4 file:rounded-lg file:border-0 file:bg-admin/15 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-admin-light"
+                  class="w-full rounded-xl border border-theme-border bg-theme-surface-subtle px-4 py-3 text-sm text-theme-text file:mr-4 file:rounded-lg file:border-0 file:bg-admin/15 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-admin-dark dark:file:text-admin-light"
                   @change="handleHeroImageUpload($event.target.files?.[0])"
                 />
-                <p class="mt-2 text-xs text-ivory/45">JPG, PNG, or WEBP, up to 5 MB. Save All Changes to publish the cover image.</p>
+                <p class="mt-2 text-xs text-theme-muted">JPG, PNG, or WEBP, up to 5 MB. Save All Changes to publish the cover image.</p>
               </div>
               <div>
                 <div class="mb-2 flex items-center justify-between gap-4">
-                  <label for="services-hero-opacity" class="block text-xs font-bold uppercase tracking-widest text-ivory/50">Image overlay opacity</label>
-                  <span class="text-sm font-semibold text-admin-light">{{ heroOpacity }}%</span>
+                  <label for="services-hero-opacity" class="block text-xs font-bold uppercase tracking-widest text-theme-muted">Image overlay opacity</label>
+                  <span class="text-sm font-semibold text-admin-dark dark:text-admin-light">{{ heroOpacity }}%</span>
                 </div>
                 <input
                   id="services-hero-opacity"
@@ -66,25 +67,30 @@
                   max="100"
                   class="w-full accent-admin"
                 />
-                <p class="mt-2 text-xs text-ivory/45">Higher opacity darkens the cover image behind the title.</p>
+                <p class="mt-2 text-xs text-theme-muted">Higher opacity darkens the cover image behind the title.</p>
               </div>
+              <HeroHeightControl
+                v-model="heroHeight"
+                input-id="services-hero-height"
+              />
               <button
                 v-if="previewHeroImage"
                 type="button"
-                class="min-h-10 rounded-xl border border-red-500/30 px-4 py-2 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
+                class="min-h-10 rounded-xl border border-red-500/30 px-4 py-2 text-sm font-semibold text-red-700 dark:text-red-300 transition hover:bg-red-500/10"
                 @click="clearHeroImage"
               >
                 Remove hero cover image
               </button>
             </div>
             <div class="min-w-0">
-              <p class="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-ivory/50">Live hero preview</p>
+              <p class="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-theme-muted">Live hero preview</p>
               <PageHero
                 page-key="services"
                 :fallback-title="content.services_title || 'Our Premium Services'"
                 :fallback-subtitle="content.services_subtitle"
                 :background-image="previewHeroImage"
                 :overlay-opacity="heroOpacity"
+                :hero-height="heroHeight"
                 :load-settings="false"
               />
             </div>
@@ -105,11 +111,11 @@
         </div>
 
         <!-- Bottom Action Bar -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#12161C] p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-          <div class="flex items-center gap-2.5 text-xs text-white/50">
+        <div class="rounded-2xl border border-theme-border bg-theme-surface p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+          <div class="flex items-center gap-2.5 text-xs text-theme-muted">
             <span class="h-2 w-2 rounded-full" :class="isDirty ? 'bg-amber-400' : 'bg-emerald-400'"></span>
             <span>{{ isDirty ? 'Unsaved modifications pending' : 'All services content in sync with production' }}</span>
-            <span v-if="lastSaved" class="text-white/30">• Last synced {{ lastSaved }}</span>
+            <span v-if="lastSaved" class="text-theme-muted/60">• Last synced {{ lastSaved }}</span>
           </div>
 
           <button 
@@ -143,6 +149,7 @@ import ServicesCopyForm from './components/services/ServicesCopyForm.vue';
 import ServicesCatalogInfo from './components/services/ServicesCatalogInfo.vue';
 import ServicesLivePreview from './components/services/ServicesLivePreview.vue';
 import ServicesStickyBar from './components/services/ServicesStickyBar.vue';
+import HeroHeightControl from '@/shared/ui/HeroHeightControl.vue';
 
 const {
   content,
@@ -155,6 +162,7 @@ const {
   categories,
   heroImageInput,
   heroOpacity,
+  heroHeight,
   previewHeroImage,
   fetchContent,
   fetchCatalog,

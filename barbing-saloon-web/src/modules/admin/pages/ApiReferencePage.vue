@@ -37,18 +37,18 @@ REA<template>
       <!-- 5. Empty State -->
       <div 
         v-else 
-        class="flex flex-col items-center justify-center py-20 px-4 text-center rounded-[2rem] border border-dashed border-white/10 bg-[#12161C]/50 backdrop-blur-sm"
+        class="flex flex-col items-center justify-center py-20 px-4 text-center rounded-[2rem] border border-dashed border-theme-border bg-theme-surface backdrop-blur-sm"
       >
-        <div class="h-16 w-16 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-white/40 mb-4">
+        <div class="h-16 w-16 rounded-2xl bg-theme-surface-subtle border border-theme-border flex items-center justify-center text-theme-muted mb-4">
           <CodeBracketIcon class="h-8 w-8" />
         </div>
-        <h3 class="font-display text-xl text-white font-semibold mb-2">No Matching API Endpoints</h3>
-        <p class="text-sm text-white/50 max-w-md mb-6">
+        <h3 class="font-display text-xl text-theme-text font-semibold mb-2">No Matching API Endpoints</h3>
+        <p class="text-sm text-theme-muted max-w-md mb-6">
           No routes match your current combination of search keyword, HTTP method, and authentication filters.
         </p>
         <button
           @click="resetFilters"
-          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/10 bg-white/5 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-theme-border bg-theme-surface-subtle text-xs font-semibold text-theme-text hover:bg-theme-surface-subtle transition-colors"
         >
           <span>Reset All Filters</span>
         </button>

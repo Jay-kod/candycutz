@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Requests\Api\V1\Admin\UpdateSettingsRequest;
+use App\Http\Requests\Api\V1\SuperAdmin\UpdateSettingsRequest as SuperAdminUpdateSettingsRequest;
 use App\Models\Setting;
 
 it('groups homepage CTA settings with public hero settings', function () {
@@ -39,7 +40,7 @@ it('groups shop identity settings as public general settings and validates their
     expect(Setting::resolveGroupForKey('brand_tagline'))->toBe('general');
 
     $adminRules = (new UpdateSettingsRequest)->rules();
-    $superAdminRules = (new \App\Http\Requests\Api\V1\SuperAdmin\UpdateSettingsRequest)->rules();
+    $superAdminRules = (new SuperAdminUpdateSettingsRequest)->rules();
 
     foreach ([$adminRules, $superAdminRules] as $rules) {
         expect($rules['settings.brand_name'])->toContain('max:120');
@@ -57,9 +58,31 @@ it('groups testimonials flow settings with content group and validates rules', f
     expect(Setting::resolveGroupForKey('testimonials_flow_direction'))->toBe('content');
 
     $adminRules = (new UpdateSettingsRequest)->rules();
-    $superAdminRules = (new \App\Http\Requests\Api\V1\SuperAdmin\UpdateSettingsRequest)->rules();
+    $superAdminRules = (new SuperAdminUpdateSettingsRequest)->rules();
 
     foreach ([$adminRules, $superAdminRules] as $rules) {
         expect($rules['settings.testimonials_flow_direction'])->toContain('in:left,right');
+    }
+});
+
+it('groups and validates per-page hero height settings across admin and superadmin requests', function () {
+    expect(Setting::resolveGroupForKey('hero_height'))->toBe('hero');
+    expect(Setting::resolveGroupForKey('page_hero_privacy_height'))->toBe('hero');
+
+    $adminRules = (new UpdateSettingsRequest)->rules();
+    $superAdminRules = (new SuperAdminUpdateSettingsRequest)->rules();
+
+    foreach ([$adminRules, $superAdminRules] as $rules) {
+        expect($rules['settings.hero_height'])
+            ->toContain('integer')
+            ->toContain('min:25')
+            ->toContain('max:120');
+
+        foreach (Setting::PAGE_HERO_PAGES as $page) {
+            expect($rules["settings.page_hero_{$page}_height"])
+                ->toContain('integer')
+                ->toContain('min:25')
+                ->toContain('max:120');
+        }
     }
 });

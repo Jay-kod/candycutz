@@ -27,6 +27,7 @@ use App\Http\Resources\RefundRequestResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Appointment;
 use App\Models\Barber;
+use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -115,6 +116,10 @@ class AppointmentApiController
 
     public function store(StoreAppointmentRequest $request): JsonResponse
     {
+        if ($blocked = $this->ensureVerifiedCustomerForBooking($request->user())) {
+            return $blocked;
+        }
+
         $sourceInput = $request->input('source');
         $source = match ($sourceInput) {
             'app' => AppointmentSource::app,
@@ -230,6 +235,10 @@ class AppointmentApiController
 
     public function storeDraft(StoreAppointmentRequest $request, CreateDraftBooking $action): JsonResponse
     {
+        if ($blocked = $this->ensureVerifiedCustomerForBooking($request->user())) {
+            return $blocked;
+        }
+
         $sourceInput = $request->input('source');
         $source = match ($sourceInput) {
             'app' => AppointmentSource::app,
@@ -251,6 +260,10 @@ class AppointmentApiController
 
     public function resumeDraft(Request $request, int $id, ResumeDraftBooking $action): JsonResponse
     {
+        if ($blocked = $this->ensureVerifiedCustomerForBooking($request->user())) {
+            return $blocked;
+        }
+
         $appointment = Appointment::with(['service.category', 'barber.user', 'serviceZone'])->findOrFail($id);
         $this->authorize('resume', $appointment);
 
@@ -268,5 +281,24 @@ class AppointmentApiController
         $discarded = $action->execute($appointment, $request->user(), $reason);
 
         return ApiResponse::success(new AppointmentResource($discarded), 'Draft booking discarded. Slot released immediately.');
+    }
+
+    private function ensureVerifiedCustomerForBooking(?User $user): ?JsonResponse
+    {
+        if (! $user) {
+            return null;
+        }
+
+        $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
+        if ($role === UserRole::customer->value && ! $user->hasVerifiedEmail()) {
+            return ApiResponse::error(
+                'Please verify your email address before booking an appointment.',
+                ['email_verified' => false],
+                403,
+                'EMAIL_NOT_VERIFIED'
+            );
+        }
+
+        return null;
     }
 }

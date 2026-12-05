@@ -51,7 +51,7 @@ export const PLATFORMS_LIST = [
     contactKey: 'social_show_contact_whatsapp',
     placeholder: '+234 810 000 0000 or https://wa.me/234...',
     inputType: 'text',
-    activeBg: 'bg-emerald-500/20 text-emerald-400',
+    activeBg: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400',
   },
   {
     id: 'instagram',
@@ -62,7 +62,7 @@ export const PLATFORMS_LIST = [
     contactKey: 'social_show_contact_instagram',
     placeholder: 'https://instagram.com/candycutz',
     inputType: 'url',
-    activeBg: 'bg-pink-500/20 text-pink-400',
+    activeBg: 'bg-pink-500/20 text-pink-700 dark:text-pink-400',
   },
   {
     id: 'facebook',
@@ -73,7 +73,7 @@ export const PLATFORMS_LIST = [
     contactKey: 'social_show_contact_facebook',
     placeholder: 'https://facebook.com/candycutz',
     inputType: 'url',
-    activeBg: 'bg-blue-500/20 text-blue-400',
+    activeBg: 'bg-blue-500/20 text-blue-700 dark:text-blue-400',
   },
   {
     id: 'twitter',
@@ -84,7 +84,7 @@ export const PLATFORMS_LIST = [
     contactKey: 'social_show_contact_twitter',
     placeholder: 'https://x.com/candycutz',
     inputType: 'url',
-    activeBg: 'bg-white/20 text-white',
+    activeBg: 'bg-theme-surface-subtle text-theme-text',
   },
   {
     id: 'tiktok',
@@ -95,7 +95,7 @@ export const PLATFORMS_LIST = [
     contactKey: 'social_show_contact_tiktok',
     placeholder: 'https://tiktok.com/@candycutz',
     inputType: 'url',
-    activeBg: 'bg-rose-500/20 text-rose-400',
+    activeBg: 'bg-rose-500/20 text-rose-700 dark:text-rose-400',
   },
   {
     id: 'youtube',
@@ -106,7 +106,7 @@ export const PLATFORMS_LIST = [
     contactKey: 'social_show_contact_youtube',
     placeholder: 'https://youtube.com/@candycutz',
     inputType: 'url',
-    activeBg: 'bg-red-500/20 text-red-400',
+    activeBg: 'bg-red-500/20 text-red-700 dark:text-red-400',
   },
   {
     id: 'linkedin',
@@ -117,7 +117,7 @@ export const PLATFORMS_LIST = [
     contactKey: 'social_show_contact_linkedin',
     placeholder: 'https://linkedin.com/company/candycutz',
     inputType: 'url',
-    activeBg: 'bg-sky-500/20 text-sky-400',
+    activeBg: 'bg-sky-500/20 text-sky-700 dark:text-sky-400',
   },
 ];
 

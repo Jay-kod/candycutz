@@ -24,7 +24,6 @@ const {
   showRestoreModal,
   showUploadModal,
   selectedBackup,
-  customFilename,
   uploadFile,
   fetchBackups,
   createBackup,
@@ -83,7 +82,6 @@ const {
       <BackupCreateModal
         :show="showCreateModal"
         :creating="creating"
-        v-model="customFilename"
         @close="showCreateModal = false"
         @create="createBackup"
       />

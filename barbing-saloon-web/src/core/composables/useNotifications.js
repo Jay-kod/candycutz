@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import api from '@/shared/api/client'
 import { API_V1_BASE_URL } from '../utils/url'
+import { getTabToken } from '@/core/auth/tabSession'
 
 // Global shared state so all components (header bell, view, portals) share identical reactive state
 const notifications = ref([])
@@ -141,7 +142,7 @@ export function useNotifications() {
 
     inFlightFetch = (async () => {
       try {
-        const token = localStorage.getItem('candycutz_auth_token') || localStorage.getItem('token')
+        const token = getTabToken()
         if (!token) {
           resetNotifications()
           return
@@ -188,7 +189,7 @@ export function useNotifications() {
    */
   const fetchUnreadCount = async () => {
     try {
-      const token = localStorage.getItem('candycutz_auth_token') || localStorage.getItem('token')
+      const token = getTabToken()
       if (!token) return
 
       const res = await api.get('/v1/notifications/unread-count')
@@ -319,7 +320,7 @@ export function useNotifications() {
    */
   const connectStream = () => {
     if (typeof window === 'undefined' || typeof fetch === 'undefined') return
-    const token = localStorage.getItem('candycutz_auth_token') || localStorage.getItem('token')
+    const token = getTabToken()
     if (!token) return
 
     if (sseAbortController) {

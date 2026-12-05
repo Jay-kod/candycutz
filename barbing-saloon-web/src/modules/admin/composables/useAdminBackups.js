@@ -23,7 +23,6 @@ export function useAdminBackups() {
   const showRestoreModal = ref(false)
   const showUploadModal = ref(false)
   const selectedBackup = ref(null)
-  const customFilename = ref('')
   const uploadFile = ref(null)
 
   // ── Fetch Backups ──
@@ -47,15 +46,25 @@ export function useAdminBackups() {
   const createBackup = async () => {
     creating.value = true
     try {
-      const payload = {}
-      if (customFilename.value.trim()) {
-        payload.filename = customFilename.value.trim()
-      }
-      const res = await client.post('/admin/system/backups', payload)
+      const res = await client.post('/admin/system/backups', {})
       const data = res.data?.data || res.data || {}
-      toast.success(`Database snapshot created: ${data.filename || 'Success'}`)
+      if (!data.filename) {
+        throw new Error('The backup service did not return the generated snapshot filename.')
+      }
+
+      const extension = data.filename.split('.').pop().toLowerCase()
+      backups.value = [
+        {
+          ...data,
+          extension,
+          is_valid: ['sql', 'sqlite', 'gz', 'enc'].includes(extension),
+        },
+        ...backups.value.filter((backup) => backup.filename !== data.filename),
+      ]
+      totalCount.value = Math.max(totalCount.value, backups.value.length)
+
+      toast.success(`Database snapshot created: ${data.filename}`)
       showCreateModal.value = false
-      customFilename.value = ''
       await fetchBackups(true)
     } catch (err) {
       const responseData = err.response?.data
@@ -229,7 +238,6 @@ export function useAdminBackups() {
     showRestoreModal,
     showUploadModal,
     selectedBackup,
-    customFilename,
     uploadFile,
     fetchBackups,
     createBackup,

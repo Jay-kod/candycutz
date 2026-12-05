@@ -148,6 +148,7 @@ import BarberLayout from '@/portals/barber/layouts/BarberLayout.vue';
 import api from '@/shared/api/client';
 import { useToast } from '@/core/composables/useToast';
 import { API_V1_BASE_URL } from '@/core/utils/url';
+import { getTabToken } from '@/core/auth/tabSession';
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -216,7 +217,7 @@ async function loadReceipt() {
   if (!booking.value?.receipt_image && !booking.value?.receipt_url) return;
 
   try {
-    const token = localStorage.getItem('candycutz_auth_token');
+    const token = getTabToken();
     const response = await fetch(`${API_V1_BASE_URL}/payments/appointments/${booking.value.id}/receipt`, {
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

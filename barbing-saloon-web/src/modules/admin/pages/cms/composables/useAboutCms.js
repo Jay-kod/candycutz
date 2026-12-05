@@ -1,9 +1,14 @@
-import { ref, computed, onBeforeUnmount } from 'vue';
+import { ref, computed, onBeforeUnmount, getCurrentInstance } from 'vue';
 import { getActivePinia } from 'pinia';
 import { useToast } from '@/core/composables/useToast';
 import api from '@/shared/api/client';
 import { getStorageUrl as resolveStorageUrl } from '@/core/utils/url';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
+import {
+  clampHeroHeight,
+  DEFAULT_PAGE_HERO_HEIGHT,
+  resolveHeroHeightFromSettings
+} from '@/core/utils/heroHeight';
 
 export function useAboutCms() {
   const toast = useToast();
@@ -29,20 +34,22 @@ export function useAboutCms() {
   const heroImageFile = ref(null);
   const heroImageInput = ref(null);
   const heroOpacity = ref(76);
+  const heroHeight = ref(DEFAULT_PAGE_HERO_HEIGHT);
   const removeHeroImage = ref(false);
   const heroPreviewUrl = ref('');
+  const shopPreviewUrl = ref(null);
 
   const clearHeroPreviewUrl = () => {
     if (heroPreviewUrl.value) URL.revokeObjectURL(heroPreviewUrl.value);
     heroPreviewUrl.value = '';
   };
 
-  const previewShopUrl = computed(() => {
-    if (shopImageFile.value) {
-      return URL.createObjectURL(shopImageFile.value);
-    }
-    return null;
-  });
+  const clearShopPreviewUrl = () => {
+    if (shopPreviewUrl.value) URL.revokeObjectURL(shopPreviewUrl.value);
+    shopPreviewUrl.value = null;
+  };
+
+  const previewShopUrl = computed(() => shopPreviewUrl.value);
 
   const isDirty = computed(() => {
     if (shopImageFile.value || heroImageFile.value || removeHeroImage.value) return true;
@@ -51,6 +58,7 @@ export function useAboutCms() {
       content: content.value,
       heroImage: currentHeroImage.value,
       heroOpacity: heroOpacity.value,
+      heroHeight: heroHeight.value,
     });
   });
   const previewHeroImage = computed(() => {
@@ -63,10 +71,14 @@ export function useAboutCms() {
     return resolveStorageUrl(path);
   };
 
+  let latestFetchToken = 0;
+
   const fetchContent = async () => {
+    const token = ++latestFetchToken;
     loading.value = true;
     try {
       const response = await api.get('/v1/admin/settings');
+      if (token !== latestFetchToken) return;
       const data = response.data?.data;
       if (data) {
         Object.keys(content.value).forEach(key => {
@@ -77,17 +89,22 @@ export function useAboutCms() {
         currentShopImage.value = data.about_shop_image || null;
         currentHeroImage.value = data.page_hero_about_image || '';
         heroOpacity.value = Number(data.page_hero_about_overlay_opacity ?? 76);
+        heroHeight.value = resolveHeroHeightFromSettings(data, 'about');
         initialSnapshot.value = JSON.stringify({
           content: content.value,
           heroImage: currentHeroImage.value,
           heroOpacity: heroOpacity.value,
+          heroHeight: heroHeight.value,
         });
         lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       }
     } catch (error) {
+      if (token !== latestFetchToken) return;
       console.error('Failed to load about content:', error);
     } finally {
-      loading.value = false;
+      if (token === latestFetchToken) {
+        loading.value = false;
+      }
     }
   };
 
@@ -97,7 +114,9 @@ export function useAboutCms() {
         toast.error('Image must be less than 2MB');
         return false;
       }
+      clearShopPreviewUrl();
       shopImageFile.value = file;
+      shopPreviewUrl.value = URL.createObjectURL(file);
       return true;
     }
     return false;
@@ -122,10 +141,14 @@ export function useAboutCms() {
   };
 
   const saveContent = async (fileInputRef) => {
+    if (saving.value) return;
     if (!content.value.about_shop_title || !content.value.about_shop_subtitle) {
       toast.error('Please enter the shop section title and subtitle.');
       return;
     }
+
+    const normalizedHeight = clampHeroHeight(heroHeight.value, DEFAULT_PAGE_HERO_HEIGHT);
+    heroHeight.value = normalizedHeight;
 
     saving.value = true;
     try {
@@ -138,6 +161,7 @@ export function useAboutCms() {
         formData.append('about_shop_image', shopImageFile.value);
       }
       formData.append('settings[page_hero_about_overlay_opacity]', String(heroOpacity.value));
+      formData.append('settings[page_hero_about_height]', String(normalizedHeight));
       formData.append('page_hero_page', 'about');
       if (heroImageFile.value) {
         formData.append('page_hero_image', heroImageFile.value);
@@ -156,11 +180,15 @@ export function useAboutCms() {
       if (updatedData) {
         currentShopImage.value = updatedData.about_shop_image || currentShopImage.value;
         shopImageFile.value = null;
+        clearShopPreviewUrl();
         currentHeroImage.value = updatedData.page_hero_about_image || '';
         heroImageFile.value = null;
         removeHeroImage.value = false;
         if (heroImageInput.value) heroImageInput.value.value = '';
         clearHeroPreviewUrl();
+        if (updatedData.page_hero_about_height !== undefined && updatedData.page_hero_about_height !== null) {
+          heroHeight.value = resolveHeroHeightFromSettings(updatedData, 'about');
+        }
         if (fileInputRef && fileInputRef.value) {
           fileInputRef.value.value = '';
         }
@@ -168,18 +196,24 @@ export function useAboutCms() {
           content: content.value,
           heroImage: currentHeroImage.value,
           heroOpacity: heroOpacity.value,
+          heroHeight: heroHeight.value,
         });
         lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       }
     } catch (error) {
       console.error('Error saving about content:', error);
-      toast.error('Failed to save changes.');
+      toast.error(error?.response?.data?.message || 'Failed to save changes.');
     } finally {
       saving.value = false;
     }
   };
 
-  onBeforeUnmount(clearHeroPreviewUrl);
+  if (getCurrentInstance()) {
+    onBeforeUnmount(() => {
+      clearHeroPreviewUrl();
+      clearShopPreviewUrl();
+    });
+  }
 
   return {
     content,
@@ -192,6 +226,7 @@ export function useAboutCms() {
     currentHeroImage,
     heroImageInput,
     heroOpacity,
+    heroHeight,
     previewHeroImage,
     shopImageFile,
     shopImageLoadError,

@@ -62,7 +62,9 @@
                   <!-- Love Button -->
                   <button 
                     @click="react('love')" 
-                    class="flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all"
+                    :disabled="isReacting || userReaction === 'love'"
+                    :title="userReaction === 'love' ? 'Choose Dislike to change your reaction' : 'React with Love'"
+                    class="flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-70"
                     :class="userReaction === 'love' 
                       ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/15 text-[var(--color-accent)] shadow-[0_0_15px_rgba(255,103,0,0.2)]' 
                       : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-white hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]'"
@@ -75,7 +77,9 @@
                   <!-- Dislike Button -->
                   <button 
                     @click="react('dislike')" 
-                    class="flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all"
+                    :disabled="isReacting || userReaction === 'dislike'"
+                    :title="userReaction === 'dislike' ? 'Choose Love to change your reaction' : 'React with Dislike'"
+                    class="flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-70"
                     :class="userReaction === 'dislike' 
                       ? 'border-red-500 bg-red-500/15 text-red-400' 
                       : 'border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-white hover:border-red-500 hover:text-red-400'"
@@ -133,35 +137,42 @@ import { useRoute, RouterLink } from 'vue-router';
 import CustomerLayout from '@/portals/customer/layouts/CustomerLayout.vue';
 import { client } from '@/shared/api/client';
 import { getApiCollection } from '@/shared/api/getApiCollection';
+import { useToast } from '@/core/composables/useToast';
 import { HeartIcon, HandThumbDownIcon, BookOpenIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline';
 import { getStorageUrl as getImageUrl } from '@/core/utils/url';
 import { sanitizeBlogContent } from '../utils/sanitizeBlogContent';
 
 const route = useRoute();
+const toast = useToast();
 const post = ref(null);
 const recentPosts = ref([]);
 const isLoading = ref(true);
 const error = ref(false);
 const sanitizedContent = computed(() => sanitizeBlogContent(post.value?.content));
 const userReaction = ref(null);
+const isReacting = ref(false);
 
 const react = async (type) => {
-  if (!post.value) return;
+  if (!post.value || isReacting.value || userReaction.value === type) return;
   
+  isReacting.value = true;
   try {
-    if (userReaction.value === type) {
-      const res = await client.delete(`/customer/blog/${post.value.id}/react`);
-      post.value.loves_count = res.data?.loves_count ?? (post.value.loves_count - 1);
-      post.value.dislikes_count = res.data?.dislikes_count ?? post.value.dislikes_count;
-      userReaction.value = null;
-    } else {
-      const res = await client.post(`/customer/blog/${post.value.id}/react`, { type });
-      post.value.loves_count = res.data?.loves_count ?? post.value.loves_count;
-      post.value.dislikes_count = res.data?.dislikes_count ?? post.value.dislikes_count;
-      userReaction.value = res.data?.user_reaction || type;
-    }
+    const response = await client.post(`/customer/blog/${post.value.id}/react`, { type });
+    const data = response.data?.data || response.data;
+    post.value.loves_count = data?.loves_count ?? post.value.loves_count;
+    post.value.dislikes_count = data?.dislikes_count ?? post.value.dislikes_count;
+    userReaction.value = data?.user_reaction || type;
   } catch (err) {
     console.error('Failed to react:', err);
+    if (err.response?.status === 409) {
+      toast.error(err.response.data?.message || 'Choose a different reaction to change your response.');
+    } else if (err.response?.status === 401) {
+      toast.error('Please sign in to react to articles.');
+    } else {
+      toast.error('Unable to save your reaction. Please try again.');
+    }
+  } finally {
+    isReacting.value = false;
   }
 };
 

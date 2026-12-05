@@ -1,21 +1,21 @@
 <template>
-  <form @submit.prevent="$emit('save')" class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161C] p-6 sm:p-8 shadow-xl space-y-6">
-    <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/[0.08]">
+  <form @submit.prevent="$emit('save')" class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161C] p-6 sm:p-8 shadow-xl space-y-6">
+    <div class="flex items-center justify-between pb-4 border-b border-theme-border dark:border-white/[0.08]">
       <div>
-        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-theme-text dark:text-white flex items-center gap-2">
           <BuildingLibraryIcon class="h-5 w-5 text-[var(--color-accent)]" />
           Primary Salon Bank Configuration
         </h2>
-        <p class="text-xs text-slate-500 dark:text-[var(--color-text-secondary)] mt-0.5">
+        <p class="text-xs text-theme-muted dark:text-[var(--color-text-secondary)] mt-0.5">
           These details are directly presented on customer bank transfer checkout screens.
         </p>
       </div>
-      <span class="text-[11px] font-mono text-slate-500 dark:text-zinc-400">Settings: <strong class="text-emerald-500 dark:text-emerald-400">Database Live</strong></span>
+      <span class="text-[11px] font-mono text-theme-muted dark:text-zinc-400">Settings: <strong class="text-emerald-700 dark:text-emerald-400">Database Live</strong></span>
     </div>
 
     <!-- Bank Selection / Custom Input -->
     <div class="space-y-2">
-      <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+      <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
         Bank Name <span class="text-[var(--color-accent)]">*</span>
       </label>
       <input
@@ -24,11 +24,11 @@
         type="text"
         required
         placeholder="e.g. Sterling Bank, Zenith Bank, GTBank"
-        class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 focus:ring-4 focus:ring-[var(--color-accent)]/10"
+        class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3.5 text-sm text-theme-text dark:text-white placeholder:text-theme-muted dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 focus:ring-4 focus:ring-[var(--color-accent)]/10"
       />
       <!-- Popular Bank Quick Pills -->
       <div class="flex flex-wrap items-center gap-1.5 pt-1">
-        <span class="text-[10px] text-slate-500 dark:text-zinc-400 mr-1 uppercase tracking-wider font-semibold">Quick Pick:</span>
+        <span class="text-[10px] text-theme-muted dark:text-zinc-400 mr-1 uppercase tracking-wider font-semibold">Quick Pick:</span>
         <button
           v-for="b in popularBanks"
           :key="b"
@@ -38,7 +38,7 @@
             'px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer',
             form.bank_name === b
               ? 'bg-[var(--color-accent)] text-obsidian font-bold shadow-sm'
-              : 'bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-white/[0.08] hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/[0.06]'
+              : 'bg-slate-100 dark:bg-white/[0.04] text-theme-muted dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-white/[0.08] hover:text-theme-text dark:hover:text-white border border-theme-border dark:border-white/[0.06]'
           ]"
         >
           {{ b }}
@@ -48,7 +48,7 @@
 
     <!-- Account Holder Name -->
     <div class="space-y-2">
-      <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+      <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
         Account Holder Name <span class="text-[var(--color-accent)]">*</span>
       </label>
       <input
@@ -57,19 +57,19 @@
         type="text"
         required
         placeholder="e.g. NextGen PG, Candy Cutz Luxury Grooming"
-        class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 focus:ring-4 focus:ring-[var(--color-accent)]/10"
+        class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3.5 text-sm text-theme-text dark:text-white placeholder:text-theme-muted dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 focus:ring-4 focus:ring-[var(--color-accent)]/10"
       />
     </div>
 
     <!-- Account Number -->
     <div class="space-y-2">
       <div class="flex items-center justify-between">
-        <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+        <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
           Account Number (NUBAN) <span class="text-[var(--color-accent)]">*</span>
         </label>
         <span
           class="text-[11px] font-mono"
-          :class="form.account_number.length === 10 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-400 dark:text-zinc-500'"
+          :class="form.account_number.length === 10 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-theme-muted dark:text-zinc-500'"
         >
           {{ form.account_number.length }}/10 Digits
         </span>
@@ -81,13 +81,13 @@
         maxlength="10"
         required
         placeholder="e.g. 5261935770"
-        class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3.5 font-mono text-base text-[var(--color-accent)] tracking-wider placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 focus:ring-4 focus:ring-[var(--color-accent)]/10"
+        class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3.5 font-mono text-base text-[var(--color-accent)] tracking-wider placeholder:text-theme-muted dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 focus:ring-4 focus:ring-[var(--color-accent)]/10"
       />
     </div>
 
     <!-- Payment Narration Instructions -->
     <div class="space-y-2">
-      <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+      <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
         Transfer Remarks / Narration Instructions
       </label>
       <textarea
@@ -95,16 +95,16 @@
         @input="form.instructions = $event.target.value"
         rows="3"
         placeholder="e.g. Please put your Booking Reference in the transfer description to speed up confirmation."
-        class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 focus:ring-4 focus:ring-[var(--color-accent)]/10 leading-relaxed resize-none"
+        class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-xs text-theme-text dark:text-white placeholder:text-theme-muted dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 focus:ring-4 focus:ring-[var(--color-accent)]/10 leading-relaxed resize-none"
       ></textarea>
     </div>
 
     <!-- Bottom Actions -->
-    <div class="pt-4 border-t border-slate-100 dark:border-white/[0.08] flex items-center justify-between gap-4">
+    <div class="pt-4 border-t border-theme-border dark:border-white/[0.08] flex items-center justify-between gap-4">
       <button
         type="button"
         @click="$emit('reset-defaults')"
-        class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all cursor-pointer"
+        class="px-4 py-2.5 rounded-xl border border-theme-border dark:border-white/10 text-xs font-semibold text-theme-muted dark:text-zinc-400 hover:text-theme-text dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all cursor-pointer"
       >
         Reset Defaults
       </button>

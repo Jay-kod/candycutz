@@ -1,14 +1,14 @@
 <template>
   <form @submit.prevent="submitForm" class="space-y-6">
-    <div v-if="section !== 'paystack'" class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161C] p-6 sm:p-8 shadow-xl space-y-6">
+    <div v-if="section !== 'paystack'" class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161C] p-6 sm:p-8 shadow-xl space-y-6">
       <!-- Section Title -->
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/[0.08]">
+      <div class="flex items-center justify-between pb-4 border-b border-theme-border dark:border-white/[0.08]">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-theme-text dark:text-white flex items-center gap-2">
             <AdjustmentsHorizontalIcon class="h-5 w-5 text-[var(--color-accent)]" />
             Checkout Page & Gateway Controls
           </h2>
-          <p class="text-xs text-slate-500 dark:text-[var(--color-text-secondary)] mt-0.5">
+          <p class="text-xs text-theme-muted dark:text-[var(--color-text-secondary)] mt-0.5">
             Admin controls for the customer payment modal matching the Paystack/FlyX layout.
           </p>
         </div>
@@ -21,7 +21,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Gateway Header / Brand Title -->
         <div class="space-y-2">
-          <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+          <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
             Checkout Header / Brand Title
           </label>
           <input
@@ -30,9 +30,9 @@
             type="text"
             required
             placeholder="e.g. MTN FlyX Registration • CandyCutz"
-            class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40"
+            class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm text-theme-text dark:text-white placeholder:text-theme-muted dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40"
           />
-          <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+          <p class="text-[11px] text-theme-muted dark:text-zinc-400">
             Displayed prominently at the top of the payment screen next to the logo badge.
           </p>
         </div>
@@ -40,10 +40,10 @@
         <!-- Expiry Timer in Minutes -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+            <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
               Expiry Countdown (Minutes)
             </label>
-            <span class="text-[11px] font-mono text-amber-500 font-bold">
+            <span class="text-[11px] font-mono text-amber-700 dark:text-amber-500 font-bold">
               {{ form.payment_expiry_minutes || 120 }} mins ({{ formatCountdownDisplay(form.payment_expiry_minutes) }})
             </span>
           </div>
@@ -54,11 +54,11 @@
             min="5"
             max="1440"
             required
-            class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm font-mono text-[var(--color-accent)] outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40"
+            class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-sm font-mono text-[var(--color-accent)] outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40"
           />
           <!-- Quick presets -->
           <div class="flex items-center gap-1.5 pt-0.5">
-            <span class="text-[10px] text-slate-500 dark:text-zinc-400 mr-1 uppercase font-semibold">Presets:</span>
+            <span class="text-[10px] text-theme-muted dark:text-zinc-400 mr-1 uppercase font-semibold">Presets:</span>
             <button
               v-for="mins in [30, 60, 120, 180]"
               :key="mins"
@@ -68,7 +68,7 @@
                 'px-2 py-0.5 rounded text-[11px] font-mono font-medium transition-all cursor-pointer',
                 form.payment_expiry_minutes === mins
                   ? 'bg-[var(--color-accent)] text-obsidian font-bold'
-                  : 'bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-zinc-400 hover:text-white'
+                  : 'bg-slate-100 dark:bg-white/[0.04] text-theme-muted dark:text-zinc-400 hover:text-theme-text'
               ]"
             >
               {{ mins }}m
@@ -79,7 +79,7 @@
 
       <!-- Notice Banner Text -->
       <div class="space-y-2">
-        <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+        <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
           Blue Alert Notice Text
         </label>
         <textarea
@@ -87,13 +87,13 @@
           @input="form.payment_notice_text = $event.target.value"
           rows="2"
           placeholder="e.g. Before transferring, make sure the account name shown by your bank matches the one provided below."
-          class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 resize-none"
+          class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-xs text-theme-text dark:text-white placeholder:text-theme-muted dark:placeholder:text-slate-500 outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 resize-none"
         ></textarea>
       </div>
 
       <!-- Enabled Channels Selector -->
       <div class="space-y-3">
-        <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+        <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
           Active Payment Channels Available to Customers
         </label>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
@@ -103,8 +103,8 @@
             :class="[
               'flex items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer select-none',
               form.payment_channels.includes(channel.id)
-                ? 'border-[var(--color-accent)]/50 bg-[var(--color-accent)]/10 text-slate-900 dark:text-white ring-1 ring-[var(--color-accent)]/30'
-                : 'border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] text-slate-500 dark:text-zinc-500 hover:border-slate-300 dark:hover:border-white/20'
+                ? 'border-[var(--color-accent)]/50 bg-[var(--color-accent)]/10 text-theme-text dark:text-white ring-1 ring-[var(--color-accent)]/30'
+                : 'border-theme-border dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02] text-theme-muted dark:text-zinc-500 hover:border-theme-border dark:hover:border-white/20'
             ]"
           >
             <input
@@ -122,7 +122,7 @@
       <!-- USSD Code Template & Confirmation Mode -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
         <div class="space-y-2">
-          <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+          <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
             USSD Code Template
           </label>
           <input
@@ -130,16 +130,16 @@
             @input="form.ussd_code_template = $event.target.value"
             type="text"
             placeholder="e.g. *737*2*{amount}*{account_number}#"
-            class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-xs font-mono text-slate-900 dark:text-white outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40"
+            class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-xs font-mono text-theme-text dark:text-white outline-none transition-all focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40"
           />
-          <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+          <p class="text-[11px] text-theme-muted dark:text-zinc-400">
             Dynamic tags: <code class="text-[var(--color-accent)]">{amount}</code>, <code class="text-[var(--color-accent)]">{account_number}</code>
           </p>
         </div>
 
         <!-- Auto-Confirm Mode -->
         <div class="space-y-2">
-          <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+          <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
             Payment Confirmation Mode
           </label>
           <div class="flex items-center gap-3 pt-1">
@@ -150,7 +150,7 @@
                 'flex-1 p-3 rounded-2xl border text-xs font-bold transition-all cursor-pointer text-left',
                 form.auto_confirm
                   ? 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-zinc-500'
+                  : 'border-theme-border dark:border-white/[0.08] text-theme-muted dark:text-zinc-500'
               ]"
             >
               <div class="flex items-center gap-2">
@@ -167,7 +167,7 @@
                 'flex-1 p-3 rounded-2xl border text-xs font-bold transition-all cursor-pointer text-left',
                 !form.auto_confirm
                   ? 'border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                  : 'border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-zinc-500'
+                  : 'border-theme-border dark:border-white/[0.08] text-theme-muted dark:text-zinc-500'
               ]"
             >
               <div class="flex items-center gap-2">
@@ -181,7 +181,7 @@
       </div>
 
       <!-- Action Footer -->
-      <div class="pt-4 border-t border-slate-100 dark:border-white/[0.08] flex items-center justify-end">
+      <div class="pt-4 border-t border-theme-border dark:border-white/[0.08] flex items-center justify-end">
         <button
           type="submit"
           :disabled="saving"
@@ -195,14 +195,14 @@
     </div>
 
     <!-- Paystack Gateway Integration & Connection Testing Card -->
-    <div v-if="section !== 'checkout'" class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161C] p-6 sm:p-8 shadow-xl space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/[0.08]">
+    <div v-if="section !== 'checkout'" class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161C] p-6 sm:p-8 shadow-xl space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-theme-border dark:border-white/[0.08]">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <BoltIcon class="h-5 w-5 text-emerald-500" />
+          <h2 class="text-base sm:text-lg font-bold text-theme-text dark:text-white flex items-center gap-2">
+            <BoltIcon class="h-5 w-5 text-emerald-700 dark:text-emerald-500" />
             Paystack Integration & Connection
           </h2>
-          <p class="text-xs text-slate-500 dark:text-[var(--color-text-secondary)] mt-0.5">
+          <p class="text-xs text-theme-muted dark:text-[var(--color-text-secondary)] mt-0.5">
             Link your Paystack API keys to connect the payment gateway and verify your account credentials.
           </p>
         </div>
@@ -212,8 +212,8 @@
             :class="[
               'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border',
               paystackStatus.connected
-                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
             ]"
           >
             <span class="h-2 w-2 rounded-full" :class="paystackStatus.connected ? 'bg-emerald-500' : 'bg-amber-500'"></span>
@@ -229,10 +229,10 @@
       <section aria-labelledby="paystack-setup-heading" class="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
-            <h3 id="paystack-setup-heading" class="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 id="paystack-setup-heading" class="text-sm font-bold text-theme-text dark:text-white">
               Connect Paystack in three steps
             </h3>
-            <p class="mt-1 text-xs text-slate-600 dark:text-zinc-400">
+            <p class="mt-1 text-xs text-theme-muted dark:text-zinc-400">
               Start with test keys. Switch to live keys only after a successful test.
             </p>
           </div>
@@ -248,24 +248,24 @@
         </div>
 
         <ol class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <li class="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white/80 dark:bg-black/20 p-3">
+          <li class="rounded-xl border border-theme-border dark:border-white/[0.08] bg-theme-surface-subtle dark:bg-black/20 p-3">
             <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Step 1</span>
-            <p class="mt-1 text-xs font-semibold text-slate-900 dark:text-white">Copy matching API keys</p>
-            <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-zinc-400">
+            <p class="mt-1 text-xs font-semibold text-theme-text dark:text-white">Copy matching API keys</p>
+            <p class="mt-1 text-[11px] leading-relaxed text-theme-muted dark:text-zinc-400">
               From Paystack Settings, copy one public key and its matching secret key from the same mode.
             </p>
           </li>
-          <li class="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white/80 dark:bg-black/20 p-3">
+          <li class="rounded-xl border border-theme-border dark:border-white/[0.08] bg-theme-surface-subtle dark:bg-black/20 p-3">
             <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Step 2</span>
-            <p class="mt-1 text-xs font-semibold text-slate-900 dark:text-white">Save your credentials</p>
-            <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-zinc-400">
+            <p class="mt-1 text-xs font-semibold text-theme-text dark:text-white">Save your credentials</p>
+            <p class="mt-1 text-[11px] leading-relaxed text-theme-muted dark:text-zinc-400">
               Enter both keys and save. Your secret stays server-side; only a masked hint is shown afterward.
             </p>
           </li>
-          <li class="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white/80 dark:bg-black/20 p-3">
+          <li class="rounded-xl border border-theme-border dark:border-white/[0.08] bg-theme-surface-subtle dark:bg-black/20 p-3">
             <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Step 3</span>
-            <p class="mt-1 text-xs font-semibold text-slate-900 dark:text-white">Test, then enable</p>
-            <p class="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-zinc-400">
+            <p class="mt-1 text-xs font-semibold text-theme-text dark:text-white">Test, then enable</p>
+            <p class="mt-1 text-[11px] leading-relaxed text-theme-muted dark:text-zinc-400">
               Verify the connection before selecting Paystack as the default customer checkout.
             </p>
           </li>
@@ -276,7 +276,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Public Key -->
         <div class="space-y-2">
-          <label for="paystack-public-key" class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+          <label for="paystack-public-key" class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
             Paystack Public Key
           </label>
           <input
@@ -287,16 +287,16 @@
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
-            class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-xs font-mono text-slate-900 dark:text-white outline-none transition-all focus:border-emerald-500"
+            class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 text-xs font-mono text-theme-text dark:text-white outline-none transition-all focus:border-emerald-500"
           />
-          <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+          <p class="text-[11px] text-theme-muted dark:text-zinc-400">
             Customer checkout key. Test keys begin with <code>pk_test_</code>; live keys begin with <code>pk_live_</code>.
           </p>
         </div>
 
         <!-- Secret Key -->
         <div class="space-y-2">
-          <label for="paystack-secret-key" class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+          <label for="paystack-secret-key" class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
             Paystack Secret Key
           </label>
           <div class="relative">
@@ -308,19 +308,19 @@
               autocomplete="new-password"
               autocapitalize="off"
               spellcheck="false"
-              class="w-full rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 pr-14 text-xs font-mono text-slate-900 dark:text-white outline-none transition-all focus:border-emerald-500"
+              class="w-full rounded-2xl border border-theme-border dark:border-white/[0.1] bg-slate-50 dark:bg-black/40 px-4 py-3 pr-14 text-xs font-mono text-theme-text dark:text-white outline-none transition-all focus:border-emerald-500"
             />
             <button
               type="button"
               @click="showSecretKey = !showSecretKey"
               :aria-label="showSecretKey ? 'Hide Paystack secret key' : 'Show Paystack secret key'"
               :aria-pressed="showSecretKey"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer font-medium"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-theme-muted hover:text-theme-text text-xs cursor-pointer font-medium"
             >
               {{ showSecretKey ? 'Hide' : 'Show' }}
             </button>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+          <p class="text-[11px] text-theme-muted dark:text-zinc-400">
             Server-side only. Leave blank to keep the saved key; a new key replaces it when saved.
           </p>
         </div>
@@ -332,7 +332,7 @@
 
       <!-- Default Gateway Switcher -->
       <div class="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 space-y-2">
-        <label class="block text-xs uppercase tracking-wider font-bold text-slate-700 dark:text-slate-300">
+        <label class="block text-xs uppercase tracking-wider font-bold text-theme-muted dark:text-slate-300">
           Default Active Checkout Gateway
         </label>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -340,8 +340,8 @@
             :class="[
               'flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all',
               paystackForm.default_gateway === 'paystack'
-                ? 'border-emerald-500 bg-emerald-500/10 text-slate-900 dark:text-white font-bold ring-1 ring-emerald-500/30'
-                : 'border-slate-200 dark:border-white/10 bg-white dark:bg-black/40 text-slate-500 dark:text-zinc-400'
+                ? 'border-emerald-500 bg-emerald-500/10 text-theme-text dark:text-white font-bold ring-1 ring-emerald-500/30'
+                : 'border-theme-border dark:border-white/10 bg-white dark:bg-black/40 text-theme-muted dark:text-zinc-400'
             ]"
           >
             <input
@@ -351,8 +351,8 @@
               class="accent-emerald-500"
             />
             <div>
-              <div class="text-xs font-bold text-slate-900 dark:text-white">Paystack (Recommended)</div>
-              <div class="text-[10px] text-slate-500 dark:text-zinc-400 font-normal">Direct card, USSD, Apple Pay & automated virtual bank transfer</div>
+              <div class="text-xs font-bold text-theme-text dark:text-white">Paystack (Recommended)</div>
+              <div class="text-[10px] text-theme-muted dark:text-zinc-400 font-normal">Direct card, USSD, Apple Pay & automated virtual bank transfer</div>
             </div>
           </label>
 
@@ -360,8 +360,8 @@
             :class="[
               'flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all',
               paystackForm.default_gateway === 'manual_transfer'
-                ? 'border-amber-500 bg-amber-500/10 text-slate-900 dark:text-white font-bold ring-1 ring-amber-500/30'
-                : 'border-slate-200 dark:border-white/10 bg-white dark:bg-black/40 text-slate-500 dark:text-zinc-400'
+                ? 'border-amber-500 bg-amber-500/10 text-theme-text dark:text-white font-bold ring-1 ring-amber-500/30'
+                : 'border-theme-border dark:border-white/10 bg-white dark:bg-black/40 text-theme-muted dark:text-zinc-400'
             ]"
           >
             <input
@@ -371,19 +371,19 @@
               class="accent-amber-500"
             />
             <div>
-              <div class="text-xs font-bold text-slate-900 dark:text-white">Manual Bank Transfer</div>
-              <div class="text-[10px] text-slate-500 dark:text-zinc-400 font-normal">Customer sends to your salon account and uploads receipt</div>
+              <div class="text-xs font-bold text-theme-text dark:text-white">Manual Bank Transfer</div>
+              <div class="text-[10px] text-theme-muted dark:text-zinc-400 font-normal">Customer sends to your salon account and uploads receipt</div>
             </div>
           </label>
         </div>
       </div>
 
       <!-- Webhook URL Display & Paystack Dashboard Link -->
-      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.06] space-y-3">
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-theme-border dark:border-white/[0.06] space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Paystack Webhook URL:</span>
-            <p class="text-[11px] text-slate-500 dark:text-zinc-400">Copy this exact API address into Paystack Dashboard &rarr; Settings &rarr; API Keys & Webhooks.</p>
+            <span class="text-xs font-bold text-theme-text dark:text-slate-200">Paystack Webhook URL:</span>
+            <p class="text-[11px] text-theme-muted dark:text-zinc-400">Copy this exact API address into Paystack Dashboard &rarr; Settings &rarr; API Keys & Webhooks.</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -391,12 +391,12 @@
             :value="webhookUrl"
             readonly
             aria-label="Paystack webhook URL"
-            class="flex-1 rounded-xl bg-white dark:bg-black/60 border border-slate-200 dark:border-white/[0.08] px-3 py-2 text-xs font-mono text-slate-600 dark:text-zinc-300"
+            class="flex-1 rounded-xl bg-white dark:bg-black/60 border border-theme-border dark:border-white/[0.08] px-3 py-2 text-xs font-mono text-theme-muted dark:text-zinc-300"
           />
           <button
             type="button"
             @click="copyWebhook"
-            class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] text-xs font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all cursor-pointer"
+            class="px-3.5 py-2 rounded-xl border border-theme-border dark:border-white/[0.1] bg-white dark:bg-white/[0.04] text-xs font-bold text-theme-muted dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all cursor-pointer"
           >
             {{ webhookCopied ? 'Copied!' : 'Copy URL' }}
           </button>
@@ -411,13 +411,13 @@
         :class="[
           'p-3.5 rounded-2xl border text-xs flex items-center justify-between gap-3 transition-all',
           testResult.success
-            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-            : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+            : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400'
         ]"
       >
         <div class="flex items-center gap-2">
-          <CheckCircleIcon v-if="testResult.success" class="h-4 w-4 shrink-0 text-emerald-400" />
-          <XCircleIcon v-else class="h-4 w-4 shrink-0 text-rose-400" />
+          <CheckCircleIcon v-if="testResult.success" class="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+          <XCircleIcon v-else class="h-4 w-4 shrink-0 text-rose-700 dark:text-rose-400" />
           <span class="font-medium">{{ testResult.message }}</span>
         </div>
         <span
@@ -429,16 +429,16 @@
       </div>
 
       <!-- Footer Buttons for Paystack -->
-      <div class="pt-4 border-t border-slate-100 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+      <div class="pt-4 border-t border-theme-border dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
         <!-- Test Connection Button -->
         <button
           type="button"
           :disabled="!canTestConnection"
           @click="testConnection"
-          class="flex items-center gap-2 rounded-xl bg-slate-800 dark:bg-white/[0.06] hover:bg-slate-700 dark:hover:bg-white/[0.1] border border-slate-600 dark:border-white/10 px-4 py-2.5 text-xs font-bold text-white transition-all disabled:opacity-50 cursor-pointer"
+          class="flex items-center gap-2 rounded-xl bg-slate-800 dark:bg-white/[0.06] hover:bg-slate-700 dark:hover:bg-white/[0.1] border border-theme-border dark:border-white/10 px-4 py-2.5 text-xs font-bold text-theme-text transition-all disabled:opacity-50 cursor-pointer"
         >
-          <span v-if="testingConnection" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
-          <BoltIcon v-else class="h-4 w-4 text-emerald-400" />
+          <span v-if="testingConnection" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-theme-border border-t-white"></span>
+          <BoltIcon v-else class="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
           <span>{{ testingConnection ? 'Testing Connection...' : 'Test Paystack Connection' }}</span>
         </button>
 
@@ -449,12 +449,12 @@
           @click="savePaystackKeys"
           class="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-600/20 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
         >
-          <span v-if="savingPaystack" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+          <span v-if="savingPaystack" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-theme-border border-t-white"></span>
           <CheckCircleIcon v-else class="h-4 w-4" />
           <span>{{ savingPaystack ? 'Saving Keys...' : 'Save Paystack Keys' }}</span>
         </button>
       </div>
-      <p v-if="!canTestConnection && !testingConnection" class="mt-2 text-[11px] text-slate-500 dark:text-zinc-400">
+      <p v-if="!canTestConnection && !testingConnection" class="mt-2 text-[11px] text-theme-muted dark:text-zinc-400">
         <template v-if="keyModesMismatch">Use matching test/live key pairs before testing.</template>
         <template v-else-if="!paystackForm.public_key.trim()">Enter a public key to test customer checkout.</template>
         <template v-else>Enter a secret key or save one before testing the connection.</template>

@@ -9,7 +9,7 @@
 
       <div class="flex items-center justify-between pb-4 border-b border-theme-border">
         <div class="flex items-center gap-2 text-xs font-medium text-theme-text-muted">
-          <SparklesIcon class="h-3.5 w-3.5 text-admin" />
+          <SparklesIcon class="h-3.5 w-3.5 text-admin-dark dark:text-admin-light" />
           <span>Top Salon Services</span>
         </div>
         <span class="text-[10px] text-theme-text-muted font-mono">By appointments</span>
@@ -21,7 +21,7 @@
           :key="service.id || service.name"
           class="flex items-center justify-between text-xs group/line"
         >
-          <span class="text-theme-text-muted group-hover/line:text-admin transition-colors shrink-0 truncate max-w-[140px]">
+          <span class="text-theme-text-muted group-hover/line:text-admin-dark dark:text-admin-light transition-colors shrink-0 truncate max-w-[140px]">
             {{ service.name }}
           </span>
           <span class="flex-1 mx-2 border-b border-dashed border-theme-border"></span>
@@ -45,7 +45,7 @@
 
       <div class="flex items-center justify-between pb-3 border-b border-theme-border text-left">
         <div class="flex items-center gap-2 text-xs font-medium text-theme-text-muted">
-          <UserGroupIcon class="h-3.5 w-3.5 text-admin" />
+          <UserGroupIcon class="h-3.5 w-3.5 text-admin-dark dark:text-admin-light" />
           <span>Barbers & Stylists</span>
         </div>
         <span class="text-[10px] text-theme-text-muted font-mono">{{ barberCount }} active staff</span>
@@ -56,10 +56,17 @@
           <div
             v-for="(barber, bIdx) in displayedBarbers"
             :key="barber.id || bIdx"
-            class="h-10 w-10 rounded-full bg-gradient-to-br from-admin/40 to-admin/10 border-2 border-theme-border flex items-center justify-center text-xs font-bold text-white shadow"
+            class="relative h-10 w-10 overflow-hidden rounded-full bg-gradient-to-br from-admin/40 to-admin/10 border-2 border-theme-border flex items-center justify-center text-xs font-bold text-theme-text shadow"
             :title="barber.name"
           >
-            {{ getInitials(barber.name) }}
+            <img
+              v-if="canShowBarberAvatar(barber, bIdx)"
+              :src="getBarberAvatarUrl(barber)"
+              :alt="`${barber.name || 'Barber'} profile`"
+              class="absolute inset-0 h-full w-full object-cover"
+              @error="markBarberAvatarFailed(barber.id || bIdx)"
+            />
+            <span v-else>{{ getInitials(barber.name) }}</span>
           </div>
           <div v-if="!displayedBarbers.length" class="h-10 w-10 rounded-full bg-theme-surface border-2 border-theme-border flex items-center justify-center text-xs font-bold text-theme-text">
             CC
@@ -75,9 +82,9 @@
 
         <RouterLink
           to="/admin/barbers"
-          class="mt-3.5 inline-flex items-center gap-1.5 rounded-lg border border-admin/30 bg-admin/10 hover:bg-admin hover:text-white px-3 py-1.5 text-[11px] font-semibold text-admin transition-all shadow-sm"
+          class="mt-3.5 inline-flex items-center gap-1.5 rounded-lg border border-admin/30 bg-admin/10 hover:bg-admin hover:text-white px-3 py-1.5 text-[11px] font-semibold text-admin-dark dark:text-admin-light transition-all shadow-sm"
         >
-          <PlusIcon class="h-3 w-3 text-admin group-hover:text-white" />
+          <PlusIcon class="h-3 w-3 text-admin-dark dark:text-admin-light group-hover:text-theme-text" />
           <span>Manage Barbers</span>
         </RouterLink>
       </div>
@@ -92,7 +99,7 @@
 
       <div class="flex items-center justify-between pb-3 border-b border-theme-border">
         <div class="flex items-center gap-2 text-xs font-medium text-theme-text-muted">
-          <ClockIcon class="h-3.5 w-3.5 text-admin" />
+          <ClockIcon class="h-3.5 w-3.5 text-admin-dark dark:text-admin-light" />
           <span>Appointment Density</span>
         </div>
         <span class="text-[10px] text-theme-text-muted font-mono">Hourly traffic</span>
@@ -106,7 +113,7 @@
           <p class="text-[10px] text-theme-text-muted">Today's Revenue</p>
         </div>
         <div class="text-right">
-          <span class="text-xs font-bold text-admin tabular-nums">
+          <span class="text-xs font-bold text-admin-dark dark:text-admin-light tabular-nums">
             {{ peakHoursText }}
           </span>
           <p class="text-[10px] text-theme-text-muted">Peak Salon Hours</p>
@@ -166,7 +173,7 @@
 
       <div class="flex items-center justify-between pb-3 border-b border-theme-border">
         <div class="flex items-center gap-2 text-xs font-medium text-theme-text-muted">
-          <BoltIcon class="h-3.5 w-3.5 text-admin" />
+          <BoltIcon class="h-3.5 w-3.5 text-admin-dark dark:text-admin-light" />
           <span>Salon Operations</span>
         </div>
       </div>
@@ -179,9 +186,9 @@
           class="flex items-center justify-between p-1.5 rounded-lg hover:bg-admin/10 transition-colors group/item"
         >
           <div class="flex items-center gap-2.5 min-w-0">
-            <component :is="action.icon" class="h-4 w-4 text-admin group-hover/item:text-admin-light transition-colors shrink-0" />
+            <component :is="action.icon" class="h-4 w-4 text-admin-dark dark:text-admin-light group-hover/item:text-admin-dark transition-colors shrink-0" />
             <div class="min-w-0">
-              <p class="text-xs font-semibold text-theme-text group-hover/item:text-admin-light transition-colors truncate leading-snug">
+              <p class="text-xs font-semibold text-theme-text group-hover/item:text-admin-dark dark:text-admin-light transition-colors truncate leading-snug">
                 {{ action.title }}
               </p>
               <p class="text-[10px] text-theme-text-muted truncate">
@@ -189,7 +196,7 @@
               </p>
             </div>
           </div>
-          <ChevronRightIcon class="h-3.5 w-3.5 text-theme-text-muted/50 group-hover/item:text-admin group-hover/item:translate-x-0.5 transition-all shrink-0 ml-2" />
+          <ChevronRightIcon class="h-3.5 w-3.5 text-theme-text-muted/50 group-hover/item:text-admin-dark dark:text-admin-light group-hover/item:translate-x-0.5 transition-all shrink-0 ml-2" />
         </RouterLink>
       </div>
     </div>
@@ -197,13 +204,14 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { 
   SparklesIcon, UserGroupIcon, ClockIcon, BoltIcon, 
   PlusIcon, ChevronRightIcon,
   CalendarDaysIcon, DocumentChartBarIcon, Cog6ToothIcon, UserPlusIcon
 } from '@heroicons/vue/24/outline';
+import { getStorageUrl } from '@/core/utils/url';
 
 const props = defineProps({
   stats: { type: Object, default: () => ({}) },
@@ -212,6 +220,8 @@ const props = defineProps({
   recentAppointments: { type: Array, default: () => [] },
   hourlyDistribution: { type: Object, default: () => ({}) }
 });
+
+const failedBarberAvatarIds = ref(new Set());
 
 const formatCurrency = (val) => {
   return new Intl.NumberFormat('en-NG', { maximumFractionDigits: 0 }).format(Number(val || 0));
@@ -229,6 +239,20 @@ const displayedServices = computed(() => {
 const displayedBarbers = computed(() => {
   return (props.topBarbers || []).slice(0, 3);
 });
+
+const getBarberAvatarUrl = (barber) => {
+  const path = barber.avatar_url || barber.avatar || barber.user?.avatar_url || barber.user?.avatar;
+  return typeof path === 'string' && path ? getStorageUrl(path) : '';
+};
+
+const canShowBarberAvatar = (barber, index) => {
+  return Boolean(getBarberAvatarUrl(barber))
+    && !failedBarberAvatarIds.value.has(String(barber.id ?? index));
+};
+
+const markBarberAvatarFailed = (id) => {
+  failedBarberAvatarIds.value = new Set([...failedBarberAvatarIds.value, String(id)]);
+};
 
 const barberCount = computed(() => {
   return props.topBarbers?.length ?? props.stats?.barbers ?? 0;

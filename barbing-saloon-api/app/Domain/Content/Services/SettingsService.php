@@ -72,6 +72,17 @@ class SettingsService
                 }
             }
 
+            $demoLoginEnabled = filter_var(
+                $merged['demo_login_enabled'] ?? true,
+                FILTER_VALIDATE_BOOLEAN
+            );
+            $merged['demo_login_enabled'] = $demoLoginEnabled ? 'true' : 'false';
+            foreach (['customer', 'barber'] as $role) {
+                $key = "demo_login_{$role}_enabled";
+                $roleEnabled = filter_var($flat[$key] ?? $demoLoginEnabled, FILTER_VALIDATE_BOOLEAN);
+                $merged[$key] = $roleEnabled ? 'true' : 'false';
+            }
+
             /** @var AnimationSettingsService $animationService */
             $animationService = app(AnimationSettingsService::class);
             $merged['animation_resolved'] = $animationService->getResolvedSettings();
@@ -118,6 +129,17 @@ class SettingsService
             $merged['terms_version'] = $flat['terms_version'] ?? (string) config('consent.terms_version');
             $merged['privacy_version'] = $flat['privacy_version'] ?? (string) config('consent.privacy_version');
             $merged['cookie_policy_version'] = $flat['cookie_policy_version'] ?? (string) config('consent.cookie_policy_version');
+
+            $demoLoginEnabled = filter_var(
+                $flat['demo_login_enabled'] ?? true,
+                FILTER_VALIDATE_BOOLEAN
+            );
+            $merged['demo_login_enabled'] = $demoLoginEnabled ? 'true' : 'false';
+            foreach (['customer', 'barber'] as $role) {
+                $key = "demo_login_{$role}_enabled";
+                $roleEnabled = filter_var($flat[$key] ?? $demoLoginEnabled, FILTER_VALIDATE_BOOLEAN);
+                $merged[$key] = $roleEnabled ? 'true' : 'false';
+            }
 
             /** @var AnimationSettingsService $animationService */
             $animationService = app(AnimationSettingsService::class);

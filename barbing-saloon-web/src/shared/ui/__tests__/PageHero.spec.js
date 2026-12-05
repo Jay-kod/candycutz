@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import PageHero from '../PageHero.vue';
+import { publicApi } from '@/shared/api/old_publicApi';
+import { usePublicContentStore } from '@/core/stores/publicContent.store';
 
 vi.mock('@/shared/api/old_publicApi', () => ({
   publicApi: {
@@ -43,6 +47,65 @@ describe('PageHero', () => {
     expect(wrapper.find('.page-hero__image').exists()).toBe(true);
     expect(wrapper.find('.page-hero__overlay').exists()).toBe(true);
     expect(wrapper.find('.page-hero__gradient').exists()).toBe(true);
+  });
+
+  it('defaults --page-hero-height to 100 and clamps explicit heroHeight prop', () => {
+    const defaultWrapper = mountHero();
+    expect(defaultWrapper.attributes('style')).toContain('--page-hero-height: 100');
+
+    const customWrapper = mountHero({ heroHeight: 55 });
+    expect(customWrapper.attributes('style')).toContain('--page-hero-height: 55');
+
+    const lowWrapper = mountHero({ heroHeight: 10 });
+    expect(lowWrapper.attributes('style')).toContain('--page-hero-height: 25');
+
+    const highWrapper = mountHero({ heroHeight: 160 });
+    expect(highWrapper.attributes('style')).toContain('--page-hero-height: 120');
+  });
+
+  it('loads page_hero_<pageKey>_height from public settings when loadSettings is enabled', async () => {
+    publicApi.settings.mockResolvedValueOnce({
+      data: {
+        data: {
+          page_hero_about_height: 60,
+        },
+      },
+    });
+
+    const wrapper = mountHero({ loadSettings: true });
+    await flushPromises();
+
+    expect(wrapper.attributes('style')).toContain('--page-hero-height: 60');
+  });
+
+  it('reacts to Pinia store settings updates and pageKey changes', async () => {
+    setActivePinia(createPinia());
+    try {
+      const store = usePublicContentStore();
+      store.settings = {
+        page_hero_legal_height: 45,
+        page_hero_security_height: 75,
+      };
+      store.settingsLastFetched = Date.now();
+
+      const wrapper = mountHero({ pageKey: 'legal', loadSettings: true });
+      await flushPromises();
+      expect(wrapper.attributes('style')).toContain('--page-hero-height: 45');
+
+      await wrapper.setProps({ pageKey: 'security' });
+      expect(wrapper.attributes('style')).toContain('--page-hero-height: 75');
+
+      store.settings = {
+        ...store.settings,
+        page_hero_security_height: 90,
+      };
+      await nextTick();
+      await flushPromises();
+      expect(wrapper.attributes('style')).toContain('--page-hero-height: 90');
+    } finally {
+      window.sessionStorage.clear();
+      setActivePinia(undefined);
+    }
   });
 });
 

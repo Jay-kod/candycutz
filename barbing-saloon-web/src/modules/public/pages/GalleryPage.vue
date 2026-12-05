@@ -8,33 +8,35 @@
       title-setting-key="gallery_title"
       subtitle-setting-key="gallery_subtitle"
     />
-    <section class="mx-auto max-w-7xl px-4 md:px-6 pt-12 pb-24 text-[var(--color-text-primary)] min-h-[50vh]">
+    <section class="mx-auto max-w-7xl px-4 md:px-6 pt-8 sm:pt-12 pb-16 md:pb-24 text-[var(--color-text-primary)] min-h-[50vh]">
 
       <!-- Categories Filter Tabs -->
-      <div data-reveal class="flex items-center justify-center flex-wrap gap-2.5 sm:gap-3 mb-12">
-        <button
-          type="button"
-          @click="selectedCategory = 'All'"
-          class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 border capitalize"
-          :class="selectedCategory === 'All'
-            ? 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)] border-[var(--color-accent)] shadow-lg shadow-[var(--color-shadow)] scale-105'
-            : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]'"
-        >
-          All ({{ gallery.length }})
-        </button>
-        <button
-          v-for="cat in categories"
-          :key="cat"
-          type="button"
-          @click="selectedCategory = cat"
-          class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 border capitalize flex items-center gap-1.5"
-          :class="selectedCategory === cat
-            ? 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)] border-[var(--color-accent)] shadow-lg shadow-[var(--color-shadow)] scale-105'
-            : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]'"
-        >
-          <CategoryIcon v-if="getCategoryIcon(cat)" :name="getCategoryIcon(cat)" custom-class="size-4" />
-          <span>{{ formatCategory(cat) }}</span>
-        </button>
+      <div data-reveal class="-mx-4 mb-8 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mb-12 sm:overflow-visible sm:px-0 sm:pb-0">
+        <div class="flex w-max min-w-full items-center justify-start gap-2 sm:w-full sm:justify-center sm:gap-3 sm:flex-wrap">
+          <button
+            type="button"
+            @click="selectedCategory = 'All'"
+            class="min-h-11 shrink-0 rounded-full border px-4 py-2.5 text-xs font-semibold capitalize transition-all duration-200 sm:px-5 sm:text-sm"
+            :class="selectedCategory === 'All'
+              ? 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)] border-[var(--color-accent)] shadow-lg shadow-[var(--color-shadow)] scale-105'
+              : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]'"
+          >
+            All ({{ gallery.length }})
+          </button>
+          <button
+            v-for="cat in categories"
+            :key="cat"
+            type="button"
+            @click="selectedCategory = cat"
+            class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-semibold capitalize transition-all duration-200 sm:px-5 sm:text-sm"
+            :class="selectedCategory === cat
+              ? 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)] border-[var(--color-accent)] shadow-lg shadow-[var(--color-shadow)] scale-105'
+              : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]'"
+          >
+            <CategoryIcon v-if="getCategoryIcon(cat)" :name="getCategoryIcon(cat)" custom-class="size-4" />
+            <span>{{ formatCategory(cat) }}</span>
+          </button>
+        </div>
       </div>
 
       <!-- Gallery Skeleton Loader -->
@@ -55,8 +57,8 @@
           v-for="(item, index) in visibleGallery"
           :key="item.id"
           @click="openLightbox(index)"
-          data-reveal
-          class="group overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] relative block mb-6 break-inside-avoid cursor-pointer shadow-lg hover:shadow-2xl hover:shadow-[var(--color-shadow)] transition-all duration-500 hover:-translate-y-1 hover:border-[var(--color-accent)]"
+          data-reveal="image"
+          class="motion-feedback group overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] relative block mb-6 break-inside-avoid cursor-pointer shadow-lg hover:shadow-2xl hover:shadow-[var(--color-shadow)] transition-transform duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)]"
         >
           <div
             class="relative w-full overflow-hidden bg-[var(--color-bg-tertiary)]"
@@ -75,7 +77,7 @@
           </div>
 
           <!-- Hover Details Overlay -->
-          <div class="absolute inset-0 z-10 flex flex-col justify-end p-4 xs:p-6 text-white translate-y-0 sm:translate-y-6 transition-transform duration-500 sm:group-hover:translate-y-0">
+          <div v-if="!isShopEquipment(item)" class="absolute inset-0 z-10 flex flex-col justify-end p-4 xs:p-6 text-white translate-y-0 sm:translate-y-6 transition-transform duration-500 sm:group-hover:translate-y-0">
             <div class="flex items-center justify-between opacity-100 sm:opacity-0 transition-opacity duration-500 sm:group-hover:opacity-100 delay-100">
               <span class="text-[10px] uppercase tracking-[0.25em] text-[var(--color-accent)] font-bold">
                 {{ formatCategory(item.category) }}
@@ -106,6 +108,11 @@
               </svg>
             </button>
           </div>
+
+          <figcaption v-if="isShopEquipment(item)" class="border-t border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 py-3">
+            <h2 class="font-display text-base font-semibold text-[var(--color-text-primary)]">{{ item.title }}</h2>
+            <p v-if="item.description" class="mt-1 text-sm text-[var(--color-text-secondary)]">{{ item.description }}</p>
+          </figcaption>
         </article>
         </div>
 
@@ -113,7 +120,7 @@
           <button
             v-if="hasMoreGallery"
             type="button"
-            class="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-6 py-2.5 text-xs font-bold text-[var(--color-text-primary)] hover:border-[var(--color-accent)] transition-colors"
+            class="min-h-11 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-6 py-2.5 text-xs font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent)]"
             @click="showMoreWorks"
           >
             Load More Works ({{ filteredGallery.length - visibleGallery.length }} remaining)
@@ -173,15 +180,15 @@
       </button>
 
       <!-- Main Image View -->
-      <div class="relative max-h-[85vh] max-w-[90vw] w-full flex flex-col items-center justify-center p-4">
+      <div class="relative flex max-h-[85vh] w-full max-w-[92vw] flex-col items-center justify-center p-2 sm:max-w-[90vw] sm:p-4">
         <img
           v-if="filteredGallery[currentIdx]?.image_path || filteredGallery[currentIdx]?.image_url"
           :src="getImageUrl(filteredGallery[currentIdx]?.image_path || filteredGallery[currentIdx]?.image_url)"
           :alt="filteredGallery[currentIdx]?.title"
-          class="max-h-[75vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/10"
+          class="max-h-[65vh] w-auto max-w-full rounded-2xl border border-white/10 object-contain shadow-2xl sm:max-h-[75vh]"
         />
         <div class="mt-5 text-center text-white max-w-2xl">
-          <div class="flex items-center justify-center gap-3">
+          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <span class="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">
               {{ formatCategory(filteredGallery[currentIdx]?.category) }}
             </span>
@@ -216,7 +223,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated, nextTick } from 'vue';
+import { ref, computed, watch, inject, onMounted, onUnmounted, onActivated, onDeactivated, nextTick } from 'vue';
 import PublicLayout from '../../../core/layouts/PublicLayout.vue';
 import PageHero from '@/shared/ui/PageHero.vue';
 import CategoryIcon from '@/shared/ui/CategoryIcon.vue';
@@ -225,6 +232,7 @@ import { useScrollReveal } from '../../../core/composables/useScrollReveal';
 import { getStorageUrl as getImageUrl } from '@/core/utils/url';
 
 const { init: initScrollReveal } = useScrollReveal();
+const publicScroll = inject('publicScroll', null);
 const publicStore = usePublicContentStore();
 
 const backendCategories = computed(() => publicStore.galleryCategories || []);
@@ -252,6 +260,8 @@ const resolveGallerySrc = (item) => {
   }
   return full ? getImageUrl(full) : '';
 };
+
+const isShopEquipment = (item) => String(item?.category || '').toLowerCase() === 'shop-equipment';
 
 const onImgError = (item) => {
   if (item?.id && item?.thumbnail_url && !failedThumbs.value[item.id]) {
@@ -299,6 +309,12 @@ const showMoreWorks = () => {
 
 watch(selectedCategory, () => {
   visibleLimit.value = 9;
+  initScrollReveal();
+});
+
+watch(isLightboxOpen, (open) => {
+  if (open) publicScroll?.pause?.();
+  else publicScroll?.resume?.();
 });
 
 const openLightbox = (index) => {
@@ -335,11 +351,11 @@ const setupProgressiveObserver = () => {
   sentinelObserver.observe(loadMoreSentinel.value);
 };
 
-const fetchContent = async () => {
+const fetchContent = async (force = false) => {
   try {
     await Promise.all([
-      publicStore.getGallery(),
-      publicStore.getGalleryCategories()
+      publicStore.getGallery(force),
+      publicStore.getGalleryCategories(force)
     ]);
   } catch (error) {
     console.error('Failed to load gallery data:', error);
@@ -353,11 +369,11 @@ const fetchContent = async () => {
 };
 
 onMounted(() => {
-  fetchContent();
+  fetchContent(false);
 });
 
 onActivated(() => {
-  fetchContent();
+  fetchContent(true);
 });
 
 onDeactivated(() => {

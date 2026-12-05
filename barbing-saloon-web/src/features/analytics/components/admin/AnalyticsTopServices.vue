@@ -1,14 +1,14 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C]/90 p-5 sm:p-6 backdrop-blur-xl shadow-xl">
+  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-5 sm:p-6 backdrop-blur-xl shadow-xl">
     <div class="flex items-center justify-between mb-4">
       <div>
-        <h2 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-          Top Performing <span class="bg-gradient-to-r from-amber-400 to-[#FF6700] bg-clip-text text-transparent">Services</span>
+        <h2 class="font-display text-lg sm:text-xl font-bold text-theme-text flex items-center gap-2">
+          Top Performing <span class="text-admin-dark dark:text-admin-light">Services</span>
         </h2>
-        <p class="text-xs text-white/50">Services ranked by customer volume and generated turnover.</p>
+        <p class="text-xs text-theme-muted">Services ranked by customer volume and generated turnover.</p>
       </div>
 
-      <span class="text-xs font-semibold text-white/40">
+      <span class="text-xs font-semibold text-theme-muted">
         {{ services.length }} tracked
       </span>
     </div>
@@ -18,7 +18,7 @@
       <div
         v-for="(svc, idx) in services"
         :key="svc.name || idx"
-        class="group relative overflow-hidden rounded-xl border border-white/[0.06] bg-[#0B0F13]/60 p-3.5 transition-all duration-200 hover:border-white/20 hover:bg-[#0B0F13]/90"
+        class="group relative overflow-hidden rounded-xl border border-theme-border bg-theme-surface-subtle p-3.5 transition-all duration-200 hover:border-admin/30 hover:bg-theme-surface-hover"
       >
         <div class="flex items-center justify-between gap-3">
           <!-- Rank & Service Info -->
@@ -26,20 +26,20 @@
             <span
               class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold font-mono"
               :class="[
-                idx === 0 ? 'bg-amber-400/20 text-amber-400 border border-amber-400/30' :
-                idx === 1 ? 'bg-slate-300/20 text-slate-300 border border-slate-300/30' :
-                idx === 2 ? 'bg-amber-700/20 text-amber-600 border border-amber-700/30' :
-                'bg-white/5 text-white/40 border border-white/5'
+                idx === 0 ? 'bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-400/20 dark:text-amber-400 dark:border-amber-400/30' :
+                idx === 1 ? 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-300/20 dark:text-slate-300 dark:border-slate-300/30' :
+                idx === 2 ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-700/20 dark:text-amber-500 dark:border-amber-700/30' :
+                'bg-theme-surface text-theme-muted border border-theme-border'
               ]"
             >
               #{{ idx + 1 }}
             </span>
 
             <div class="min-w-0">
-              <p class="truncate text-xs sm:text-sm font-semibold text-white group-hover:text-[#FF6700] transition-colors">
+              <p class="truncate text-xs sm:text-sm font-semibold text-theme-text group-hover:text-admin-dark dark:group-hover:text-admin-light transition-colors">
                 {{ svc.name }}
               </p>
-              <p class="text-[11px] text-white/40">
+              <p class="text-[11px] text-theme-muted">
                 {{ Number(svc.count || 0) }} completed bookings
               </p>
             </div>
@@ -47,17 +47,17 @@
 
           <!-- Revenue -->
           <div class="text-right shrink-0">
-            <p class="font-display text-xs sm:text-sm font-bold text-emerald-400 tabular-nums">
+            <p class="font-display text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
               ₦{{ formatCurrency(svc.revenue) }}
             </p>
-            <p class="text-[10px] text-white/40 tabular-nums">
+            <p class="text-[10px] text-theme-muted tabular-nums">
               {{ computeRevenueShare(svc.revenue) }}% share
             </p>
           </div>
         </div>
 
         <!-- Relative Progress Bar -->
-        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.04]">
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-theme-surface">
           <div
             class="h-full rounded-full bg-gradient-to-r from-amber-400 to-[#FF6700] transition-all duration-700"
             :style="{ width: `${computeRelativeBarWidth(svc.count)}%` }"
@@ -66,7 +66,7 @@
       </div>
 
       <!-- Empty State -->
-      <div v-if="services.length === 0" class="py-8 text-center text-xs text-white/40">
+      <div v-if="services.length === 0" class="py-8 text-center text-xs text-theme-muted">
         No service booking records found for the selected range.
       </div>
     </div>

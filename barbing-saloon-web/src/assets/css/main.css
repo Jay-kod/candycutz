@@ -9,7 +9,7 @@
 :root[data-theme="light"],
 [data-theme="light"],
 .light {
-  /* Theme Variable Contract (Light Mode - Default) */
+  /* Theme Variable Contract (Light Mode - Porcelain Crystal & Vivid Gold/Orange) */
   --color-bg-primary: #FAF9F6;
   --color-bg-secondary: #FFFFFF;
   --color-bg-tertiary: #F4F1EA;
@@ -19,13 +19,26 @@
   --color-text-muted: #9CA3AF;
   --color-border: rgba(0, 0, 0, 0.10);
   --color-border-subtle: rgba(0, 0, 0, 0.06);
-  --color-accent: #CC7A00;
-  --color-accent-hover: #B45309;
+  --color-accent: #E67600;
+  --color-accent-hover: #FF8800;
   --color-accent-foreground: #FFFFFF;
-  --color-danger: #DC2626;
-  --color-success: #16A34A;
-  --color-warning: #D97706;
+  --color-sidebar-active-bg: #F1F1F3;
+  --color-sidebar-active-border: rgba(17, 24, 39, 0.06);
+  --color-sidebar-active-glow: var(--color-accent);
+  --color-danger: #E11D48;
+  --color-success: #059669;
+  --color-warning: #EA580C;
   --color-shadow: rgba(0, 0, 0, 0.08);
+
+  /* High-Contrast OLED Specular Surface & Sheen Tokens (Light Mode) */
+  --oled-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(250, 248, 243, 0.96) 100%);
+  --oled-glass-bg: rgba(255, 255, 255, 0.86);
+  --oled-specular-rim: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(17, 24, 39, 0.04);
+  --oled-shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 14px 32px -14px rgba(17, 24, 39, 0.11);
+  --oled-shadow-card-hover: 0 2px 10px rgba(230, 118, 0, 0.12), 0 22px 44px -14px rgba(17, 24, 39, 0.16);
+  --oled-btn-primary-bg: linear-gradient(135deg, #FFA31A 0%, #EE7C00 52%, #CC5A00 100%);
+  --oled-btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 24px -6px rgba(238, 124, 0, 0.48);
+  --oled-gold-rim: rgba(238, 124, 0, 0.52);
 
   /* iOS Design Tokens (Light Mode) */
   --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", 'Inter', sans-serif;
@@ -82,40 +95,65 @@
 :root[data-theme="dark"],
 [data-theme="dark"],
 .dark {
-  /* Theme Variable Contract (Dark Mode) */
-  --color-bg-primary: #0D0D0D;
-  --color-bg-secondary: #141418;
-  --color-bg-tertiary: #1F1F24;
-  --color-bg-input: #16161A;
+  /* Theme Variable Contract (True OLED Obsidian Mode) */
+  --color-bg-primary: #060608;
+  --color-bg-secondary: #0D0E13;
+  --color-bg-tertiary: #161820;
+  --color-bg-input: #101118;
   --color-text-primary: #FAFAF8;
   --color-text-secondary: #A1A1AA;
   --color-text-muted: #71717A;
-  --color-border: rgba(255, 255, 255, 0.12);
+  --color-border: rgba(255, 255, 255, 0.11);
   --color-border-subtle: rgba(255, 255, 255, 0.06);
-  --color-accent: #FF9900;
-  --color-accent-hover: #FFB84D;
-  --color-accent-foreground: #0D0D0D;
-  --color-danger: #EF4444;
-  --color-success: #10B981;
-  --color-warning: #F59E0B;
-  --color-shadow: rgba(0, 0, 0, 0.65);
+  --color-accent: #FF8800;
+  --color-accent-hover: #FFA726;
+  --color-accent-foreground: #09090B;
+  --color-sidebar-active-bg: rgba(255, 255, 255, 0.09);
+  --color-sidebar-active-border: rgba(255, 255, 255, 0.04);
+  --color-sidebar-active-glow: var(--color-accent);
+  --color-danger: #FF3B5C;
+  --color-success: #00DC8A;
+  --color-warning: #FFB000;
+  --color-shadow: rgba(0, 0, 0, 0.85);
+
+  /* High-Contrast OLED Specular Surface & Sheen Tokens (Dark Mode) */
+  --oled-card-bg: linear-gradient(180deg, rgba(22, 23, 30, 0.94) 0%, rgba(10, 11, 15, 0.98) 100%);
+  --oled-glass-bg: rgba(10, 11, 15, 0.82);
+  --oled-specular-rim: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --oled-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.72), 0 18px 44px -14px rgba(0, 0, 0, 0.88);
+  --oled-shadow-card-hover: 0 2px 14px rgba(255, 136, 0, 0.22), 0 24px 54px -12px rgba(0, 0, 0, 0.94);
+  --oled-btn-primary-bg: linear-gradient(135deg, #FFB81C 0%, #FF8400 50%, #E05E00 100%);
+  --oled-btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 28px -6px rgba(255, 136, 0, 0.52);
+  --oled-gold-rim: rgba(255, 168, 38, 0.58);
 
   /* iOS Design Tokens (Dark Mode) */
-  --ios-material-ultra-thin: rgba(18, 18, 22, 0.84);
+  --ios-material-ultra-thin: rgba(12, 13, 18, 0.86);
   --ios-separator: rgba(235, 235, 245, 0.14);
   --ios-grouped-bg: #000000;
-  --ios-grouped-card: #1C1C1E;
+  --ios-grouped-card: #121318;
 
   /* Existing token compatibility */
-  --color-bg: #0D0D0D;
-  --color-surface: #141418;
-  --color-surface-subtle: #1F1F24;
-  --color-surface-hover: #1A1A20;
+  --color-bg: #060608;
+  --color-surface: #0D0E13;
+  --color-surface-subtle: #161820;
+  --color-surface-hover: #14161E;
   --color-text: #FAFAF8;
   --color-text-muted: #9CA3AF;
-  --color-accent: #FF9900;
-  --color-accent-hover: #FFB84D;
-  --color-border: rgba(255, 255, 255, 0.12);
+  --color-accent: #FF8800;
+  --color-accent-hover: #FFA726;
+  --color-border: rgba(255, 255, 255, 0.11);
+}
+
+@supports (color: color(display-p3 1 0.5 0)) {
+  :root[data-theme="dark"],
+  [data-theme="dark"],
+  .dark {
+    --color-accent: color(display-p3 1 0.54 0);
+    --color-accent-hover: color(display-p3 1 0.68 0.14);
+    --color-success: color(display-p3 0.04 0.9 0.56);
+    --color-danger: color(display-p3 1 0.22 0.34);
+    --color-warning: color(display-p3 1 0.72 0.02);
+  }
 }
 
 html {
@@ -135,6 +173,14 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: none;
+}
+
+html.public-scroll-locked {
+  overflow: hidden;
+}
+
+:where([id]) {
+  scroll-margin-top: 6rem;
 }
 
 /* ============================================================
@@ -243,6 +289,38 @@ p.text-left-forced,
   transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
+}
+
+/* Origin-anchored radial View Transition reveal when toggling Light <-> Dark */
+html.theme-view-transitioning *:not(.theme-toggle-switch):not(.theme-toggle-switch *),
+html.theme-view-transitioning *:not(.theme-toggle-switch):not(.theme-toggle-switch *)::before,
+html.theme-view-transitioning *:not(.theme-toggle-switch):not(.theme-toggle-switch *)::after {
+  transition-duration: 0ms !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-view-transitioning::view-transition-new(root) {
+  animation: theme-reveal-circle 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes theme-reveal-circle {
+  from {
+    clip-path: circle(0px at var(--theme-reveal-x, 50vw) var(--theme-reveal-y, 50vh));
+  }
+  to {
+    clip-path: circle(var(--theme-reveal-r, 150vmax) at var(--theme-reveal-x, 50vw) var(--theme-reveal-y, 50vh));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-view-transitioning::view-transition-new(root) {
+    animation: none !important;
+  }
 }
 
 /* ============================================================
@@ -416,54 +494,183 @@ a:not(.btn):not([role="button"]):active,
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
-/* ============================================================
-   Scroll Reveal Animations (2026 — native CSS scroll-driven)
-   Using the View Timeline API: animation progress is tied to
-   how far the element has entered the viewport. Zero JavaScript,
-   GPU-accelerated (transform + opacity only), automatic reverse.
-   ============================================================ */
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+/* Scroll reveals are opt-in only after JavaScript successfully observes them. */
+[data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 520ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+[data-reveal][data-motion-pending] {
+  opacity: 0;
+  transform: translateY(18px);
+  will-change: opacity, transform;
+}
+
+[data-reveal='left'][data-motion-pending] {
+  transform: translateX(-18px);
+}
+
+[data-reveal='right'][data-motion-pending] {
+  transform: translateX(18px);
+}
+
+[data-reveal='line'][data-motion-pending] {
+  transform: scaleX(0);
+  transform-origin: center;
+}
+
+[data-reveal].revealed {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+[data-reveal='line'].revealed {
+  transform: scaleX(1);
+}
+
+[data-scroll-parallax] {
+  transform: translate3d(0, calc(var(--p, 0) * var(--parallax-y, -32px)), 0) scale(var(--parallax-scale, 1));
+  will-change: transform;
+}
+
+@media (max-width: 767px) {
+  [data-reveal='left'][data-motion-pending],
+  [data-reveal='right'][data-motion-pending] {
+    transform: translateY(18px);
   }
 }
 
-@supports (animation-timeline: view()) {
-  [data-reveal] {
-    opacity: 0;
-    animation: reveal-up linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 40%;
-    /* Variable-driven stagger, read via inline style="--reveal-delay" */
-    animation-delay: var(--reveal-delay, 0s);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    [data-reveal] {
-      opacity: 1;
-      animation: none;
-    }
+  [data-reveal],
+  [data-scroll-parallax] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .motion-magnetic {
+    translate: none !important;
+    transition: none !important;
+  }
+
+  .motion-spotlight::after {
+    opacity: 0 !important;
+    transition: none !important;
+  }
+
+  .motion-tilt,
+  .motion-feedback {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .action-dropdown-menu {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .public-nav-shell,
+  .public-brand__mark {
+    transition: none !important;
+  }
+
+  .public-page-enter-active,
+  .public-page-leave-active {
+    transition: none !important;
   }
 }
 
-/* Fallback for browsers without scroll-timeline support (Firefox < 121)
-   — driven by the existing IntersectionObserver composable.
-   Handled below via `.no-scroll-timeline` gate to avoid double animation. */
-@supports not (animation-timeline: view()) {
-  [data-reveal] {
-    opacity: 0;
-    transform: translateY(30px);
-    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+.public-page-enter-active,
+.public-page-leave-active {
+  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.public-page-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+}
+
+.public-page-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -4px, 0);
+}
+
+.public-layout :where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.public-layout .motion-feedback {
+  transition: transform 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .public-layout .motion-feedback:hover {
+    transform: translateY(-2px);
   }
-  [data-reveal].revealed {
-    opacity: 1;
-    transform: translateY(0);
-  }
+}
+
+.public-layout .motion-feedback:active {
+  transform: scale(0.98);
+}
+
+.motion-magnetic {
+  translate: var(--motion-magnetic-x, 0px) var(--motion-magnetic-y, 0px);
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.motion-magnetic-active {
+  transition: none;
+}
+
+.motion-spotlight {
+  --mx: 50%;
+  --my: 50%;
+}
+
+.motion-spotlight::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    180px circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--color-accent) 9%, transparent),
+    transparent 78%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.motion-spotlight-active {
+  border-color: color-mix(in srgb, var(--color-accent) 48%, var(--color-border));
+}
+
+.motion-spotlight-active::after {
+  opacity: 1;
+}
+
+.motion-tilt {
+  transform-style: preserve-3d;
+  transition: transform 180ms ease-out;
+}
+
+.action-dropdown-menu {
+  transition-property: opacity, transform;
+}
+
+.motion-tilt-active {
+  transform: perspective(900px) rotateX(var(--motion-tilt-x, 0deg)) rotateY(var(--motion-tilt-y, 0deg));
 }
 
 /* ============================================================
@@ -639,4 +846,78 @@ a:not(.btn):not([role="button"]):active,
 
 .custom-scrollbar {
   -webkit-overflow-scrolling: touch;
+}
+
+/* ============================================================
+   OLED Display Specular & Glass Luxury Finish (Global)
+   - Simulates true OLED contrast, top-bezel glass catch, and
+     silk metallic gold sheen across standard and high-gamut displays.
+   ============================================================ */
+.oled-surface {
+  background-image: var(--oled-card-bg);
+  box-shadow: var(--oled-specular-rim), var(--oled-shadow-card);
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms ease,
+    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oled-surface:hover {
+  box-shadow: var(--oled-specular-rim), var(--oled-shadow-card-hover);
+}
+
+.oled-glass {
+  background: var(--oled-glass-bg);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  box-shadow: var(--oled-specular-rim), var(--oled-shadow-card);
+}
+
+.oled-btn-gloss {
+  position: relative;
+  overflow: hidden;
+  background-image: var(--oled-btn-primary-bg);
+  box-shadow: var(--oled-btn-primary-shadow);
+}
+
+.oled-btn-gloss::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -65%;
+  width: 48%;
+  transform: skewX(-24deg) translateX(0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.oled-btn-gloss:hover::after {
+  transform: skewX(-24deg) translateX(420%);
+}
+
+/* Automatic subtle specular crystal rim on theme-bound elevated cards */
+[data-theme="dark"] .rounded-2xl[class*="border"][class*="bg-[var(--color-bg-secondary)]"],
+[data-theme="dark"] .rounded-3xl[class*="border"][class*="bg-[var(--color-bg-secondary)]"],
+[data-theme="dark"] .rounded-\[1\.75rem\][class*="border"][class*="bg-[var(--color-bg-secondary)]"],
+[data-theme="dark"] .rounded-\[2rem\][class*="border"][class*="bg-[var(--color-bg-secondary)]"] {
+  background-image: var(--oled-card-bg);
+  box-shadow: var(--oled-specular-rim), var(--oled-shadow-card);
+}
+
+[data-theme="light"] .rounded-2xl[class*="border"][class*="bg-[var(--color-bg-secondary)]"],
+[data-theme="light"] .rounded-3xl[class*="border"][class*="bg-[var(--color-bg-secondary)]"],
+[data-theme="light"] .rounded-\[1\.75rem\][class*="border"][class*="bg-[var(--color-bg-secondary)]"],
+[data-theme="light"] .rounded-\[2rem\][class*="border"][class*="bg-[var(--color-bg-secondary)]"] {
+  box-shadow: var(--oled-specular-rim), var(--oled-shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oled-btn-gloss::after {
+    display: none;
+  }
 }

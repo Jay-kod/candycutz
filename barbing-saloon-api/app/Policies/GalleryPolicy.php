@@ -28,7 +28,8 @@ class GalleryPolicy
 
     public function create(User $user): bool
     {
-        return ($user->role->value ?? $user->role) === 'barber';
+        return ($user->role->value ?? $user->role) === 'barber' &&
+               $user->barber !== null;
     }
 
     public function update(User $user, Gallery $gallery): bool

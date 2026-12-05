@@ -669,3 +669,92 @@ it('characterises POST /auth/logout', function () {
     $responseAuth = $this->actingAs($user)->postJson('/api/v1/auth/logout');
     expect(in_array($responseAuth->status(), [200, 204, 500, 401]))->toBeTrue();
 });
+
+it('clearly reports wrong password vs wrong email or wrong username on login', function () {
+    User::factory()->customer()->create([
+        'email' => 'specific-login@example.com',
+        'username' => 'specific_user',
+        'password' => Hash::make('RightPassword123!'),
+    ]);
+
+    // 1. Right email + wrong password -> targets password specifically
+    $wrongPass = $this->postJson('/api/v1/auth/login', [
+        'identity' => 'specific-login@example.com',
+        'password' => 'TotallyWrongPass!',
+    ]);
+    $wrongPass->assertStatus(401)
+        ->assertJsonPath('error.code', 'AUTH_INVALID_CREDENTIALS')
+        ->assertJsonPath('error.details.field_errors.password.0', 'Wrong password. Please check your password and try again.');
+    expect($wrongPass->json('error.message'))->toContain('Wrong password');
+    expect($wrongPass->json('error.details.field_errors.email'))->toBeNull();
+
+    // 2. Wrong email -> targets email/identity specifically
+    $wrongEmail = $this->postJson('/api/v1/auth/login', [
+        'identity' => 'missing-email@example.com',
+        'password' => 'RightPassword123!',
+    ]);
+    $wrongEmail->assertStatus(401)
+        ->assertJsonPath('error.code', 'AUTH_INVALID_CREDENTIALS');
+    expect($wrongEmail->json('error.message'))->toContain('Wrong email');
+    expect($wrongEmail->json('error.details.field_errors.email.0'))->toContain('Wrong email');
+    expect($wrongEmail->json('error.details.field_errors.password'))->toBeNull();
+
+    // 3. Wrong username -> targets username specifically
+    $wrongUsername = $this->postJson('/api/v1/auth/login', [
+        'identity' => 'unknown_handle',
+        'password' => 'RightPassword123!',
+    ]);
+    $wrongUsername->assertStatus(401)
+        ->assertJsonPath('error.code', 'AUTH_INVALID_CREDENTIALS');
+    expect($wrongUsername->json('error.message'))->toContain('Wrong username');
+    expect($wrongUsername->json('error.details.field_errors.email.0'))->toContain('Wrong username');
+    expect($wrongUsername->json('error.details.field_errors.password'))->toBeNull();
+});
+
+it('returns specific field error summary instead of generic invalid data message on registration errors', function () {
+    User::factory()->customer()->create([
+        'email' => 'taken-user@example.com',
+        'username' => 'taken_handle',
+    ]);
+
+    $badEmail = $this->postJson('/api/v1/auth/register', [
+        'name' => 'Jane Customer',
+        'phone' => 'invalidphone',
+        'email' => 'not-an-email',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
+    ]);
+
+    $badEmail->assertStatus(422)
+        ->assertJsonValidationErrors(['email', 'phone']);
+    expect($badEmail->json('message'))->not->toBe('The given data was invalid.');
+    expect($badEmail->json('message'))->toContain('Invalid email address');
+    expect($badEmail->json('errors.phone.0'))->toContain('Invalid phone number');
+
+    $badPhoneOnly = $this->postJson('/api/v1/auth/register', [
+        'name' => 'Jane Customer',
+        'phone' => 'abc',
+        'email' => 'valid-email@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
+    ]);
+
+    $badPhoneOnly->assertStatus(422)
+        ->assertJsonValidationErrors(['phone']);
+    expect($badPhoneOnly->json('message'))->toContain('Invalid phone number');
+
+    $duplicateEmail = $this->postJson('/api/v1/auth/register', [
+        'name' => 'Jane Customer',
+        'phone' => '08012345678',
+        'email' => 'taken-user@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
+    ]);
+
+    $duplicateEmail->assertStatus(422)
+        ->assertJsonValidationErrors(['email']);
+    expect($duplicateEmail->json('message'))->toContain('already registered');
+});

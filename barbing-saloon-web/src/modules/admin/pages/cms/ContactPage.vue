@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6 animate-fade-in pb-16">
+  <div class="space-y-6 animate-fade-in pb-16 text-theme-text">
     <!-- Header: Ambient luxury hero, live clock & primary actions -->
     <ContactHeader 
       :saving="saving" 
@@ -33,6 +33,7 @@
           :content="content"
           :preview-image="previewImage"
           :hero-opacity="heroOpacity"
+          :hero-height="heroHeight"
           :extracted-map-src="extractedMapSrc"
           :active-contact-preview-list="activeContactPreviewList"
           :active-contact-preview-count="activeContactPreviewCount"
@@ -48,6 +49,7 @@
             ref="heroFormRef"
             :content="content"
             v-model:hero-opacity="heroOpacity"
+            v-model:hero-height="heroHeight"
             :preview-image="previewImage"
             @image-selected="selectImage"
             @clear-image="handleClearImage"
@@ -86,11 +88,11 @@
         </div>
 
         <!-- Bottom Action Bar -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#12161C] p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-          <div class="flex items-center gap-2.5 text-xs text-white/50">
-            <span class="h-2 w-2 rounded-full" :class="isDirty ? 'bg-amber-400' : 'bg-emerald-400'"></span>
+        <div class="rounded-2xl border border-theme-border bg-theme-surface p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+          <div class="flex items-center gap-2.5 text-xs text-theme-muted">
+            <span class="h-2 w-2 rounded-full" :class="isDirty ? 'bg-amber-600 dark:bg-amber-400' : 'bg-emerald-600 dark:bg-emerald-400'"></span>
             <span>{{ isDirty ? 'Unsaved modifications pending' : 'All contact settings in sync with production' }}</span>
-            <span v-if="lastSaved" class="text-white/30">• Last synced {{ lastSaved }}</span>
+            <span v-if="lastSaved" class="text-theme-muted/80">• Last synced {{ lastSaved }}</span>
           </div>
 
           <button 
@@ -134,6 +136,7 @@ const {
   isDirty,
   activeTab,
   heroOpacity,
+  heroHeight,
   previewImage,
   platformsList,
   isOptionChecked,

@@ -17,7 +17,10 @@
 
     <div class="p-4 sm:p-8 space-y-12">
       <!-- 1. Simulated Page Hero -->
-      <div class="relative overflow-hidden rounded-3xl border border-white/10 p-8 sm:p-12 text-center bg-gradient-to-b from-[#181D24] to-[#0B0F13] shadow-inner">
+      <div
+        class="relative overflow-hidden rounded-3xl border border-white/10 p-8 sm:p-12 text-center bg-gradient-to-b from-[#181D24] to-[#0B0F13] shadow-inner flex flex-col items-center justify-center"
+        :style="{ minHeight: `${resolvedHeroHeight}vh` }"
+      >
         <p class="text-xs uppercase tracking-[0.3em] text-amber-400 font-bold mb-2">Grooming Menu</p>
         <h1 class="font-display text-3xl sm:text-5xl text-white font-bold tracking-tight">
           {{ content.services_title || 'Our Premium Services' }}
@@ -86,12 +89,21 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+import { clampHeroHeight } from '@/core/utils/heroHeight';
+
+const props = defineProps({
   content: {
     type: Object,
     required: true
+  },
+  heroHeight: {
+    type: Number,
+    default: 100
   }
 });
+
+const resolvedHeroHeight = computed(() => clampHeroHeight(props.heroHeight));
 
 defineEmits(['exit']);
 

@@ -17,6 +17,14 @@ class BlogPostResource extends JsonResource
     {
         $imageUrl = null;
         $thumbnailUrl = null;
+        $userReaction = null;
+
+        if ($request->user() && $this->relationLoaded('reactions')) {
+            $userReaction = $this->reactions
+                ->firstWhere('customer_id', $request->user()->getAuthIdentifier())
+                ?->reaction_type;
+        }
+
         if ($this->featured_image) {
             if (str_starts_with($this->featured_image, 'http') || str_starts_with($this->featured_image, 'data:')) {
                 $imageUrl = $this->featured_image;
@@ -63,6 +71,7 @@ class BlogPostResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'loves_count' => (int) ($this->relationLoaded('reactions') ? ($this->reactions->where('reaction_type', 'love')->count() ?? 0) : 0),
             'dislikes_count' => (int) ($this->relationLoaded('reactions') ? ($this->reactions->where('reaction_type', 'dislike')->count() ?? 0) : 0),
+            'user_reaction' => $userReaction,
         ];
 
         return $data;

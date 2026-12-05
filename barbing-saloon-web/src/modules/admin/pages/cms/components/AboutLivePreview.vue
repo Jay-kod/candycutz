@@ -17,7 +17,10 @@
 
     <div class="p-4 sm:p-8 space-y-12">
       <!-- 1. Simulated Page Hero -->
-      <div class="relative overflow-hidden rounded-3xl border border-white/10 p-8 sm:p-12 text-center bg-gradient-to-b from-[#181D24] to-[#0B0F13] shadow-inner">
+      <div
+        class="relative overflow-hidden rounded-3xl border border-white/10 p-8 sm:p-12 text-center bg-gradient-to-b from-[#181D24] to-[#0B0F13] shadow-inner flex flex-col items-center justify-center"
+        :style="{ minHeight: `${resolvedHeroHeight}vh` }"
+      >
         <p class="text-xs uppercase tracking-[0.3em] text-amber-400 font-bold mb-2">Our Story</p>
         <h1 class="font-display text-3xl sm:text-5xl text-white font-bold tracking-tight">About CandyCutz</h1>
         <p class="mt-3 text-xs sm:text-sm text-white/60 max-w-lg mx-auto">Our story, our craft, and the standard behind every cut.</p>
@@ -86,6 +89,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { clampHeroHeight } from '@/core/utils/heroHeight';
 
 const props = defineProps({
   content: {
@@ -103,8 +107,14 @@ const props = defineProps({
   getStorageUrl: {
     type: Function,
     required: true
+  },
+  heroHeight: {
+    type: Number,
+    default: 100
   }
 });
+
+const resolvedHeroHeight = computed(() => clampHeroHeight(props.heroHeight));
 
 defineEmits(['exit']);
 

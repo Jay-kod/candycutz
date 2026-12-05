@@ -56,9 +56,9 @@
           <p class="text-theme-muted text-xs sm:text-sm">Fill in your details to get started.</p>
         </div>
 
-        <form class="space-y-4" @submit.prevent="submitForm">
+        <form class="space-y-4" novalidate @submit.prevent="submitForm">
           <!-- General Error -->
-          <div v-if="generalError" class="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-xs text-red-400 font-medium flex items-center gap-2">
+          <div v-if="generalError" role="alert" class="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-xs text-red-600 dark:text-red-400 font-medium flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
             </svg>
@@ -71,10 +71,14 @@
             <input 
               v-model="name" 
               id="reg-name"
-              class="w-full bg-theme-surface border border-graphite rounded-lg px-4 py-3 text-theme-text text-sm font-medium placeholder-theme-muted focus:border-gold focus:ring-1 focus:ring-gold transition-all duration-300 outline-none" 
-              placeholder="John Doe" 
+              :class="[
+                'w-full bg-theme-surface border rounded-lg px-4 py-3 text-theme-text text-sm font-medium placeholder-theme-muted focus:ring-1 transition-all duration-300 outline-none',
+                errors.name ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-graphite focus:border-gold focus:ring-gold',
+              ]"
+              placeholder="John Doe"
+              @input="errors.name = ''; generalError = ''"
             />
-            <p v-if="errors.name" class="mt-1.5 text-xs text-red-400 font-medium">{{ errors.name }}</p>
+            <p v-if="errors.name" class="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium">{{ errors.name }}</p>
           </div>
 
           <!-- Phone -->
@@ -83,10 +87,14 @@
             <input 
               v-model="phone" 
               id="reg-phone"
-              class="w-full bg-theme-surface border border-graphite rounded-lg px-4 py-3 text-theme-text text-sm font-medium placeholder-theme-muted focus:border-gold focus:ring-1 focus:ring-gold transition-all duration-300 outline-none" 
-              placeholder="+234 800 000 0000" 
+              :class="[
+                'w-full bg-theme-surface border rounded-lg px-4 py-3 text-theme-text text-sm font-medium placeholder-theme-muted focus:ring-1 transition-all duration-300 outline-none',
+                errors.phone ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-graphite focus:border-gold focus:ring-gold',
+              ]"
+              placeholder="+234 800 000 0000"
+              @input="errors.phone = ''; generalError = ''"
             />
-            <p v-if="errors.phone" class="mt-1.5 text-xs text-red-400 font-medium">{{ errors.phone }}</p>
+            <p v-if="errors.phone" class="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium">{{ errors.phone }}</p>
           </div>
 
           <!-- Email -->
@@ -95,11 +103,15 @@
             <input 
               v-model="email" 
               id="reg-email"
-              class="w-full bg-theme-surface border border-graphite rounded-lg px-4 py-3 text-theme-text text-sm font-medium placeholder-theme-muted focus:border-gold focus:ring-1 focus:ring-gold transition-all duration-300 outline-none" 
+              :class="[
+                'w-full bg-theme-surface border rounded-lg px-4 py-3 text-theme-text text-sm font-medium placeholder-theme-muted focus:ring-1 transition-all duration-300 outline-none',
+                errors.email ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-graphite focus:border-gold focus:ring-gold',
+              ]"
               placeholder="you@example.com" 
-              type="email" 
+              type="email"
+              @input="errors.email = ''; generalError = ''"
             />
-            <p v-if="errors.email" class="mt-1.5 text-xs text-red-400 font-medium">{{ errors.email }}</p>
+            <p v-if="errors.email" class="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium">{{ errors.email }}</p>
           </div>
 
           <!-- Password -->
@@ -109,10 +121,14 @@
               <input 
                 v-model="password" 
                 id="reg-password"
-                class="w-full bg-theme-surface border border-graphite rounded-lg px-4 py-3 pr-12 text-theme-text text-sm font-medium placeholder-theme-muted focus:border-gold focus:ring-1 focus:ring-gold transition-all duration-300 outline-none" 
+                :class="[
+                  'w-full bg-theme-surface border rounded-lg px-4 py-3 pr-12 text-theme-text text-sm font-medium placeholder-theme-muted focus:ring-1 transition-all duration-300 outline-none',
+                  errors.password ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-graphite focus:border-gold focus:ring-gold',
+                ]"
                 :type="showPassword ? 'text' : 'password'" 
                 placeholder="Minimum 8 characters" 
                 autocomplete="new-password"
+                @input="errors.password = ''; generalError = ''"
               />
               <button 
                 type="button" 
@@ -133,7 +149,7 @@
             </div>
             <!-- Password Strength Meter -->
             <PasswordStrengthMeter :password="password" />
-            <p v-if="errors.password" class="mt-1.5 text-xs text-red-400 font-medium">{{ errors.password }}</p>
+            <p v-if="errors.password" class="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium">{{ errors.password }}</p>
           </div>
 
           <!-- Confirm Password -->
@@ -143,10 +159,14 @@
               <input 
                 v-model="passwordConfirmation" 
                 id="reg-password-confirm"
-                class="w-full bg-theme-surface border border-graphite rounded-lg px-4 py-3 pr-12 text-theme-text text-sm font-medium placeholder-theme-muted focus:border-gold focus:ring-1 focus:ring-gold transition-all duration-300 outline-none" 
+                :class="[
+                  'w-full bg-theme-surface border rounded-lg px-4 py-3 pr-12 text-theme-text text-sm font-medium placeholder-theme-muted focus:ring-1 transition-all duration-300 outline-none',
+                  errors.passwordConfirmation ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-graphite focus:border-gold focus:ring-gold',
+                ]"
                 :type="showConfirmPassword ? 'text' : 'password'" 
                 placeholder="Re-enter your password" 
                 autocomplete="new-password"
+                @input="errors.passwordConfirmation = ''; generalError = ''"
               />
               <button 
                 type="button" 
@@ -180,7 +200,7 @@
                 Passwords do not match
               </span>
             </div>
-            <p v-if="errors.passwordConfirmation" class="mt-1.5 text-xs text-red-400 font-medium">{{ errors.passwordConfirmation }}</p>
+            <p v-if="errors.passwordConfirmation" class="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium">{{ errors.passwordConfirmation }}</p>
           </div>
 
           <!-- Terms & Privacy Consent -->
@@ -191,6 +211,7 @@
                 v-model="termsAccepted"
                 type="checkbox"
                 class="mt-0.5 h-4 w-4 shrink-0 rounded border-graphite bg-theme-surface text-gold accent-gold focus:ring-gold"
+                @change="termsError = ''; generalError = ''"
               />
               <span class="text-xs leading-relaxed text-theme-muted">
                 I have read and agree to the
@@ -199,7 +220,7 @@
                 <a href="/privacy" target="_blank" rel="noopener" class="font-semibold text-gold hover:text-gold-dark underline underline-offset-2">Privacy Policy</a>.
               </span>
             </label>
-            <p v-if="termsError" class="mt-2 text-xs text-red-400 font-medium">{{ termsError }}</p>
+            <p v-if="termsError" class="mt-2 text-xs text-red-600 dark:text-red-400 font-medium">{{ termsError }}</p>
           </div>
 
           <!-- Submit Button -->
@@ -222,7 +243,7 @@
 
         <p class="mt-6 text-center text-xs text-theme-muted">
           Already have an account?
-          <RouterLink to="/customer/login" class="font-semibold text-gold hover:text-gold-dark transition-colors">Sign in</RouterLink>
+          <RouterLink :to="loginLink" class="font-semibold text-gold hover:text-gold-dark transition-colors">Sign in</RouterLink>
         </p>
       </div>
     </div>
@@ -230,19 +251,36 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useBrandIdentity } from '@/shared/composables/useBrandIdentity';
 import BrandWordmark from '@/shared/ui/BrandWordmark.vue';
 import PasswordStrengthMeter from '@/shared/ui/PasswordStrengthMeter.vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { object, string } from 'yup';
 import { useAuth } from '../composables/useAuth';
+import { sanitizeInternalRedirect } from '../store/auth.store';
+import { applyAuthFieldErrors } from '../utils/authErrorMapper';
 import SocialAuthButtons from '../components/SocialAuthButtons.vue';
 
 const { brandName, brandNameFirst, brandNameSecond, brandNameSeparator, brandGoldPart } = useBrandIdentity();
 
+const route = useRoute?.() || {};
 const router = useRouter();
-const { register, redirectAfterLogin } = useAuth();
+const { auth, register, redirectAfterLogin, setIntendedRoute } = useAuth();
+
+const redirectTarget = computed(() => sanitizeInternalRedirect(route?.query?.redirect) || auth?.intendedRoute || null);
+const loginLink = computed(() =>
+  redirectTarget.value
+    ? { path: '/customer/login', query: { redirect: redirectTarget.value } }
+    : '/customer/login'
+);
+
+onMounted(() => {
+  const explicit = sanitizeInternalRedirect(route?.query?.redirect);
+  if (explicit) {
+    setIntendedRoute?.(explicit);
+  }
+});
 
 const name = ref('');
 const phone = ref('');
@@ -264,9 +302,20 @@ const errors = reactive({
 const generalError = ref('');
 
 const schema = object({
-  name: string().required('Name is required').min(2, 'Name must be at least 2 characters'),
-  phone: string().required('Phone is required'),
-  email: string().required('Email is required').email('Enter a valid email'),
+  name: string().trim().required('Full name is required').min(2, 'Full name must be at least 2 characters'),
+  phone: string()
+    .required('Phone number is required')
+    .test('valid-phone', 'Invalid phone number. Enter a valid 7 to 18 digit phone number.', (val) => {
+      const cleaned = String(val || '').replace(/[\s\-()]+/g, '');
+      return /^\+?[0-9]{7,18}$/.test(cleaned);
+    }),
+  email: string()
+    .trim()
+    .required('Email address is required')
+    .matches(
+      /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/,
+      'Invalid email address. Please enter a valid email (e.g. name@example.com).'
+    ),
   password: string().required('Password is required').min(8, 'Password must be at least 8 characters'),
 });
 
@@ -280,18 +329,7 @@ async function submitForm() {
   errors.password = '';
   errors.passwordConfirmation = '';
 
-  if (password.value !== passwordConfirmation.value) {
-    errors.passwordConfirmation = 'Passwords do not match';
-    loading.value = false;
-    return;
-  }
-
-  if (!termsAccepted.value) {
-    termsError.value = 'You must accept the Terms of Service and Privacy Policy to create an account.';
-    loading.value = false;
-    return;
-  }
-
+  let clientValid = true;
   try {
     await schema.validate({
       name: name.value,
@@ -299,25 +337,68 @@ async function submitForm() {
       email: email.value,
       password: password.value,
     }, { abortEarly: false });
+  } catch (validationErr) {
+    if (validationErr.inner) {
+      validationErr.inner.forEach((item) => {
+        if (errors[item.path] !== undefined && !errors[item.path]) {
+          errors[item.path] = item.message;
+        }
+      });
+    }
+    clientValid = false;
+  }
 
+  if (password.value !== passwordConfirmation.value) {
+    errors.passwordConfirmation = 'Passwords do not match.';
+    clientValid = false;
+  }
+
+  if (!termsAccepted.value) {
+    termsError.value = 'Please accept the Terms of Service and Privacy Policy.';
+    clientValid = false;
+  }
+
+  if (!clientValid) {
+    generalError.value =
+      errors.name ||
+      errors.phone ||
+      errors.email ||
+      errors.password ||
+      errors.passwordConfirmation ||
+      termsError.value ||
+      'Please check the highlighted fields.';
+    loading.value = false;
+    return;
+  }
+
+  try {
     await register({
-      name: name.value,
-      phone: phone.value,
-      email: email.value,
+      name: name.value.trim(),
+      phone: phone.value.trim(),
+      email: email.value.trim(),
       password: password.value,
       password_confirmation: passwordConfirmation.value,
       terms_accepted: true,
     });
 
-    await router.push(redirectAfterLogin());
-  } catch (error) {
-    if (error.inner) {
-      error.inner.forEach((item) => {
-        errors[item.path] = item.message;
+    const destination = redirectAfterLogin(null, redirectTarget.value) || '/customer/dashboard';
+    const isBookingFlow = destination.startsWith('/customer/dashboard/book') || destination.includes('barber_id=');
+    if (auth?.isCustomer && isBookingFlow && !auth?.isEmailVerified) {
+      setIntendedRoute?.(destination);
+      await router.push({
+        path: '/customer/dashboard/verify-email',
+        query: { redirect: destination, reason: 'verification_required' },
       });
     } else {
-      generalError.value = error.message || 'Registration failed. Please try again.';
+      await router.push(destination);
     }
+  } catch (error) {
+    generalError.value = applyAuthFieldErrors(error, errors, {
+      onTermsError: (msg) => {
+        termsError.value = msg;
+      },
+      fallback: 'Registration failed. Please check the highlighted fields and try again.',
+    });
   } finally {
     loading.value = false;
   }

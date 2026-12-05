@@ -362,6 +362,15 @@ async function submit() {
       router.push('/customer/dashboard/bookings')
     }
   } catch (err) {
+    const errorCode = err.code || err.response?.data?.error?.code
+    if (errorCode === 'EMAIL_NOT_VERIFIED') {
+      toast.warning('Please verify your email address before booking.')
+      router.push({
+        path: '/customer/dashboard/verify-email',
+        query: { redirect: route.fullPath, reason: 'verification_required' },
+      })
+      return
+    }
     const errorMsg =
       err.response?.data?.error?.message ||
       err.response?.data?.message ||

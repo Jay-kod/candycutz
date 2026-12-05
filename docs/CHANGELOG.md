@@ -4,6 +4,15 @@ All notable changes, architectural consolidations, and production hardening mile
 
 ---
 
+## [Our Shop CMS] - November 2026
+* **Scope:** Shop facilities CMS, public “Our Shop” page, service tool associations, and web CMS integration.
+* **Key Deliverables:**
+  * Added facility and facility-service database structures with active-status and sort ordering.
+  * Added public and admin `/api/v1/facilities` routes with role policies, resources, validation, caching, and secure WebP uploads.
+  * Added admin management for facility create/edit/toggle/reorder/delete and service links.
+  * Added the public `/our-shop` facility gallery and service “Tools used” API data.
+  * Mobile integration remains blocked because no standalone Expo project exists in this checkout.
+
 ## [Phase 9] - Production Readiness, Disaster Recovery & Governance
 * **Date:** September 2026
 * **Scope:** Disaster recovery, health checks, CI hardening, and authoritative documentation.

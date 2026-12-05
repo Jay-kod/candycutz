@@ -12,8 +12,8 @@
       :class="[
         'fixed inset-y-0 left-0 z-50 flex flex-col h-full h-[100dvh] max-h-screen transition-all duration-300 ease-in-out',
         'lg:static lg:h-full lg:max-h-full lg:translate-x-0',
-        'sidebar-panel backdrop-blur-xl',
-        'bg-[var(--color-bg-secondary)]/95 dark:bg-[#0E131F]/95',
+        'sidebar-panel backdrop-blur-2xl backdrop-saturate-150',
+        'bg-[var(--color-bg-secondary)]/95 dark:bg-[#0A0B10]/95 dark:shadow-[inset_-1px_0_0_rgba(255,255,255,0.06)]',
         'border-r border-[var(--color-border)] dark:border-white/[0.08]',
         isMobileSidebarOpen ? 'translate-x-0 shadow-2xl shadow-black/80' : '-translate-x-full',
         isSidebarCollapsed ? 'lg:w-[88px]' : 'w-72'
@@ -21,8 +21,8 @@
     >
       <!-- Subtle Luxury Ambient Glow -->
       <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <div class="absolute -top-24 -right-24 h-56 w-56 rounded-full blur-[90px] opacity-[0.08] bg-amber-500"></div>
-        <div class="absolute -bottom-24 -left-24 h-48 w-48 rounded-full blur-[80px] opacity-[0.05] bg-amber-500"></div>
+        <div class="absolute -top-24 -right-24 h-56 w-56 rounded-full blur-[90px] opacity-[0.08] bg-[var(--color-accent)]"></div>
+        <div class="absolute -bottom-24 -left-24 h-48 w-48 rounded-full blur-[80px] opacity-[0.05] bg-[var(--color-accent)]"></div>
       </div>
 
       <!-- 1. Brand & Emblem Header -->
@@ -40,7 +40,6 @@
       >
         <SidebarNavAccordion
           :groups="groupedNavItems"
-          :portal-config="portalTheme"
           :is-collapsed="isSidebarCollapsed"
           :is-active-route="isActiveRoute"
           @group-toggled="ensureActiveItemVisible"
@@ -157,7 +156,7 @@ watch(
 <style scoped>
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(212, 175, 55, 0.45) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-accent) 45%, transparent) transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -170,10 +169,10 @@ watch(
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background-color: rgba(212, 175, 55, 0.45);
+  background-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(212, 175, 55, 0.7);
+  background-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
 }
 </style>

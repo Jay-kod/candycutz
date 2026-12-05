@@ -1,14 +1,14 @@
 <template>
-  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded-2xl border border-white/[0.08] bg-[#12161C] shadow-lg backdrop-blur-xl">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded-2xl border border-theme-border bg-theme-surface shadow-lg backdrop-blur-xl">
     <!-- Left: Day of Week Pills -->
-    <div class="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] overflow-x-auto max-w-full">
+    <div class="flex items-center gap-1.5 p-1 rounded-xl bg-theme-surface-subtle border border-theme-border overflow-x-auto max-w-full">
       <!-- All Days -->
       <button
         @click="$emit('update:dayFilter', 'all')"
         class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0"
         :class="dayFilter === 'all' 
           ? 'bg-admin text-obsidian shadow-sm' 
-          : 'text-white/60 hover:text-white hover:bg-white/[0.04]'"
+          : 'text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'"
       >
         All Days
       </button>
@@ -19,7 +19,7 @@
         class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0"
         :class="dayFilter === 'today' 
           ? 'bg-emerald-500 text-obsidian shadow-sm' 
-          : 'text-white/60 hover:text-white hover:bg-white/[0.04]'"
+          : 'text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'"
       >
         <span class="h-1.5 w-1.5 rounded-full" :class="dayFilter === 'today' ? 'bg-obsidian' : 'bg-emerald-400'"></span>
         <span>Today ({{ todayName.slice(0, 3) }})</span>
@@ -33,7 +33,7 @@
         class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0"
         :class="dayFilter === String(idx) 
           ? 'bg-admin text-obsidian shadow-sm' 
-          : 'text-white/60 hover:text-white hover:bg-white/[0.04]'"
+          : 'text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle'"
       >
         {{ day }}
       </button>
@@ -43,16 +43,16 @@
     <div class="flex flex-wrap items-center gap-3">
       <!-- Status Filter -->
       <div class="flex items-center gap-2">
-        <label for="status-filter" class="text-xs text-white/40 hidden sm:inline">Status:</label>
+        <label for="status-filter" class="text-xs text-theme-muted hidden sm:inline">Status:</label>
         <select
           id="status-filter"
           :value="statusFilter"
           @change="$emit('update:statusFilter', $event.target.value)"
-          class="bg-white/[0.04] border border-white/[0.08] text-xs text-white/80 rounded-xl px-3 py-2 outline-none focus:border-admin/50 transition-colors cursor-pointer"
+          class="bg-theme-surface-subtle border border-theme-border text-xs text-theme-text/80 rounded-xl px-3 py-2 outline-none focus:border-admin/50 transition-colors cursor-pointer"
         >
-          <option value="all" class="bg-[#12161C] text-white">All Shifts</option>
-          <option value="open" class="bg-[#12161C] text-white">Open Only</option>
-          <option value="closed" class="bg-[#12161C] text-white">Closed / Day Off</option>
+          <option value="all" class="bg-theme-surface text-theme-text">All Shifts</option>
+          <option value="open" class="bg-theme-surface text-theme-text">Open Only</option>
+          <option value="closed" class="bg-theme-surface text-theme-text">Closed / Day Off</option>
         </select>
       </div>
 
@@ -60,7 +60,7 @@
       <button
         v-if="hasActiveFilters"
         @click="$emit('reset')"
-        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 bg-white/5 text-xs text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-theme-border bg-theme-surface-subtle text-xs text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle transition-colors"
         title="Reset all filters"
       >
         <ArrowPathIcon class="h-3.5 w-3.5" />

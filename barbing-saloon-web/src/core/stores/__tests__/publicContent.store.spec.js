@@ -105,7 +105,7 @@ describe('publicContent.store', () => {
     expect(testimonials[0].comment).toBe('Review 1');
   });
 
-  it('prevents concurrent duplicate requests when revalidating', async () => {
+  it('prevents concurrent duplicate requests when revalidating and shares resolved data with all callers', async () => {
     const store = usePublicContentStore();
     let resolvePromise;
     const slowPromise = new Promise((resolve) => {
@@ -114,14 +114,34 @@ describe('publicContent.store', () => {
 
     publicApi.settings.mockReturnValueOnce(slowPromise);
 
-    const call1 = store.revalidateSettings();
-    const call2 = store.revalidateSettings();
+    const call1 = store.getSettings();
+    const call2 = store.getSettings();
 
     resolvePromise({
-      data: { data: { shop_name: 'Deduplicated' } },
+      data: { data: { shop_name: 'Deduplicated', page_hero_privacy_height: 60 } },
     });
 
-    await Promise.all([call1, call2]);
+    const [res1, res2] = await Promise.all([call1, call2]);
     expect(publicApi.settings).toHaveBeenCalledTimes(1);
+    expect(res1).toEqual({ shop_name: 'Deduplicated', page_hero_privacy_height: 60 });
+    expect(res2).toEqual({ shop_name: 'Deduplicated', page_hero_privacy_height: 60 });
+  });
+
+  it('prevents an invalidated in-flight settings fetch from overwriting cleared cache', async () => {
+    const store = usePublicContentStore();
+    let resolveStale;
+    publicApi.settings.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveStale = resolve;
+      })
+    );
+
+    const staleCall = store.getSettings();
+    store.clearSettingsCache();
+
+    resolveStale({ data: { data: { page_hero_privacy_height: 40 } } });
+    await staleCall;
+
+    expect(store.settings).toBeNull();
   });
 });

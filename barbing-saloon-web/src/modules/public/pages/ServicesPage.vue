@@ -8,14 +8,15 @@
       title-setting-key="services_title"
       subtitle-setting-key="services_subtitle"
     />
-    <section class="mx-auto max-w-7xl px-4 md:px-6 pt-12 pb-24 text-[var(--color-text-primary)] min-h-[50vh]">
+    <section class="mx-auto max-w-7xl px-4 md:px-6 pt-8 sm:pt-12 pb-16 md:pb-24 text-[var(--color-text-primary)] min-h-[50vh]">
 
       <!-- Categories Filter Tabs -->
-      <div data-reveal class="flex items-center justify-center flex-wrap gap-2.5 sm:gap-3 mb-12">
+      <div data-reveal class="-mx-4 mb-8 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mb-12 sm:overflow-visible sm:px-0 sm:pb-0">
+        <div class="flex w-max min-w-full items-center justify-start gap-2 sm:w-full sm:justify-center sm:gap-3 sm:flex-wrap">
         <button
           type="button"
           @click="selectedCategory = 'All'"
-          class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 border"
+          class="shrink-0 px-4 py-2.5 sm:px-5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 border"
           :class="selectedCategory === 'All'
             ? 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)] border-[var(--color-accent)] shadow-lg shadow-[var(--color-shadow)] scale-105'
             : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]'"
@@ -27,25 +28,26 @@
           :key="cat"
           type="button"
           @click="selectedCategory = cat"
-          class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 border"
+          class="shrink-0 px-4 py-2.5 sm:px-5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 border"
           :class="selectedCategory === cat
             ? 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)] border-[var(--color-accent)] shadow-lg shadow-[var(--color-shadow)] scale-105'
             : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]'"
         >
           {{ cat }}
         </button>
+        </div>
       </div>
 
       <!-- Loading State -->
-      <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
+      <div v-if="isLoading" class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4">
         <div
           v-for="n in 6"
           :key="n"
-          class="aspect-auto xs:aspect-[0.68] min-h-[380px] xs:min-h-[440px] sm:min-h-[460px] w-full max-w-full rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5 space-y-4 animate-pulse"
+          class="aspect-auto min-h-[320px] xs:aspect-[0.86] xs:min-h-[360px] sm:aspect-[0.8] sm:min-h-[420px] lg:aspect-[0.68] lg:min-h-[460px] w-full max-w-full rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5 space-y-4 animate-pulse"
         >
           <div class="h-8 w-2/3 rounded-lg bg-[var(--color-border-subtle)]"></div>
           <div class="h-4 w-1/3 rounded bg-[var(--color-border-subtle)]"></div>
-          <div class="mt-auto space-y-3 pt-56">
+          <div class="mt-auto space-y-3 pt-40 sm:pt-56">
             <div class="h-7 w-3/4 rounded-lg bg-[var(--color-border-subtle)]"></div>
             <div class="h-4 w-full rounded bg-[var(--color-border-subtle)]"></div>
             <div class="h-4 w-4/5 rounded bg-[var(--color-border-subtle)]"></div>
@@ -58,12 +60,12 @@
       </div>
 
       <!-- Services Grid -->
-      <div v-else-if="filteredServices.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
+      <div v-else-if="filteredServices.length > 0" class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8 xl:grid-cols-4">
         <article
           v-for="service in filteredServices"
           :key="service.id"
-          data-reveal
-          class="group relative isolate aspect-auto xs:aspect-[0.68] min-h-[380px] xs:min-h-[440px] sm:min-h-[460px] w-full max-w-full overflow-hidden rounded-[1.75rem] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]"
+          data-reveal="scale"
+          class="group relative isolate aspect-auto min-h-[320px] xs:aspect-[0.86] xs:min-h-[360px] sm:aspect-[0.8] sm:min-h-[420px] lg:aspect-[0.68] lg:min-h-[460px] w-full max-w-full overflow-hidden rounded-[1.5rem] sm:rounded-[1.75rem] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]"
         >
           <img
             v-if="resolveServiceSrc(service)"
@@ -84,15 +86,15 @@
           <div class="absolute inset-3 -z-10 rounded-[1.35rem] border border-[var(--color-border)]/50"></div>
 
           <div class="flex h-full flex-col justify-between px-4 pt-4 pb-3 sm:px-5 sm:pt-5 sm:pb-4">
-            <div class="flex items-start justify-between gap-2.5">
-              <div>
+            <div class="flex min-w-0 items-start justify-between gap-2.5">
+              <div class="min-w-0">
                 <p class="text-[8px] font-bold uppercase tracking-[0.18em] text-[var(--color-accent)]/80">CandyCutz Service</p>
-                <span class="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[var(--color-accent)]/40 bg-[var(--color-bg-primary)]/80 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-[var(--color-accent)] backdrop-blur">
+                <span class="mt-1.5 inline-flex max-w-full items-center gap-1 truncate rounded-full border border-[var(--color-accent)]/40 bg-[var(--color-bg-primary)]/80 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-[var(--color-accent)] backdrop-blur">
                   <CategoryIcon v-if="service.category?.icon" :name="service.category.icon" custom-class="size-2.5" />
                   {{ service.category?.name || service.category || 'Barbering' }}
                 </span>
               </div>
-              <div class="flex flex-col items-end gap-1.5">
+              <div class="flex shrink-0 flex-col items-end gap-1.5">
                 <span v-if="service.is_home_service_eligible" class="rounded-full border border-emerald-300/40 bg-emerald-950/60 px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-wider text-emerald-200 backdrop-blur">
                   Home service
                 </span>
@@ -106,7 +108,7 @@
             </div>
 
             <div class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-primary)]/90 p-2.5 shadow-2xl backdrop-blur-sm sm:p-3.5">
-              <h2 class="font-display text-lg font-bold leading-tight text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors">
+              <h2 class="line-clamp-2 break-words font-display text-base sm:text-lg font-bold leading-tight text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors">
                 {{ service.name }}
               </h2>
               <p class="mt-1 text-[11px] leading-relaxed text-[var(--color-text-secondary)] line-clamp-2">
@@ -118,10 +120,10 @@
                   <span class="font-display text-base font-bold text-[var(--color-accent)]">{{ formatNairaAmount(service.price) }}</span>
                 </div>
                 <RouterLink
-                  :to="`/customer/dashboard/book/${service.id}`"
-                  class="inline-flex min-h-[28px] shrink-0 items-center justify-center gap-1 rounded-md bg-[var(--color-accent)] px-2 py-1.5 text-[8px] font-bold text-[var(--color-accent-foreground)] shadow-lg transition-all duration-200 hover:scale-[1.01] hover:bg-[var(--color-accent-hover)] hover:shadow-[var(--color-shadow)]"
+                  :to="`/services/${service.id}`"
+                  class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1 rounded-md bg-[var(--color-accent)] px-2.5 py-1.5 text-[10px] font-bold text-[var(--color-accent-foreground)] shadow-lg transition-all duration-200 hover:scale-[1.01] hover:bg-[var(--color-accent-hover)] hover:shadow-[var(--color-shadow)] sm:min-h-[36px]"
                 >
-                  Book Cut
+                  View Details
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-2.5 w-2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                   </svg>
@@ -152,7 +154,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onActivated } from 'vue';
+import { ref, computed, watch, onMounted, onActivated } from 'vue';
 import { RouterLink } from 'vue-router';
 import PublicLayout from '../../../core/layouts/PublicLayout.vue';
 import PageHero from '@/shared/ui/PageHero.vue';
@@ -200,24 +202,26 @@ const filteredServices = computed(() => {
   });
 });
 
-const fetchContent = async () => {
+watch(selectedCategory, () => {
+  initScrollReveal();
+});
+
+const fetchContent = async (force = false) => {
   try {
-    await publicStore.getServices();
+    await publicStore.getServices(force);
   } catch (error) {
     console.error('Failed to load services page data:', error);
   } finally {
     isLoading.value = false;
-    setTimeout(() => {
-      initScrollReveal();
-    }, 100);
+    initScrollReveal();
   }
 };
 
 onMounted(() => {
-  fetchContent();
+  fetchContent(false);
 });
 
 onActivated(() => {
-  fetchContent();
+  fetchContent(true);
 });
 </script>

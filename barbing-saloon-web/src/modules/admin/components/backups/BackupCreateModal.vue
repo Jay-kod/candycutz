@@ -14,13 +14,9 @@ defineProps({
     type: Boolean,
     default: false,
   },
-  modelValue: {
-    type: String,
-    default: '',
-  },
 })
 
-defineEmits(['update:modelValue', 'close', 'create'])
+defineEmits(['close', 'create'])
 </script>
 
 <template>
@@ -33,7 +29,7 @@ defineEmits(['update:modelValue', 'close', 'create'])
       ></div>
 
       <!-- Modal Content -->
-      <div class="relative w-full max-w-md bg-[#0E1217] border border-white/[0.08] rounded-2xl p-6 shadow-2xl z-10 space-y-5 animate-fade-in">
+      <div class="relative w-full max-w-md bg-theme-surface border border-theme-border rounded-2xl p-6 shadow-2xl z-10 space-y-5 animate-fade-in">
         <!-- Header -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
@@ -41,14 +37,14 @@ defineEmits(['update:modelValue', 'close', 'create'])
               <PlusIcon class="w-5 h-5 text-[#FF6700]" />
             </div>
             <div>
-              <h3 class="text-base font-bold text-white tracking-tight">Generate Database Snapshot</h3>
-              <p class="text-xs text-zinc-400">Trigger full mysqldump archive of all tables</p>
+              <h3 class="text-base font-bold text-theme-text tracking-tight">Generate Database Snapshot</h3>
+              <p class="text-xs text-theme-muted">Trigger full mysqldump archive of all tables</p>
             </div>
           </div>
           <button
             type="button"
             @click="$emit('close')"
-            class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+            class="p-1.5 rounded-lg text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle transition-colors"
           >
             <XMarkIcon class="w-5 h-5" />
           </button>
@@ -56,20 +52,10 @@ defineEmits(['update:modelValue', 'close', 'create'])
 
         <!-- Form Body -->
         <div class="space-y-4">
-          <div>
-            <label class="text-xs font-semibold text-zinc-300 block mb-1.5">
-              Custom Snapshot Tag / Filename (optional)
-            </label>
-            <input
-              :value="modelValue"
-              @input="$emit('update:modelValue', $event.target.value)"
-              type="text"
-              placeholder="e.g. pre-migration-release-v2"
-              class="w-full px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-white text-xs font-mono placeholder-zinc-500 focus:outline-none focus:border-[#FF6700]/50 focus:ring-1 focus:ring-[#FF6700]/30 transition-all"
-              @keyup.enter="$emit('create')"
-            />
-            <p class="text-[10px] text-zinc-500 mt-1.5 font-mono">
-              Note: Appropriate timestamp and .sql suffix are appended automatically.
+          <div class="rounded-xl border border-theme-border bg-theme-surface-subtle px-4 py-3">
+            <p class="text-xs font-semibold text-theme-text">Automatic filename</p>
+            <p class="text-[10px] text-theme-muted mt-1 font-mono">
+              The snapshot will be named with the current date and time.
             </p>
           </div>
 
@@ -78,7 +64,7 @@ defineEmits(['update:modelValue', 'close', 'create'])
             <button
               type="button"
               @click="$emit('close')"
-              class="flex-1 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-zinc-400 text-xs font-semibold hover:text-white hover:bg-white/[0.06] transition-all"
+              class="flex-1 py-2.5 rounded-xl bg-theme-surface-subtle border border-theme-border text-theme-muted text-xs font-semibold hover:text-theme-text hover:bg-theme-surface-subtle transition-all"
             >
               Cancel
             </button>

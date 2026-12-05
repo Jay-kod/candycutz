@@ -1,17 +1,17 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12161C] p-6 lg:p-8 shadow-xl">
+  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-6 lg:p-8 shadow-xl">
     <!-- Section Header -->
-    <div class="flex items-center justify-between pb-6 mb-6 border-b border-white/[0.06]">
+    <div class="flex items-center justify-between pb-6 mb-6 border-b border-theme-border">
       <div class="flex items-center gap-3.5">
-        <div class="h-10 w-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.15)]">
+        <div class="h-10 w-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-700 dark:text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.15)]">
           <BookmarkSquareIcon class="h-5 w-5" />
         </div>
         <div>
-          <h2 class="font-display text-xl text-white tracking-tight">About Us Philosophy Teaser</h2>
-          <p class="text-xs text-white/50 mt-0.5">The introductory storytelling block showcasing the barbershop's standard of excellence.</p>
+          <h2 class="font-display text-xl text-theme-text tracking-tight">About Us Philosophy Teaser</h2>
+          <p class="text-xs text-theme-muted mt-0.5">The introductory storytelling block showcasing the barbershop's standard of excellence.</p>
         </div>
       </div>
-      <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider bg-white/[0.03] border border-white/[0.08] text-white/40">
+      <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider bg-theme-surface-subtle border border-theme-border text-theme-muted">
         Section 03
       </span>
     </div>
@@ -20,38 +20,38 @@
       <!-- Left: Copywriting Inputs -->
       <div class="space-y-5">
         <div class="space-y-2">
-          <label class="block text-xs font-bold uppercase tracking-wider text-white/70">
+          <label class="block text-xs font-bold uppercase tracking-wider text-theme-muted">
             Eyebrow / Small Title
           </label>
           <input 
             v-model="settings.about_teaser_title" 
             type="text" 
             placeholder="e.g. Our Philosophy" 
-            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs font-semibold text-white placeholder-white/20 focus:border-amber-500/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-amber-500/15 transition-all outline-none" 
+            class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-4 py-2.5 text-xs font-semibold text-theme-text placeholder:text-theme-muted focus:border-amber-500/60 focus:bg-theme-surface focus:ring-2 focus:ring-amber-500/15 transition-all outline-none"
           />
         </div>
 
         <div class="space-y-2">
-          <label class="block text-xs font-bold uppercase tracking-wider text-white/70">
+          <label class="block text-xs font-bold uppercase tracking-wider text-theme-muted">
             Main Heading / Subtitle
           </label>
           <input 
             v-model="settings.about_teaser_subtitle" 
             type="text" 
             placeholder="e.g. A Sharper Standard" 
-            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-base font-display text-white placeholder-white/20 focus:border-amber-500/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-amber-500/15 transition-all outline-none" 
+            class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-4 py-3 text-base font-display text-theme-text placeholder:text-theme-muted focus:border-amber-500/60 focus:bg-theme-surface focus:ring-2 focus:ring-amber-500/15 transition-all outline-none"
           />
         </div>
 
         <div class="space-y-2">
-          <label class="block text-xs font-bold uppercase tracking-wider text-white/70">
+          <label class="block text-xs font-bold uppercase tracking-wider text-theme-muted">
             Philosophy Story / Body Copy
           </label>
           <textarea 
             v-model="settings.about_teaser_text" 
             rows="6" 
             placeholder="Welcome to CandyCutz, where precision meets style..." 
-            class="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-xs sm:text-sm text-white/80 placeholder-white/20 focus:border-amber-500/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-amber-500/15 transition-all outline-none resize-none leading-relaxed"
+            class="w-full rounded-xl border border-theme-border bg-[var(--color-bg-input)] px-4 py-3 text-xs sm:text-sm text-theme-text placeholder:text-theme-muted focus:border-amber-500/60 focus:bg-theme-surface focus:ring-2 focus:ring-amber-500/15 transition-all outline-none resize-none leading-relaxed"
           ></textarea>
         </div>
       </div>
@@ -59,11 +59,11 @@
       <!-- Right: Side Image Showcase Dropzone -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
-          <label class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/70">
-            <PhotoIcon class="h-3.5 w-3.5 text-amber-400" />
+          <label class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-theme-muted">
+            <PhotoIcon class="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
             Philosophy Feature Image
           </label>
-          <span class="text-xs text-white/40 font-mono">
+          <span class="text-xs text-theme-muted font-mono">
             Aspect: 4:3 Studio Shot
           </span>
         </div>
@@ -103,7 +103,7 @@
             accept="image/jpeg,image/png,image/webp" 
           />
         </div>
-        <p class="text-xs text-white/40 leading-relaxed pt-1">
+        <p class="text-xs text-theme-muted leading-relaxed pt-1">
           Displays beside your philosophy statement. A clean shot of the salon interior or team in action is strongly recommended.
         </p>
       </div>

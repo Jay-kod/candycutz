@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSettingsRequest extends FormRequest
@@ -16,7 +17,7 @@ class UpdateSettingsRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return array_merge([
             'settings' => ['nullable', 'array'],
             'settings.*' => ['nullable'],
             'bank_name' => ['sometimes', 'nullable', 'string', 'max:120'],
@@ -47,8 +48,14 @@ class UpdateSettingsRequest extends FormRequest
             'settings.brand_gold_part' => ['sometimes', 'nullable', 'in:first,second'],
             'settings.brand_tagline' => ['sometimes', 'nullable', 'string', 'max:300'],
             'settings.site_description' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'settings.demo_login_enabled' => ['sometimes', 'nullable', 'in:true,false,1,0'],
+            'settings.demo_login_customer_enabled' => ['sometimes', 'nullable', 'in:true,false,1,0'],
+            'settings.demo_login_barber_enabled' => ['sometimes', 'nullable', 'in:true,false,1,0'],
+            'demo_login_enabled' => ['sometimes', 'nullable', 'in:true,false,1,0'],
+            'demo_login_customer_enabled' => ['sometimes', 'nullable', 'in:true,false,1,0'],
+            'demo_login_barber_enabled' => ['sometimes', 'nullable', 'in:true,false,1,0'],
             'hero_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
-            'page_hero_page' => ['nullable', 'required_with:page_hero_image', 'in:home,about,services,gallery,contact,privacy,terms,legal,security,cookies,account_deletion'],
+            'page_hero_page' => ['nullable', 'required_with:page_hero_image', 'in:'.implode(',', Setting::PAGE_HERO_PAGES)],
             'page_hero_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'about_teaser_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'about_shop_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
@@ -57,6 +64,6 @@ class UpdateSettingsRequest extends FormRequest
             'login_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'logo' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'favicon' => ['nullable', 'image', 'mimes:jpeg,png,webp,ico', 'max:5120'],
-        ];
+        ], Setting::pageHeroHeightRules());
     }
 }

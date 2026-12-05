@@ -24,7 +24,7 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-sm font-semibold text-theme-text">Category icon <span class="font-normal text-theme-text-muted">(optional)</span></span>
-              <span class="text-xs text-theme-text-muted">Select a real visual icon</span>
+              <span class="text-xs text-theme-text-muted">Choose a barbering icon</span>
             </div>
             <CategoryIconPicker v-model="form.icon" color-theme="gold" />
           </div>

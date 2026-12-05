@@ -28,15 +28,15 @@ defineProps({
     <div
       v-for="i in 8"
       :key="i"
-      class="h-28 rounded-2xl bg-[#12161C] border border-white/[0.06] p-4 flex flex-col justify-between animate-pulse"
+      class="h-28 rounded-2xl bg-theme-surface border border-theme-border p-4 flex flex-col justify-between animate-pulse"
     >
       <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg bg-white/[0.05]"></div>
-        <div class="w-12 h-4 rounded-full bg-white/[0.05]"></div>
+        <div class="w-8 h-8 rounded-lg bg-theme-surface-subtle"></div>
+        <div class="w-12 h-4 rounded-full bg-theme-surface-subtle"></div>
       </div>
       <div>
-        <div class="w-16 h-2.5 rounded bg-white/[0.05] mb-2"></div>
-        <div class="w-24 h-5 rounded bg-white/[0.08]"></div>
+        <div class="w-16 h-2.5 rounded bg-theme-surface-subtle mb-2"></div>
+        <div class="w-24 h-5 rounded bg-theme-surface-subtle"></div>
       </div>
     </div>
   </div>
@@ -46,12 +46,12 @@ defineProps({
       v-for="card in cards"
       :key="card.label"
       :class="[
-        'rounded-2xl p-4 border bg-[#12161C] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 group relative overflow-hidden',
+        'rounded-2xl p-4 border bg-theme-surface transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 group relative overflow-hidden',
         card.status === 'error' || card.status === 'disconnected'
           ? 'border-rose-500/30'
           : card.status === 'warning' || card.status === 'attention'
             ? 'border-amber-500/30'
-            : 'border-white/[0.08] hover:border-white/[0.18]'
+            : 'border-theme-border hover:border-theme-border'
       ]"
     >
       <!-- Top Decorative Accent Line -->
@@ -91,10 +91,10 @@ defineProps({
 
       <!-- Metric Label & Value -->
       <div>
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-0.5">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-theme-muted mb-0.5">
           {{ card.label }}
         </p>
-        <p class="text-xl font-bold tracking-tight text-white group-hover:text-emerald-400 transition-colors truncate">
+        <p class="text-xl font-bold tracking-tight text-theme-text group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors truncate">
           {{ card.value }}
         </p>
       </div>

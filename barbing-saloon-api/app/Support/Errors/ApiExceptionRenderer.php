@@ -61,8 +61,13 @@ class ApiExceptionRenderer
 
         // 2. Validation
         if ($e instanceof ValidationException) {
+            $firstMessage = collect($e->errors())->flatten()->first();
+            $message = is_string($firstMessage) && $firstMessage !== ''
+                ? $firstMessage
+                : ($e->getMessage() ?: 'The given data was invalid.');
+
             return ApiResponse::error(
-                message: 'The given data was invalid.',
+                message: $message,
                 errors: $e->errors(),
                 status: 422,
                 errorCode: ErrorCode::VALIDATION_FAILED

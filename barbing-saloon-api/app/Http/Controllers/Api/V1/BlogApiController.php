@@ -15,6 +15,7 @@ use App\Support\HtmlContentSanitizer;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
@@ -75,29 +76,66 @@ class BlogApiController
 
     public function react(Request $request, int $id): JsonResponse
     {
-        $post = BlogPost::findOrFail($id);
         $user = $request->user();
         if (! $user) {
             return ApiResponse::error('Unauthorized', [], 401);
         }
 
-        $type = $request->input('reaction_type') ?? $request->input('type') ?? 'love';
-        BlogReaction::updateOrCreate(
-            ['post_id' => $post->id, 'customer_id' => $user->id],
-            ['reaction_type' => $type]
-        );
+        $validated = $request->validate([
+            'reaction_type' => ['sometimes', 'required', 'string', 'in:love,dislike'],
+            'type' => ['sometimes', 'required', 'string', 'in:love,dislike'],
+        ]);
+        $type = $validated['reaction_type'] ?? $validated['type'] ?? 'love';
 
-        return ApiResponse::success(['status' => $type], 'Reaction saved');
+        return DB::transaction(function () use ($id, $user, $type): JsonResponse {
+            $post = BlogPost::query()->lockForUpdate()->findOrFail($id);
+            $reaction = BlogReaction::query()
+                ->where('post_id', $post->id)
+                ->where('customer_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($reaction?->reaction_type === $type) {
+                return ApiResponse::error(
+                    'You have already used this reaction. Choose a different reaction to change it.',
+                    [],
+                    409,
+                    'BLOG_REACTION_ALREADY_SET'
+                );
+            }
+
+            if ($reaction) {
+                $reaction->update(['reaction_type' => $type]);
+            } else {
+                BlogReaction::query()->create([
+                    'post_id' => $post->id,
+                    'customer_id' => $user->id,
+                    'reaction_type' => $type,
+                ]);
+            }
+
+            return ApiResponse::success([
+                'user_reaction' => $type,
+                'loves_count' => $post->reactions()->where('reaction_type', 'love')->count(),
+                'dislikes_count' => $post->reactions()->where('reaction_type', 'dislike')->count(),
+            ], 'Reaction saved');
+        });
     }
 
     public function removeReaction(Request $request, int $id): JsonResponse
     {
-        $user = $request->user();
-        if ($user) {
-            BlogReaction::where('post_id', $id)->where('customer_id', $user->id)->delete();
+        if (! $request->user()) {
+            return ApiResponse::error('Unauthorized', [], 401);
         }
 
-        return ApiResponse::success(null, 'Reaction removed');
+        BlogPost::findOrFail($id);
+
+        return ApiResponse::error(
+            'Reactions cannot be removed. Choose a different reaction to change your response.',
+            [],
+            409,
+            'BLOG_REACTION_CANNOT_BE_REMOVED'
+        );
     }
 
     public function store(Request $request): JsonResponse

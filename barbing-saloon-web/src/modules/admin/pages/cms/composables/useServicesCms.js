@@ -4,6 +4,11 @@ import { useToast } from '@/core/composables/useToast';
 import api from '@/shared/api/client';
 import { getStorageUrl } from '@/core/utils/url';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
+import {
+  clampHeroHeight,
+  DEFAULT_PAGE_HERO_HEIGHT,
+  resolveHeroHeightFromSettings
+} from '@/core/utils/heroHeight';
 
 export function useServicesCms() {
   const toast = useToast();
@@ -24,6 +29,7 @@ export function useServicesCms() {
   const heroImageFile = ref(null);
   const heroImageInput = ref(null);
   const heroOpacity = ref(76);
+  const heroHeight = ref(DEFAULT_PAGE_HERO_HEIGHT);
   const removeHeroImage = ref(false);
   const heroPreviewUrl = ref('');
 
@@ -45,6 +51,7 @@ export function useServicesCms() {
       content: content.value,
       heroImage: currentHeroImage.value,
       heroOpacity: heroOpacity.value,
+      heroHeight: heroHeight.value,
     });
   });
 
@@ -57,27 +64,36 @@ export function useServicesCms() {
     return Array.from(set);
   });
 
+  let latestFetchToken = 0;
+
   const fetchContent = async () => {
+    const token = ++latestFetchToken;
     loading.value = true;
     try {
       const response = await api.get('/v1/admin/settings');
+      if (token !== latestFetchToken) return;
       const data = response.data?.data;
       if (data) {
         if (data.services_title) content.value.services_title = data.services_title;
         if (data.services_subtitle) content.value.services_subtitle = data.services_subtitle;
         currentHeroImage.value = data.page_hero_services_image || '';
         heroOpacity.value = Number(data.page_hero_services_overlay_opacity ?? 76);
+        heroHeight.value = resolveHeroHeightFromSettings(data, 'services');
         initialSnapshot.value = JSON.stringify({
           content: content.value,
           heroImage: currentHeroImage.value,
           heroOpacity: heroOpacity.value,
+          heroHeight: heroHeight.value,
         });
         lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       }
     } catch (error) {
+      if (token !== latestFetchToken) return;
       console.error('Failed to load services CMS settings:', error);
     } finally {
-      loading.value = false;
+      if (token === latestFetchToken) {
+        loading.value = false;
+      }
     }
   };
 
@@ -113,10 +129,14 @@ export function useServicesCms() {
   };
 
   const saveContent = async () => {
+    if (saving.value) return;
     if (!content.value.services_title) {
       toast.error('Please enter a services page title.');
       return;
     }
+
+    const normalizedHeight = clampHeroHeight(heroHeight.value, DEFAULT_PAGE_HERO_HEIGHT);
+    heroHeight.value = normalizedHeight;
 
     saving.value = true;
     try {
@@ -124,6 +144,7 @@ export function useServicesCms() {
       formData.append('settings[services_title]', content.value.services_title);
       formData.append('settings[services_subtitle]', content.value.services_subtitle);
       formData.append('settings[page_hero_services_overlay_opacity]', String(heroOpacity.value));
+      formData.append('settings[page_hero_services_height]', String(normalizedHeight));
       formData.append('page_hero_page', 'services');
       if (heroImageFile.value) {
         formData.append('page_hero_image', heroImageFile.value);
@@ -139,7 +160,12 @@ export function useServicesCms() {
       }
       
       const data = response.data?.data;
-      if (data) currentHeroImage.value = data.page_hero_services_image || '';
+      if (data) {
+        currentHeroImage.value = data.page_hero_services_image || '';
+        if (data.page_hero_services_height !== undefined && data.page_hero_services_height !== null) {
+          heroHeight.value = resolveHeroHeightFromSettings(data, 'services');
+        }
+      }
       heroImageFile.value = null;
       removeHeroImage.value = false;
       if (heroImageInput.value) heroImageInput.value.value = '';
@@ -148,11 +174,12 @@ export function useServicesCms() {
         content: content.value,
         heroImage: currentHeroImage.value,
         heroOpacity: heroOpacity.value,
+        heroHeight: heroHeight.value,
       });
       lastSaved.value = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     } catch (error) {
       console.error('Error saving services content:', error);
-      toast.error('Failed to save changes.');
+      toast.error(error?.response?.data?.message || 'Failed to save changes.');
     } finally {
       saving.value = false;
     }
@@ -172,6 +199,7 @@ export function useServicesCms() {
     currentHeroImage,
     heroImageInput,
     heroOpacity,
+    heroHeight,
     previewHeroImage,
     categories,
     fetchContent,

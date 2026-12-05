@@ -1,5 +1,5 @@
 <template>
-  <div class="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-gradient-to-br from-amber-500/10 via-amber-400/5 to-white dark:from-[#161B22] dark:via-[#0E1217] dark:to-black p-6 lg:p-8 shadow-2xl">
+  <div class="relative overflow-hidden rounded-3xl border border-theme-border dark:border-white/[0.08] bg-gradient-to-br from-amber-500/10 via-amber-400/5 to-white dark:from-[#161B22] dark:via-[#0E1217] dark:to-black p-6 lg:p-8 shadow-2xl">
     <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent)]/15 blur-3xl pointer-events-none"></div>
     <div class="absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
 
@@ -17,10 +17,10 @@
             Transactional Email API
           </span>
         </div>
-        <h1 class="font-display text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white drop-shadow-sm">
+        <h1 class="font-display text-2xl lg:text-3xl font-bold tracking-tight text-theme-text dark:text-white drop-shadow-sm">
           Resend <span class="text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-accent)] via-amber-500 to-amber-600 dark:via-amber-300 dark:to-[var(--color-accent)]">Email Gateway</span>
         </h1>
-        <p class="mt-2 text-xs lg:text-sm text-slate-600 dark:text-[var(--color-text-secondary)] max-w-2xl leading-relaxed">
+        <p class="mt-2 text-xs lg:text-sm text-theme-muted dark:text-[var(--color-text-secondary)] max-w-2xl leading-relaxed">
           Configure and monitor Resend transactional email delivery for booking confirmations, receipt notifications, password resets, and admin dispatch.
         </p>
       </div>
@@ -31,7 +31,7 @@
           href="https://resend.com/api-keys"
           target="_blank"
           rel="noopener noreferrer"
-          class="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] px-4 py-3 text-xs font-semibold text-slate-700 dark:text-white/80 hover:bg-slate-100 dark:hover:bg-white/[0.08] hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+          class="rounded-xl border border-theme-border dark:border-white/10 bg-white dark:bg-white/[0.04] px-4 py-3 text-xs font-semibold text-theme-muted dark:text-white/80 hover:bg-slate-100 dark:hover:bg-white/[0.08] hover:text-theme-text dark:hover:text-white transition-all flex items-center gap-2 shadow-sm cursor-pointer"
           title="Open Resend API Keys dashboard in a new tab"
         >
           <ArrowTopRightOnSquareIcon class="h-4 w-4 text-[var(--color-accent)]" />
@@ -42,7 +42,7 @@
           type="button"
           @click="$emit('refresh')"
           :disabled="loading || saving"
-          class="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] px-4 py-3 text-xs font-semibold text-slate-700 dark:text-white/80 hover:bg-slate-100 dark:hover:bg-white/[0.08] hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-2 disabled:opacity-50 shadow-sm cursor-pointer"
+          class="rounded-xl border border-theme-border dark:border-white/10 bg-white dark:bg-white/[0.04] px-4 py-3 text-xs font-semibold text-theme-muted dark:text-white/80 hover:bg-slate-100 dark:hover:bg-white/[0.08] hover:text-theme-text dark:hover:text-white transition-all flex items-center gap-2 disabled:opacity-50 shadow-sm cursor-pointer"
           title="Reload configuration and delivery metrics"
         >
           <ArrowPathIcon class="h-4 w-4" :class="{ 'animate-spin': loading }" />
@@ -64,7 +64,7 @@
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="relative z-10 flex flex-wrap items-center gap-2 mt-6 pt-4 border-t border-slate-200/80 dark:border-white/[0.08]">
+    <div class="relative z-10 flex flex-wrap items-center gap-2 mt-6 pt-4 border-t border-theme-border dark:border-white/[0.08]">
       <button
         v-for="tab in tabs"
         :key="tab.id"
@@ -74,7 +74,7 @@
           'flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer',
           currentTab === tab.id
             ? 'bg-gradient-to-r from-[var(--color-accent)] to-amber-500 text-obsidian shadow-md shadow-[var(--color-accent)]/20'
-            : 'bg-white/80 dark:bg-white/[0.04] text-slate-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-white/[0.08] hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/[0.06]'
+            : 'bg-theme-surface-subtle dark:bg-white/[0.04] text-theme-muted dark:text-zinc-300 hover:bg-white dark:hover:bg-white/[0.08] hover:text-theme-text dark:hover:text-white border border-theme-border dark:border-white/[0.06]'
         ]"
       >
         <component :is="tab.icon" class="h-4 w-4" />

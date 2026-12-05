@@ -9,22 +9,19 @@
       subtitle-setting-key="contact_subtitle"
     />
     <section class="mx-auto grid max-w-7xl gap-10 px-4 md:px-6 pt-16 pb-20 text-[var(--color-text-primary)] lg:grid-cols-[0.9fr_1.1fr]">
-      <div data-reveal class="min-w-0 w-full max-w-full">
+      <div class="min-w-0 w-full max-w-full">
         <div class="grid gap-6 sm:grid-cols-2">
           <!-- Location Card -->
-          <div v-if="contactAddress" class="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]">
+          <div v-if="contactAddress" data-reveal="scale" class="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]">
             <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-accent)]/10 text-[var(--color-accent)] group-hover:bg-[var(--color-accent)] group-hover:text-[var(--color-accent-foreground)] transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" /></svg>
             </div>
             <h3 class="text-sm font-bold uppercase tracking-widest text-[var(--color-accent)] mb-2">Location</h3>
             <p class="text-sm text-[var(--color-text-secondary)] whitespace-pre-wrap leading-relaxed">{{ contactAddress }}</p>
-            <RouterLink to="/directions" class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--color-accent)] hover:underline">
-              Open Live Map &amp; Directions →
-            </RouterLink>
           </div>
 
           <!-- Hours Card -->
-          <div v-if="contactHours" class="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]">
+          <div v-if="contactHours" data-reveal="scale" class="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]">
             <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-accent)]/10 text-[var(--color-accent)] group-hover:bg-[var(--color-accent)] group-hover:text-[var(--color-accent-foreground)] transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </div>
@@ -33,7 +30,7 @@
           </div>
 
           <!-- Phone Card -->
-          <div v-if="contactPhone" class="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]">
+          <div v-if="contactPhone" data-reveal="scale" class="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]">
             <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-accent)]/10 text-[var(--color-accent)] group-hover:bg-[var(--color-accent)] group-hover:text-[var(--color-accent-foreground)] transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-2.896-1.596-5.25-3.95-6.847-6.847l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" /></svg>
             </div>
@@ -42,7 +39,7 @@
           </div>
 
           <!-- Email Card -->
-          <div v-if="contactEmail" class="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]">
+          <div v-if="contactEmail" data-reveal="scale" class="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]">
             <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-accent)]/10 text-[var(--color-accent)] group-hover:bg-[var(--color-accent)] group-hover:text-[var(--color-accent-foreground)] transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>
             </div>
@@ -169,7 +166,7 @@
         </div>
       </div>
 
-      <form data-reveal data-reveal-delay="200" class="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 xs:p-6 sm:p-8 shadow-2xl backdrop-blur-md" @submit.prevent="submit">
+      <form data-reveal="right" data-reveal-delay="120" class="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 xs:p-6 sm:p-8 shadow-2xl backdrop-blur-md" @submit.prevent="submit">
         <div class="grid gap-6 md:grid-cols-2">
           <label class="grid gap-2">
             <span class="text-sm font-medium text-[var(--color-text-primary)]">Name</span>
@@ -197,11 +194,11 @@
     </section>
 
     <!-- Map Section -->
-    <section v-if="mapEmbedSrc" class="mx-auto max-w-7xl px-4 md:px-6 pb-20 text-[var(--color-text-primary)]" data-reveal>
-      <div class="text-center mb-10">
+    <section v-if="mapEmbedSrc" class="mx-auto max-w-7xl px-4 md:px-6 pb-20 text-[var(--color-text-primary)]">
+      <div class="text-center mb-10" data-reveal="mask">
         <h3 class="text-[var(--color-accent)] font-display text-4xl">Find Us on the Map</h3>
       </div>
-      <div class="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 shadow-2xl">
+      <div data-reveal="image" class="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 shadow-2xl">
         <div class="overflow-hidden rounded-2xl h-[450px] w-full bg-[var(--color-bg-tertiary)]">
           <iframe 
             :src="mapEmbedSrc" 
@@ -220,7 +217,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue';
+import { reactive, ref, computed, onActivated, onMounted } from 'vue';
 import PublicLayout from '../../../core/layouts/PublicLayout.vue';
 import PageHero from '@/shared/ui/PageHero.vue';
 import { publicApi } from '@/shared/api/old_publicApi';
@@ -430,6 +427,10 @@ onMounted(() => {
   setTimeout(() => {
     initScrollReveal();
   }, 100);
+});
+
+onActivated(() => {
+  fetchSettings();
 });
 
 async function submit() {

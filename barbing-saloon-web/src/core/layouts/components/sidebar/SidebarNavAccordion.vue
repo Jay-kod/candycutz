@@ -18,7 +18,7 @@
         <div v-if="!isCollapsed" class="flex items-center gap-1.5 ml-auto">
           <span
             v-if="group.items?.length"
-            class="min-w-5 text-center text-[9px] px-1.5 py-0.2 rounded-full border border-amber-500/25 bg-amber-500/10 text-[var(--color-accent)] font-mono"
+            class="min-w-5 text-center text-[9px] px-1.5 py-0.2 rounded-full border border-[color-mix(in_srgb,var(--color-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)] text-[var(--color-accent)] font-mono"
           >
             {{ group.items.length }}
           </span>
@@ -41,44 +41,49 @@
           :data-active="isActiveRoute(item.to) ? 'true' : undefined"
           :aria-current="isActiveRoute(item.to) ? 'page' : undefined"
           :class="[
-            'group relative flex items-center rounded-xl transition-all duration-200',
+            'group relative flex items-center overflow-hidden rounded-lg transition-all duration-200',
             isCollapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2',
             isActiveRoute(item.to)
               ? [
-                  portalConfig.activeGradient,
-                  'border',
-                  portalConfig.activeBorder,
-                  'shadow-sm shadow-amber-500/5'
+                  'bg-[var(--color-sidebar-active-bg)] border border-[var(--color-sidebar-active-border)]',
+                  'text-[var(--color-text-primary)]'
                 ]
               : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-tertiary)] dark:hover:bg-white/[0.04] border border-transparent'
           ]"
           :title="isCollapsed ? item.name : ''"
         >
-          <!-- Active Indicator Accent Pip -->
           <div
             v-if="isActiveRoute(item.to)"
-            :class="['absolute left-0 top-1/2 -translate-y-1/2 h-4 w-1 rounded-r-full', portalConfig.activeIndicator]"
+            aria-hidden="true"
+            data-active-glow="true"
+            class="sidebar-active-gradient pointer-events-none absolute inset-y-0 right-0 z-0 w-1/3"
+          ></div>
+          <div
+            v-if="isActiveRoute(item.to)"
+            aria-hidden="true"
+            data-active-edge="true"
+            class="sidebar-active-edge pointer-events-none absolute inset-y-1 right-0 z-10 w-1 rounded-full"
           ></div>
 
           <!-- Icon Container -->
           <div
             :class="[
-              'relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
+              'relative z-10 flex h-5 w-5 shrink-0 items-center justify-center transition-all duration-200',
               isActiveRoute(item.to)
-                ? [portalConfig.iconActive, 'border']
+                ? 'text-[var(--color-text-primary)]'
                 : 'text-[var(--color-text-muted)] group-hover:text-[var(--color-text-primary)]'
             ]"
           >
             <component
               :is="item.icon"
-              class="h-4 w-4 transition-transform duration-200 group-hover:scale-110"
+              class="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
             />
           </div>
 
           <!-- Item Label -->
           <span
             :class="[
-              'text-[13px] leading-tight tracking-normal whitespace-nowrap transition-all duration-200',
+              'relative z-10 text-[13px] leading-tight tracking-normal whitespace-nowrap transition-all duration-200',
               isCollapsed ? 'lg:opacity-0 lg:w-0 lg:hidden' : 'opacity-100',
               isActiveRoute(item.to) ? 'font-semibold text-[var(--color-text-primary)]' : 'font-medium'
             ]"
@@ -89,7 +94,7 @@
           <!-- Item Badge (e.g. 'CMS', 'New') -->
           <span
             v-if="item.badge && !isCollapsed"
-            class="ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-500 dark:text-amber-400"
+            class="relative z-10 ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--color-accent)_20%,transparent)] bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)] text-[var(--color-accent)]"
           >
             {{ item.badge }}
           </span>
@@ -97,7 +102,7 @@
           <!-- Active Arrow Indicator -->
           <ChevronRightIcon
             v-if="isActiveRoute(item.to) && !isCollapsed && !item.badge"
-            class="ml-auto h-3.5 w-3.5 opacity-60 text-current"
+            class="relative z-10 ml-auto h-3.5 w-3.5 opacity-60 text-current"
           />
         </RouterLink>
       </nav>
@@ -105,13 +110,28 @@
   </div>
 </template>
 
+<style scoped>
+.sidebar-active-gradient {
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, var(--color-sidebar-active-glow) 38%, transparent) 0%,
+    color-mix(in srgb, var(--color-sidebar-active-glow) 18%, transparent) 48%,
+    transparent 100%
+  );
+}
+
+.sidebar-active-edge {
+  background: var(--color-sidebar-active-glow);
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--color-sidebar-active-glow) 78%, transparent);
+}
+</style>
+
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/vue/24/outline';
 
 const props = defineProps({
   groups: { type: Array, required: true },
-  portalConfig: { type: Object, required: true },
   isCollapsed: { type: Boolean, default: false },
   isActiveRoute: { type: Function, required: true },
 });

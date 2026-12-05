@@ -71,7 +71,7 @@ if (typeof window !== 'undefined') {
   });
 }
 
-router.onError((error) => {
+router.onError((error, to) => {
   failNavProgress();
   console.error('[Router Error]', error);
   recordClientError(error, {
@@ -85,7 +85,11 @@ router.onError((error) => {
     const now = Date.now();
     if (!lastReload || now - Number(lastReload) > 8000) {
       sessionStorage.setItem('chunk_reload', String(now));
-      window.location.reload();
+      if (to?.fullPath && to.fullPath !== window.location.pathname + window.location.search) {
+        window.location.assign(to.fullPath);
+      } else {
+        window.location.reload();
+      }
     }
   }
 });
@@ -104,8 +108,8 @@ router.afterEach((to) => {
 // Mount the app immediately so public marketing and catalogue routes render with zero delay
 app.mount('#app');
 
-// Register service worker for instant Back/Refresh media and catalogue caching
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator && !import.meta.env.VITEST) {
+// Register service worker in production only so Vite dev chunks are never cached stale
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.PROD && !import.meta.env.VITEST) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });

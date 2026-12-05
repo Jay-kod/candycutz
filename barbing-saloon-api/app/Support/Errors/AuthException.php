@@ -6,9 +6,12 @@ namespace App\Support\Errors;
 
 class AuthException extends AppException
 {
-    public static function invalidCredentials(?string $message = null): self
+    /**
+     * @param  array<string, mixed>  $details
+     */
+    public static function invalidCredentials(?string $message = null, array $details = []): self
     {
-        return new self(ErrorCode::AUTH_INVALID_CREDENTIALS, $message);
+        return new self(ErrorCode::AUTH_INVALID_CREDENTIALS, $message, $details);
     }
 
     public static function tokenInvalid(?string $message = null): self

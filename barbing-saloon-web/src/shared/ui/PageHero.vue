@@ -1,15 +1,24 @@
 <template>
-  <section class="page-hero" :class="{ 'page-hero--has-image': Boolean(backgroundImage), 'page-hero--home': pageKey === 'home' }">
+  <section
+    class="page-hero"
+    :class="{
+      'page-hero--has-image': Boolean(backgroundImage),
+      'page-hero--home': pageKey === 'home',
+      'page-hero--public': Boolean(isPublicLayout),
+    }"
+    :style="{ '--page-hero-height': String(resolvedHeroHeight) }"
+  >
     <div
       v-if="backgroundImage"
       class="page-hero__image"
       :style="{
         backgroundImage: `url('${backgroundImage}')`,
+        ...(heroImageParallaxStyle || {}),
       }"
       aria-hidden="true"
     ></div>
     <div v-if="backgroundImage" class="page-hero__overlay" :style="{ opacity: overlayOpacity / 100, background: overlayBackground }" aria-hidden="true"></div>
-    <div class="page-hero__gradient" aria-hidden="true"></div>
+    <div class="page-hero__gradient" :style="heroGradientParallaxStyle" aria-hidden="true"></div>
     <div class="page-hero__content text-center">
       <h1 class="page-hero__title text-center">{{ title }}</h1>
       <p v-if="subtitle" class="page-hero__subtitle text-center">{{ subtitle }}</p>
@@ -18,9 +27,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, inject, onMounted, ref, watch } from 'vue';
 import { getActivePinia } from 'pinia';
 import { buildOverlayGradient } from '@/core/utils/heroOverlay';
+import { resolveHeroHeightFromSettings } from '@/core/utils/heroHeight';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
 import { publicApi } from '@/shared/api/old_publicApi';
 import { getStorageUrl } from '@/core/utils/url';
@@ -35,22 +45,16 @@ const props = defineProps({
   backgroundImage: { type: String, default: undefined },
   overlayOpacity: { type: Number, default: undefined },
   overlayColor: { type: String, default: undefined },
+  heroHeight: { type: [Number, String], default: undefined },
   loadSettings: { type: Boolean, default: true },
 });
 
-const publicStore = getActivePinia() ? usePublicContentStore() : null;
-
-const resolveInitialSettings = () => {
-  if (publicStore) {
-    try {
-      return publicStore.settings || {};
-    } catch {
-      return {};
-    }
-  }
-  return {};
-};
-const settings = ref(resolveInitialSettings());
+const activePinia = getActivePinia();
+const publicStore = activePinia ? usePublicContentStore(activePinia) : null;
+const fallbackSettings = ref({});
+const settings = computed(() => (
+  publicStore ? (publicStore.settings || {}) : fallbackSettings.value
+));
 const savedValue = (key, fallback) => (
   settings.value[key] !== undefined && settings.value[key] !== null
     ? settings.value[key]
@@ -91,20 +95,47 @@ const overlayBackground = computed(() => {
   return buildOverlayGradient(color);
 });
 
-onMounted(async () => {
+const resolvedHeroHeight = computed(() => (
+  resolveHeroHeightFromSettings(settings.value, props.pageKey, props.heroHeight)
+));
+
+const loadHeroSettings = async () => {
   if (!props.loadSettings) return;
   try {
     if (publicStore) {
-      const data = await publicStore.getSettings();
-      if (data) settings.value = data;
+      await publicStore.getSettings();
     } else {
       const res = await publicApi.settings();
-      if (res.data?.data) settings.value = res.data.data;
+      if (res.data?.data) fallbackSettings.value = res.data.data;
     }
   } catch (error) {
     console.error(`Failed to load ${props.pageKey} hero settings:`, error);
   }
+};
+
+const isPublicLayout = inject('isPublicLayout', false);
+const publicScroll = inject('publicScroll', null);
+
+const parallaxRatio = computed(() => {
+  if (!isPublicLayout || !publicScroll?.scrollY) return 0;
+  return Math.min(1, Math.max(0, publicScroll.scrollY.value / 560));
 });
+
+const heroImageParallaxStyle = computed(() => {
+  if (!isPublicLayout || parallaxRatio.value <= 0) return null;
+  const shift = (parallaxRatio.value * 72).toFixed(2);
+  const scale = (1 + parallaxRatio.value * 0.1).toFixed(4);
+  return { transform: `translate3d(0, ${shift}px, 0) scale(${scale})` };
+});
+
+const heroGradientParallaxStyle = computed(() => {
+  if (!isPublicLayout || parallaxRatio.value <= 0) return undefined;
+  const shift = (parallaxRatio.value * 32).toFixed(2);
+  return { transform: `translate3d(0, ${shift}px, 0)` };
+});
+
+watch(() => props.pageKey, loadHeroSettings);
+onMounted(loadHeroSettings);
 </script>
 
 <style scoped>
@@ -112,9 +143,9 @@ onMounted(async () => {
   position: relative;
   isolation: isolate;
   display: flex;
-  min-height: 100vh;
-  min-height: 100svh;
-  min-height: 100dvh;
+  min-height: calc(var(--page-hero-height, 100) * 1vh);
+  min-height: calc(var(--page-hero-height, 100) * 1svh);
+  min-height: calc(var(--page-hero-height, 100) * 1dvh);
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -123,7 +154,7 @@ onMounted(async () => {
     radial-gradient(ellipse at 50% 45%, rgba(255, 153, 0, 0.08), transparent 58%),
     var(--color-bg-primary);
   text-align: center;
-  transition: background-color 300ms ease, color 300ms ease;
+  transition: min-height 250ms ease, background-color 300ms ease, color 300ms ease;
 }
 
 .page-hero--has-image {
@@ -207,11 +238,42 @@ onMounted(async () => {
 
 @media (max-width: 640px) {
   .page-hero {
-    min-height: 100vh;
-    min-height: 100svh;
-    min-height: 100dvh;
+    min-height: calc(var(--page-hero-height, 100) * 1vh);
+    min-height: calc(var(--page-hero-height, 100) * 1svh);
+    min-height: calc(var(--page-hero-height, 100) * 1dvh);
     padding-top: max(5.5rem, calc(4.25rem + env(safe-area-inset-top, 0px)));
     padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@keyframes page-hero-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-hero--public .page-hero__title {
+  animation: page-hero-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.page-hero--public .page-hero__subtitle {
+  animation: page-hero-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-hero__image,
+  .page-hero__gradient {
+    transform: none !important;
+  }
+
+  .page-hero--public .page-hero__title,
+  .page-hero--public .page-hero__subtitle {
+    animation: none;
   }
 }
 </style>

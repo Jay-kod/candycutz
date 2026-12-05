@@ -1,16 +1,16 @@
 <template>
   <div class="lg:sticky lg:top-8 space-y-6">
-    <div class="rounded-[2rem] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-8 shadow-xl relative overflow-hidden">
+    <div class="rounded-[1.5rem] sm:rounded-[2rem] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5 sm:p-8 shadow-xl relative overflow-hidden">
       <div class="absolute -right-20 -top-20 h-48 w-48 rounded-full bg-[var(--color-accent)]/5 blur-[60px] pointer-events-none"></div>
       
       <div class="relative z-10">
         <div class="mb-6 flex items-start justify-between">
-          <span class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-accent)]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--color-accent)] border border-[var(--color-accent)]/20">
+          <span class="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-[var(--color-accent)]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--color-accent)] border border-[var(--color-accent)]/20 break-words">
             {{ service.category?.name || service.category_name || 'Service' }}
           </span>
         </div>
 
-        <h1 class="font-display text-3xl font-bold text-[var(--color-text-primary)] leading-tight mb-6">
+        <h1 class="font-display text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)] leading-tight mb-5 sm:mb-6">
           {{ service.name }}
         </h1>
 
@@ -40,11 +40,23 @@
           </div>
         </div>
 
+        <button
+          v-if="useBookButton"
+          type="button"
+          data-test="service-book-btn"
+          @click="$emit('book', service)"
+          class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-accent)] py-4 text-sm font-bold text-[var(--color-accent-foreground)] transition-all hover:bg-[var(--color-accent-hover)] hover:scale-[1.02] shadow-md group cursor-pointer"
+        >
+          {{ bookLabel }}
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4 group-hover:translate-x-1 transition-transform"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+        </button>
         <RouterLink 
-          :to="`/customer/dashboard/book/${service.id}`" 
+          v-else
+          :to="bookTo || `/customer/dashboard/book/${service.id}`"
+          data-test="service-book-btn"
           class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-accent)] py-4 text-sm font-bold text-[var(--color-accent-foreground)] transition-all hover:bg-[var(--color-accent-hover)] hover:scale-[1.02] shadow-md group"
         >
-          Book Appointment Now
+          {{ bookLabel }}
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4 group-hover:translate-x-1 transition-transform"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
         </RouterLink>
       </div>
@@ -61,14 +73,14 @@
       <h3 class="text-xs uppercase tracking-widest text-[var(--color-text-muted)] font-bold mb-4">Service Provider</h3>
       <div class="flex items-center gap-4">
         <div class="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-[var(--color-accent)]/40">
-          <img v-if="primaryBarber.avatar" :src="getFullImageUrl(primaryBarber.avatar)" :alt="primaryBarber.name" class="h-full w-full object-cover" />
+          <img v-if="primaryBarber.avatar || primaryBarber.avatar_url" :src="getFullImageUrl(primaryBarber.avatar || primaryBarber.avatar_url)" :alt="primaryBarber.name" class="h-full w-full object-cover" />
           <div v-else class="h-full w-full bg-[var(--color-accent)]/10 flex items-center justify-center text-[var(--color-accent)] font-bold text-xl">
             {{ primaryBarber.name?.charAt(0) || 'B' }}
           </div>
         </div>
         <div>
           <h4 class="font-display text-lg font-bold text-[var(--color-text-primary)]">{{ primaryBarber.name }}</h4>
-          <RouterLink :to="`/customer/dashboard/barber/${primaryBarber.id}`" class="text-sm text-[var(--color-accent)] hover:underline mt-0.5 inline-block">
+          <RouterLink :to="`${barberBasePath}/${primaryBarber.id}`" data-test="provider-profile-link" class="text-sm text-[var(--color-accent)] hover:underline mt-0.5 inline-block">
             View Provider
           </RouterLink>
         </div>
@@ -88,6 +100,12 @@ defineProps({
   service: { type: Object, required: true },
   primaryBarber: { type: Object, default: null },
   otherBarbers: { type: Array, default: () => [] },
-  getFullImageUrl: { type: Function, required: true }
+  getFullImageUrl: { type: Function, required: true },
+  barberBasePath: { type: String, default: '/customer/dashboard/barber' },
+  bookTo: { type: [String, Object], default: null },
+  useBookButton: { type: Boolean, default: false },
+  bookLabel: { type: String, default: 'Book Appointment Now' }
 })
+
+defineEmits(['book'])
 </script>

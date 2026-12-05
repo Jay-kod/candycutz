@@ -28,16 +28,16 @@ defineEmits(['refresh'])
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500/20 via-orange-500/10 to-transparent border border-rose-500/30 flex items-center justify-center shadow-lg shadow-rose-500/10">
-          <BugAntIcon class="w-6 h-6 text-rose-400" />
+          <BugAntIcon class="w-6 h-6 text-rose-700 dark:text-rose-400" />
         </div>
         <div>
           <div class="flex items-center gap-2.5">
-            <h1 class="text-2xl font-bold tracking-tight text-white">System Errors & Incidents</h1>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/25">
+            <h1 class="text-2xl font-bold tracking-tight text-theme-text">System Errors & Incidents</h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/25">
               Incident Response
             </span>
           </div>
-          <p class="text-xs text-zinc-400 mt-0.5">Observability error groups, anomaly patterns, and distributed request tracing</p>
+          <p class="text-xs text-theme-muted mt-0.5">Observability error groups, anomaly patterns, and distributed request tracing</p>
         </div>
       </div>
 
@@ -45,7 +45,7 @@ defineEmits(['refresh'])
         type="button"
         @click="$emit('refresh')"
         :disabled="loading"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#12161C] border border-white/[0.08] text-zinc-200 hover:text-white hover:bg-white/[0.06] hover:border-white/[0.16] transition-all text-xs font-semibold disabled:opacity-50 shadow-sm"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-text hover:text-theme-text hover:bg-theme-surface-subtle hover:border-theme-border transition-all text-xs font-semibold disabled:opacity-50 shadow-sm"
       >
         <ArrowPathIcon class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" />
         <span>{{ loading ? 'Scanning Records…' : 'Refresh Incidents' }}</span>
@@ -55,51 +55,51 @@ defineEmits(['refresh'])
     <!-- Quick Incident Counters Grid -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <!-- Total Groups -->
-      <div class="rounded-2xl p-4 bg-[#12161C] border border-white/[0.08] relative overflow-hidden group hover:border-white/[0.18] transition-all">
+      <div class="rounded-2xl p-4 bg-theme-surface border border-theme-border relative overflow-hidden group hover:border-theme-border transition-all">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Total Signatures</span>
-          <div class="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center">
-            <ExclamationCircleIcon class="w-4 h-4 text-zinc-400" />
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Total Signatures</span>
+          <div class="w-7 h-7 rounded-lg bg-theme-surface-subtle border border-theme-border flex items-center justify-center">
+            <ExclamationCircleIcon class="w-4 h-4 text-theme-muted" />
           </div>
         </div>
-        <p class="text-2xl font-bold text-white tracking-tight">{{ stats.total }}</p>
-        <span class="text-[10px] text-zinc-500 mt-1 block">Aggregated error signatures</span>
+        <p class="text-2xl font-bold text-theme-text tracking-tight">{{ stats.total }}</p>
+        <span class="text-[10px] text-theme-muted mt-1 block">Aggregated error signatures</span>
       </div>
 
       <!-- Open Incidents -->
-      <div class="rounded-2xl p-4 bg-[#12161C] border border-rose-500/20 relative overflow-hidden group hover:border-rose-500/40 transition-all">
+      <div class="rounded-2xl p-4 bg-theme-surface border border-rose-500/20 relative overflow-hidden group hover:border-rose-500/40 transition-all">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-400">Active Open</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400">Active Open</span>
           <div class="w-7 h-7 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
-            <FireIcon class="w-4 h-4 text-rose-400" />
+            <FireIcon class="w-4 h-4 text-rose-700 dark:text-rose-400" />
           </div>
         </div>
-        <p class="text-2xl font-bold text-rose-400 tracking-tight">{{ stats.open }}</p>
-        <span class="text-[10px] text-zinc-500 mt-1 block">Require operator triage</span>
+        <p class="text-2xl font-bold text-rose-700 dark:text-rose-400 tracking-tight">{{ stats.open }}</p>
+        <span class="text-[10px] text-theme-muted mt-1 block">Require operator triage</span>
       </div>
 
       <!-- Critical Alarms -->
-      <div class="rounded-2xl p-4 bg-[#12161C] border border-amber-500/20 relative overflow-hidden group hover:border-amber-500/40 transition-all">
+      <div class="rounded-2xl p-4 bg-theme-surface border border-amber-500/20 relative overflow-hidden group hover:border-amber-500/40 transition-all">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Critical Alarms</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Critical Alarms</span>
           <div class="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-            <ShieldExclamationIcon class="w-4 h-4 text-amber-400" />
+            <ShieldExclamationIcon class="w-4 h-4 text-amber-700 dark:text-amber-400" />
           </div>
         </div>
-        <p class="text-2xl font-bold text-amber-400 tracking-tight">{{ stats.critical }}</p>
-        <span class="text-[10px] text-zinc-500 mt-1 block">High impact anomalies</span>
+        <p class="text-2xl font-bold text-amber-700 dark:text-amber-400 tracking-tight">{{ stats.critical }}</p>
+        <span class="text-[10px] text-theme-muted mt-1 block">High impact anomalies</span>
       </div>
 
       <!-- Resolved -->
-      <div class="rounded-2xl p-4 bg-[#12161C] border border-emerald-500/20 relative overflow-hidden group hover:border-emerald-500/40 transition-all">
+      <div class="rounded-2xl p-4 bg-theme-surface border border-emerald-500/20 relative overflow-hidden group hover:border-emerald-500/40 transition-all">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Resolved</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Resolved</span>
           <div class="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-            <CheckCircleIcon class="w-4 h-4 text-emerald-400" />
+            <CheckCircleIcon class="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           </div>
         </div>
-        <p class="text-2xl font-bold text-emerald-400 tracking-tight">{{ stats.resolved }}</p>
-        <span class="text-[10px] text-zinc-500 mt-1 block">Closed incident cycles</span>
+        <p class="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tracking-tight">{{ stats.resolved }}</p>
+        <span class="text-[10px] text-theme-muted mt-1 block">Closed incident cycles</span>
       </div>
     </div>
   </div>

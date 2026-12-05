@@ -3,12 +3,12 @@
     v-if="isDirty || saving" 
     class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl animate-bounce-subtle"
   >
-    <div class="rounded-2xl border border-white/10 bg-[#12161C]/95 backdrop-blur-xl px-5 py-3.5 shadow-[0_10px_35px_rgba(0,0,0,0.6)] flex items-center justify-between gap-4">
+    <div class="rounded-2xl border border-theme-border bg-theme-surface backdrop-blur-xl px-5 py-3.5 shadow-[0_10px_35px_rgba(0,0,0,0.6)] flex items-center justify-between gap-4">
       <div class="flex items-center gap-2.5 min-w-0">
         <span class="flex h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
         <div class="truncate">
-          <p class="text-xs font-bold text-white truncate">Unsaved Changes</p>
-          <p class="text-[10px] text-white/50 truncate">Gallery page headline or cover modifications are ready to be published.</p>
+          <p class="text-xs font-bold text-theme-text truncate">Unsaved Changes</p>
+          <p class="text-[10px] text-theme-muted truncate">Gallery page headline or cover modifications are ready to be published.</p>
         </div>
       </div>
 

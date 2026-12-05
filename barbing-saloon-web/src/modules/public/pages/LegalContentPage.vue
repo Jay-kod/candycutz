@@ -1,6 +1,7 @@
 <template>
   <PublicLayout>
     <PageHero
+      :key="pageKey"
       :page-key="pageKey"
       :eyebrow="eyebrow"
       :fallback-title="fallbackTitle"
@@ -37,11 +38,16 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { getActivePinia } from 'pinia';
 import { RouterLink } from 'vue-router';
 import PublicLayout from '../../../core/layouts/PublicLayout.vue';
 import PageHero from '@/shared/ui/PageHero.vue';
+import { useScrollReveal } from '../../../core/composables/useScrollReveal';
 import { publicApi } from '@/shared/api/old_publicApi';
+import { usePublicContentStore } from '@/core/stores/publicContent.store';
+
+const { init: initScrollReveal } = useScrollReveal();
 
 const props = defineProps({
   settingPrefix: { type: String, required: true },
@@ -51,6 +57,7 @@ const props = defineProps({
   showLegalLinks: { type: Boolean, default: false },
 });
 
+const publicStore = getActivePinia() ? usePublicContentStore() : null;
 const sections = ref(props.defaultSections.map(section => ({ ...section })));
 const legalLinks = [
   { label: 'Terms of Service', to: '/terms' },
@@ -62,19 +69,31 @@ const legalLinks = [
 const pageKey = computed(() => (props.settingPrefix === 'legal_stuff' ? 'legal' : 'security'));
 const sectionsKey = computed(() => `${props.settingPrefix}_sections`);
 
-onMounted(async () => {
+let latestLoadToken = 0;
+
+const loadSections = async () => {
+  const token = ++latestLoadToken;
+  sections.value = props.defaultSections.map(section => ({ ...section }));
   try {
-    const response = await publicApi.settings();
-    const settings = response.data?.data;
-    if (!settings) return;
+    const settings = publicStore
+      ? await publicStore.getSettings()
+      : (await publicApi.settings()).data?.data;
+    if (token !== latestLoadToken || !settings) return;
 
     const savedSections = settings[sectionsKey.value];
     if (savedSections) {
       const parsedSections = typeof savedSections === 'string' ? JSON.parse(savedSections) : savedSections;
-      if (Array.isArray(parsedSections)) sections.value = parsedSections;
+      if (Array.isArray(parsedSections) && parsedSections.length > 0) {
+        sections.value = parsedSections;
+      }
     }
   } catch (error) {
     console.error(`Failed to load ${props.settingPrefix} page settings:`, error);
+  } finally {
+    initScrollReveal();
   }
-});
+};
+
+watch(() => props.settingPrefix, loadSections);
+onMounted(loadSections);
 </script>

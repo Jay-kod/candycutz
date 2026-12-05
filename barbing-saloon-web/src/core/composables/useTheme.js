@@ -5,28 +5,31 @@ const STORAGE_KEY_VUEUSE = 'vueuse-color-scheme';
 const STORAGE_KEY_WEBSITE = 'candycutz_website_theme';
 const STORAGE_KEY_DASHBOARD = 'candycutz_dashboard_theme';
 
+const matchesSegmentPrefix = (path, prefix) =>
+  path === prefix || path.startsWith(`${prefix}/`);
+
 export const isDashboardPath = (path) => {
   if (!path || typeof path !== 'string') return false;
   // Auth routes are public website pages, not dashboards
   if (
-    path.startsWith('/customer/login') ||
-    path.startsWith('/customer/register') ||
-    path.startsWith('/customer/forgot-password') ||
-    path.startsWith('/customer/reset-password') ||
-    path.startsWith('/customer/verify-email') ||
-    path.startsWith('/barber/login') ||
-    path.startsWith('/barber/register') ||
-    path.startsWith('/admin/login') ||
-    path.startsWith('/superadmin/login')
+    matchesSegmentPrefix(path, '/customer/login') ||
+    matchesSegmentPrefix(path, '/customer/register') ||
+    matchesSegmentPrefix(path, '/customer/forgot-password') ||
+    matchesSegmentPrefix(path, '/customer/reset-password') ||
+    matchesSegmentPrefix(path, '/customer/verify-email') ||
+    matchesSegmentPrefix(path, '/barber/login') ||
+    matchesSegmentPrefix(path, '/barber/register') ||
+    matchesSegmentPrefix(path, '/admin/login') ||
+    matchesSegmentPrefix(path, '/superadmin/login')
   ) {
     return false;
   }
   return (
-    path.startsWith('/customer/dashboard') ||
-    path.startsWith('/customer/barber') ||
-    path.startsWith('/barber') ||
-    path.startsWith('/admin') ||
-    path.startsWith('/superadmin')
+    matchesSegmentPrefix(path, '/customer/dashboard') ||
+    matchesSegmentPrefix(path, '/customer/barber') ||
+    matchesSegmentPrefix(path, '/barber') ||
+    matchesSegmentPrefix(path, '/admin') ||
+    matchesSegmentPrefix(path, '/superadmin')
   );
 };
 
@@ -41,15 +44,19 @@ export const getStoredPreference = (context = 'website') => {
   }
   try {
     const key = context === 'dashboard' ? STORAGE_KEY_DASHBOARD : STORAGE_KEY_WEBSITE;
+    const otherKey = context === 'dashboard' ? STORAGE_KEY_WEBSITE : STORAGE_KEY_DASHBOARD;
     const val = localStorage.getItem(key);
     if (val === 'dark' || val === 'light' || val === 'system') return val;
 
-    // Fallback to legacy theme key if specific key not yet set
-    const legacy = localStorage.getItem(STORAGE_KEY_GLOBAL);
-    if (legacy === 'dark' || legacy === 'light') return legacy;
+    // Only fall back to legacy global keys when no context-specific preference exists yet,
+    // so visiting one context never leaks its theme into the other's default.
+    if (!localStorage.getItem(otherKey)) {
+      const legacy = localStorage.getItem(STORAGE_KEY_GLOBAL);
+      if (legacy === 'dark' || legacy === 'light') return legacy;
 
-    const vueuse = localStorage.getItem(STORAGE_KEY_VUEUSE);
-    if (vueuse === 'dark' || vueuse === 'light') return vueuse;
+      const vueuse = localStorage.getItem(STORAGE_KEY_VUEUSE);
+      if (vueuse === 'dark' || vueuse === 'light') return vueuse;
+    }
   } catch (e) {
     void e;
   }
@@ -121,6 +128,10 @@ export const setThemeContext = (context) => {
 };
 
 export const syncThemeForRoute = (routeOrPath) => {
+  if (routeOrPath && typeof routeOrPath === 'object' && routeOrPath.meta?.public === true) {
+    setThemeContext('website');
+    return;
+  }
   const path = typeof routeOrPath === 'string' ? routeOrPath : routeOrPath?.path || '';
   const isDash = isDashboardPath(path);
   setThemeContext(isDash ? 'dashboard' : 'website');

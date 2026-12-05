@@ -51,7 +51,8 @@
 
               <div class="space-y-3">
                 <label class="text-xs font-bold uppercase tracking-[0.2em]" :class="colorTheme === 'gold' ? 'text-gold/70' : 'text-admin/70'">Title</label>
-                <input v-model="uploadForm.title" type="text" required class="w-full rounded-2xl border border-theme-border bg-theme-bg px-5 py-4 text-theme-text placeholder:text-theme-text-muted/40 outline-none transition-all focus:bg-theme-surface focus:ring-1" :class="colorTheme === 'gold' ? 'focus:border-gold/50 focus:ring-gold/50' : 'focus:border-admin/50 focus:ring-admin/50'" placeholder="e.g. Skin Fade w/ Design" />
+                <input v-model="uploadForm.title" type="text" required :minlength="isShopEquipmentCategory ? 3 : undefined" :maxlength="isShopEquipmentCategory ? 80 : 255" class="w-full rounded-2xl border border-theme-border bg-theme-bg px-5 py-4 text-theme-text placeholder:text-theme-text-muted/40 outline-none transition-all focus:bg-theme-surface focus:ring-1" :class="colorTheme === 'gold' ? 'focus:border-gold/50 focus:ring-gold/50' : 'focus:border-admin/50 focus:ring-admin/50'" :placeholder="isShopEquipmentCategory ? 'e.g. Professional Clipper Set' : 'e.g. Skin Fade w/ Design'" />
+                <p v-if="isShopEquipmentCategory" class="text-xs text-theme-text-muted">Use a descriptive title between 3 and 80 characters, not a filename or number.</p>
               </div>
 
               <div class="space-y-3">
@@ -81,6 +82,7 @@
                       <option value="combo" class="bg-theme-surface text-theme-text">Combo</option>
                       <option value="before_after" class="bg-theme-surface text-theme-text">Before & After</option>
                       <option v-if="role === 'admin'" value="shop" class="bg-theme-surface text-theme-text">Shop</option>
+                      <option value="shop-equipment" class="bg-theme-surface text-theme-text">Shop Equipment</option>
                     </template>
                   </select>
                   <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-5" :class="colorTheme === 'gold' ? 'text-gold/50' : 'text-admin/50'">
@@ -160,6 +162,10 @@ const hasUnlistedCategory = computed(() => {
     c => String(c.slug || '').toLowerCase() === current
   );
 });
+
+const isShopEquipmentCategory = computed(
+  () => String(props.uploadForm?.category || '').trim().toLowerCase() === 'shop-equipment'
+);
 
 const handleImageError = (e) => {
   e.target.style.display = 'none';

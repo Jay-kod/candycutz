@@ -6,6 +6,7 @@ namespace App\Domain\System\Actions;
 
 use App\Domain\Shared\Enums\AppointmentStatus;
 use App\Domain\Shared\Enums\BlogStatus;
+use App\Domain\Shared\Services\UserMediaUrl;
 use App\Domain\System\Services\SalonCalculationEngine;
 use App\Models\Appointment;
 use App\Models\AuditLog;
@@ -46,6 +47,18 @@ class GetDashboardStats
         // 3. Entity performance
         $topServices = $this->engine->computeTopServices(5);
         $topBarbers = $this->engine->computeTopBarbers(10);
+        $mediaUrl = app(UserMediaUrl::class);
+        $topBarberProfiles = Barber::query()
+            ->with('user:id,avatar')
+            ->whereIn('id', array_column($topBarbers, 'id'))
+            ->get()
+            ->keyBy('id');
+        $topBarbers = array_map(function (array $barber) use ($topBarberProfiles, $mediaUrl): array {
+            $user = $topBarberProfiles->get($barber['id'])?->user;
+            $barber['avatar_url'] = $mediaUrl->for($user, $user?->avatar);
+
+            return $barber;
+        }, $topBarbers);
 
         // 4. Customer counts
         $totalCustomers = User::query()->where('role', 'customer')->count();
@@ -80,7 +93,9 @@ class GetDashboardStats
             ->latest('appointment_time')
             ->limit(6)
             ->get()
-            ->map(function ($appt) {
+            ->map(function ($appt) use ($mediaUrl) {
+                $barberUser = $appt->barber?->user;
+
                 return [
                     'id' => $appt->id,
                     'client_name' => $appt->client_name ?: ($appt->customer->name ?? 'Walk-In Client'),
@@ -97,10 +112,12 @@ class GetDashboardStats
                     'barber' => $appt->barber ? [
                         'id' => $appt->barber->id,
                         'name' => $appt->barber->user->name ?? 'Master Barber',
+                        'avatar_url' => $mediaUrl->for($barberUser, $barberUser?->avatar),
                     ] : null,
                     'customer' => $appt->customer ? [
                         'id' => $appt->customer->id,
                         'name' => $appt->customer->name,
+                        'avatar_url' => $mediaUrl->for($appt->customer, $appt->customer->avatar),
                     ] : null,
                 ];
             })

@@ -8,25 +8,33 @@
     />
     <section class="mx-auto max-w-7xl px-4 md:px-6 pt-16 pb-20 text-[var(--color-text-primary)]">
       <!-- Shop Section -->
-      <div data-reveal class="grid gap-12 lg:grid-cols-2 lg:items-center">
-        <div>
+      <div class="grid gap-12 lg:grid-cols-2 lg:items-center">
+        <div data-reveal="left">
           <p class="text-sm uppercase tracking-[0.3em] text-[var(--color-accent)]">{{ shopTitle }}</p>
           <h2 class="mt-3 font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-[var(--color-accent)]">{{ shopSubtitle }}</h2>
           <p class="mt-6 text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed whitespace-pre-wrap">{{ shopText1 }}</p>
           <p class="mt-4 text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed whitespace-pre-wrap">{{ shopText2 }}</p>
         </div>
-        <div class="relative overflow-hidden rounded-3xl aspect-[4/3] bg-[var(--color-bg-secondary)] border border-[var(--color-border)]">
-          <img :src="shopImage || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80'" alt="CandyCutz Shop Interior" class="w-full h-full object-cover" />
+        <div data-reveal="image" class="relative overflow-hidden rounded-3xl aspect-[4/3] bg-[var(--color-bg-secondary)] border border-[var(--color-border)]">
+          <div v-tilt class="h-full w-full">
+            <img
+              :src="shopImage || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80'"
+              alt="CandyCutz Shop Interior"
+              class="w-full h-full object-cover"
+            />
+          </div>
         </div>
       </div>
 
       <!-- Barbers Section -->
-      <div data-reveal class="mt-16 sm:mt-24 lg:mt-32">
-        <h2 class="font-display text-3xl sm:text-4xl text-[var(--color-accent)] text-center">{{ teamTitle }}</h2>
-        <p class="mt-4 text-center text-[var(--color-text-secondary)] max-w-2xl mx-auto whitespace-pre-wrap">{{ teamSubtitle }}</p>
+      <div class="mt-16 sm:mt-24 lg:mt-32">
+        <div data-reveal="mask">
+          <h2 class="font-display text-3xl sm:text-4xl text-[var(--color-accent)] text-center">{{ teamTitle }}</h2>
+          <p class="mt-4 text-center text-[var(--color-text-secondary)] max-w-2xl mx-auto whitespace-pre-wrap">{{ teamSubtitle }}</p>
+        </div>
         
-        <div v-if="isLoading" class="mt-12 mx-auto grid max-w-6xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="index in 3" :key="index" class="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
+        <div v-if="isLoading" class="mt-12 mx-auto flex max-w-6xl flex-wrap justify-center gap-6">
+          <div v-for="index in 3" :key="index" class="w-full max-w-[368px] sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
             <div class="aspect-[0.88] skeleton-shimmer"></div>
             <div class="space-y-4 p-5">
               <div class="mx-auto h-3 w-24 rounded skeleton-shimmer"></div>
@@ -40,12 +48,12 @@
           Barber profiles will be available here soon.
         </p>
 
-        <div v-else class="mt-12 mx-auto grid max-w-6xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div v-else class="mt-12 mx-auto flex max-w-6xl flex-wrap justify-center gap-6">
           <article
             v-for="barber in barbers"
             :key="barber.id"
-            data-reveal
-            class="group overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-xl transition duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]"
+            data-reveal="scale"
+            class="w-full max-w-[368px] sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] group overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-xl transition duration-300 hover:-translate-y-1 hover:border-[var(--color-accent)] hover:shadow-2xl hover:shadow-[var(--color-shadow)]"
           >
             <div class="relative aspect-[0.88] overflow-hidden bg-[var(--color-bg-tertiary)]">
               <img
@@ -101,10 +109,10 @@
                 {{ barber.name }}
               </h3>
               <RouterLink
-                :to="`/customer/dashboard/barber/${barber.id}`"
+                :to="`/barbers/${barber.id}`"
                 class="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--color-accent)] bg-[var(--color-accent)]/10 px-4 py-1.5 text-sm font-bold text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent)] hover:text-[var(--color-accent-foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
               >
-                View Profile & Book
+                View Profile
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
               </RouterLink>
             </div>
@@ -116,12 +124,13 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onActivated, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import PublicLayout from '../../../core/layouts/PublicLayout.vue';
 import PageHero from '@/shared/ui/PageHero.vue';
 import { publicApi } from '@/shared/api/old_publicApi';
 import { useScrollReveal } from '../../../core/composables/useScrollReveal';
+import { vTilt } from '@/core/motion/directives';
 import { getStorageUrl as getImageUrl } from '@/core/utils/url';
 
 const barbers = ref([]);
@@ -157,7 +166,7 @@ const fetchSettings = async () => {
   }
 };
 
-onMounted(async () => {
+const loadPageData = async () => {
   try {
     fetchSettings();
     const response = await publicApi.barbers();
@@ -170,7 +179,10 @@ onMounted(async () => {
     console.error('Failed to load barbers:', error);
     isLoading.value = false;
   }
-});
+};
+
+onMounted(loadPageData);
+onActivated(loadPageData);
 </script>
 
 <style scoped>

@@ -123,3 +123,26 @@ it('releases expired drafts via bookings:release-unpaid artisan command', functi
     expect($activeDraft->status)->toBe(AppointmentStatus::draft);
     expect($activeDraft->draft_expires_at->isFuture())->toBeTrue();
 });
+
+it('rejects booking and draft endpoints for unverified customers with EMAIL_NOT_VERIFIED', function () {
+    $unverifiedCustomer = User::factory()->customer()->unverified()->create();
+    $service = Service::factory()->create();
+    $barber = Barber::factory()->create();
+
+    $payload = [
+        'service_id' => $service->id,
+        'barber_id' => $barber->id,
+        'appointment_date' => now()->addDay()->toDateString(),
+        'appointment_time' => '10:00',
+    ];
+
+    $this->actingAs($unverifiedCustomer)
+        ->postJson('/api/v1/appointments', $payload)
+        ->assertForbidden()
+        ->assertJsonPath('error.code', 'EMAIL_NOT_VERIFIED');
+
+    $this->actingAs($unverifiedCustomer)
+        ->postJson('/api/v1/appointments/draft', $payload)
+        ->assertForbidden()
+        ->assertJsonPath('error.code', 'EMAIL_NOT_VERIFIED');
+});

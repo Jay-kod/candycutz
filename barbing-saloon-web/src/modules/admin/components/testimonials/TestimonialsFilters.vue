@@ -17,7 +17,7 @@
         class="shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition-all flex items-center gap-1.5"
         :class="activeStatusFilter === 'pending'
           ? 'bg-amber-500 text-obsidian shadow-lg'
-          : 'text-amber-400/90 hover:text-amber-300 hover:bg-amber-500/10'"
+          : 'text-amber-700/90 dark:text-amber-400/90 hover:text-amber-700 hover:bg-amber-500/10'"
       >
         <span v-if="pendingCount > 0" class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
         Pending Moderation ({{ pendingCount }})
@@ -40,7 +40,7 @@
           ? 'bg-theme-surface-subtle text-theme-text shadow-lg'
           : 'text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-subtle'"
       >
-        <SparklesIcon class="h-3.5 w-3.5 text-amber-400" />
+        <SparklesIcon class="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
         Featured Ribbon ({{ featuredCount }})
       </button>
     </div>
