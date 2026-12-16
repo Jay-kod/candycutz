@@ -61,7 +61,7 @@ import { useTheme } from '@/core/composables/useTheme';
 const toast = useToast();
 const authStore = useAuthStore();
 const { isDark } = useTheme();
-const form = reactive({ name: '', username: '', email: '', phone: '', bio: '', avatar: null });
+const form = reactive({ name: '', username: '@', email: '', phone: '', bio: '', avatar: null });
 const status = ref('');
 const usernameError = ref('');
 const saving = ref(false);
@@ -77,9 +77,11 @@ const openAvatarPicker = () => {
 
 const updateFormField = ({ key, value }) => {
   if (key in form) {
-    form[key] = value;
     if (key === 'username') {
+      form.username = `@${String(value ?? '').replace(/^@+/, '')}`;
       usernameError.value = '';
+    } else {
+      form[key] = value;
     }
   }
 };
@@ -182,9 +184,8 @@ async function removeAvatar() {
 }
 
 function formatUsernameForDisplay(raw) {
-  const cleaned = String(raw || '').trim();
-  if (!cleaned) return '';
-  return cleaned.startsWith('@') ? cleaned : `@${cleaned}`;
+  const cleaned = String(raw || '').trim().replace(/^@+/, '');
+  return `@${cleaned}`;
 }
 
 async function submit() {
@@ -192,13 +193,14 @@ async function submit() {
   status.value = '';
 
   const trimmedUsername = String(form.username || '').trim();
-  if (canChangeUsername.value && trimmedUsername !== '') {
-    if (!trimmedUsername.startsWith('@')) {
+  const usernameToSubmit = trimmedUsername === '@' ? '' : trimmedUsername;
+  if (canChangeUsername.value && usernameToSubmit !== '') {
+    if (!usernameToSubmit.startsWith('@')) {
       usernameError.value = 'Username must start with @ (for example: @yourname).';
       toast.error(usernameError.value);
       return;
     }
-    if (!/^@[a-zA-Z0-9_-]{3,30}$/.test(trimmedUsername)) {
+    if (!/^@[a-zA-Z0-9_-]{3,30}$/.test(usernameToSubmit)) {
       usernameError.value = 'Username must start with @ followed by 3-30 letters, numbers, underscores, or hyphens.';
       toast.error(usernameError.value);
       return;
@@ -209,7 +211,7 @@ async function submit() {
   const payload = new FormData();
   payload.append('name', form.name);
   payload.append('phone', form.phone || '');
-  payload.append('username', trimmedUsername);
+  payload.append('username', usernameToSubmit);
   payload.append('email', form.email || '');
   payload.append('bio', form.bio || '');
   if (removeAvatarRequested.value) payload.append('remove_avatar', '1');

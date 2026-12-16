@@ -70,8 +70,9 @@
         </label>
         <input
           id="profile-username"
-          :value="form.username"
-          @input="$emit('update:field', { key: 'username', value: $event.target.value })"
+          :value="form.username || '@'"
+          @input="handleUsernameInput"
+          @keydown="handleUsernameKeydown"
           placeholder="@yourname"
           :disabled="!canChangeUsername"
           :class="[
@@ -225,5 +226,25 @@ defineProps({
   usernameError: { type: String, default: '' },
 });
 
-defineEmits(['submit', 'pick-avatar', 'remove-avatar', 'avatar-error', 'update:field']);
+const emit = defineEmits(['submit', 'pick-avatar', 'remove-avatar', 'avatar-error', 'update:field']);
+
+const handleUsernameInput = (event) => {
+  const raw = String(event.target.value ?? '');
+  const normalized = `@${raw.replace(/^@+/, '')}`;
+  if (event.target.value !== normalized) {
+    event.target.value = normalized;
+  }
+  emit('update:field', { key: 'username', value: normalized });
+};
+
+const handleUsernameKeydown = (event) => {
+  const input = event.target;
+  if (
+    event.key === 'Backspace' &&
+    input.selectionStart === 1 &&
+    input.selectionEnd === 1
+  ) {
+    event.preventDefault();
+  }
+};
 </script>

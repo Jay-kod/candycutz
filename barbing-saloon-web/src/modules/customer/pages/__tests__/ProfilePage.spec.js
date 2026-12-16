@@ -158,7 +158,45 @@ describe('Customer ProfilePage.vue', () => {
     expect(mockToastSuccess).toHaveBeenCalledWith('Profile updated');
   });
 
-  it('blocks profile submission and shows an error when username does not start with @', async () => {
+  it('keeps @ in the username field by default when no username is set and prevents removing it', async () => {
+    client.get.mockImplementation((url) => {
+      if (url === '/customer/profile') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              profile: {
+                name: 'Fresh Client',
+                username: null,
+                email: 'fresh@example.com',
+                phone: '+2348012345678',
+                bio: '',
+                avatar_url: null,
+              },
+              history: { appointments: [], account_activities: [] },
+            },
+          },
+        });
+      }
+      return Promise.resolve({ data: { success: true, data: {} } });
+    });
+
+    const wrapper = mount(ProfilePage, {
+      global: { stubs: { 'router-link': true } },
+    });
+    await flushPromises();
+
+    const input = wrapper.find('#profile-username');
+    expect(input.element.value).toBe('@');
+
+    await input.setValue('');
+    expect(input.element.value).toBe('@');
+
+    await input.setValue('fresh_client');
+    expect(input.element.value).toBe('@fresh_client');
+  });
+
+  it('blocks profile submission and shows an error when username after @ is invalid', async () => {
     const wrapper = mount(ProfilePage, {
       global: {
         stubs: {
@@ -168,12 +206,14 @@ describe('Customer ProfilePage.vue', () => {
     });
     await flushPromises();
 
-    await wrapper.find('#profile-username').setValue('damilola_no_at');
+    await wrapper.find('#profile-username').setValue('@ab');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
     expect(client.post).not.toHaveBeenCalled();
-    expect(wrapper.find('[data-test="username-error"]').text()).toContain('must start with @');
-    expect(mockToastError).toHaveBeenCalledWith('Username must start with @ (for example: @yourname).');
+    expect(wrapper.find('[data-test="username-error"]').text()).toContain('3-30');
+    expect(mockToastError).toHaveBeenCalledWith(
+      'Username must start with @ followed by 3-30 letters, numbers, underscores, or hyphens.'
+    );
   });
 });
