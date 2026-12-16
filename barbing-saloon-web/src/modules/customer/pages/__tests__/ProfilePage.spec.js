@@ -144,7 +144,8 @@ describe('Customer ProfilePage.vue', () => {
 
     // Old duplicate Personal Details form is hidden until Edit is clicked
     expect(wrapper.find('#profile-name').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="customer-profile-avatar"]').classes()).toContain('h-32');
+    expect(wrapper.find('[data-testid="customer-profile-avatar"]').classes()).toContain('h-36');
+    expect(wrapper.find('[data-testid="customer-profile-avatar"]').classes()).toContain('rounded-3xl');
 
     // Clicking Edit opens the inline form populated with existing saved details
     await wrapper.find('[data-testid="profile-summary-edit-btn"]').trigger('click');

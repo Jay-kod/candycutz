@@ -26,18 +26,18 @@
         </button>
       </div>
 
-      <!-- Centered Larger Circular Avatar with CandyCutz Gold Ring & Camera Trigger -->
+      <!-- Centered Larger Rounded-Square Avatar with CandyCutz Gold Ring & Camera Trigger -->
       <div class="mt-6 flex flex-col items-center text-center">
         <button
           type="button"
-          class="group relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg-secondary)] cursor-pointer"
+          class="group relative rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg-secondary)] cursor-pointer"
           aria-label="Change profile photo"
           :disabled="uploading"
           @click="$emit('pick-avatar')"
         >
           <div
             data-testid="customer-profile-avatar"
-            class="h-32 w-32 sm:h-36 sm:w-36 md:h-40 md:w-40 rounded-full ring-[3.5px] ring-[var(--color-accent)] shadow-[0_0_32px_rgba(230,118,0,0.28)] overflow-hidden bg-slate-100 dark:bg-[#191B22] transition-transform duration-200 group-hover:scale-[1.02]"
+            class="h-36 w-36 sm:h-44 sm:w-44 md:h-48 md:w-48 rounded-3xl ring-[3.5px] ring-[var(--color-accent)] shadow-[0_0_36px_rgba(230,118,0,0.28)] overflow-hidden bg-slate-100 dark:bg-[#191B22] transition-transform duration-200 group-hover:scale-[1.02]"
           >
             <img
               v-if="avatarPreview"
@@ -57,7 +57,7 @@
 
           <!-- Anchored Camera Action Button -->
           <span
-            class="absolute bottom-1 right-1 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 border-[var(--color-accent)] bg-slate-900 dark:bg-[#14151B] text-white shadow-lg transition-transform duration-200 group-hover:scale-105"
+            class="absolute -bottom-2 -right-2 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl border-2 border-[var(--color-accent)] bg-slate-900 dark:bg-[#14151B] text-white shadow-lg transition-transform duration-200 group-hover:scale-105"
           >
             <svg
               v-if="uploading"
