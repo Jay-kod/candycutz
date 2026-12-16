@@ -31,17 +31,12 @@
           :data-toast-category="t.category"
           :role="t.type === 'error' || t.type === 'warning' ? 'alert' : 'status'"
           :aria-live="t.type === 'error' ? 'assertive' : 'polite'"
-          class="pointer-events-auto relative w-full max-w-[360px] overflow-hidden rounded-[28px] border border-neutral-200/85 dark:border-white/[0.11] bg-white dark:bg-[#14151B] px-6 pt-7 pb-6 text-center shadow-[0_24px_56px_-14px_rgba(17,24,39,0.22)] dark:shadow-[0_28px_68px_-14px_rgba(0,0,0,0.88)] md:w-[400px] md:max-w-[calc(100vw-2.5rem)] md:rounded-2xl md:px-4 md:py-3.5 md:text-left md:shadow-[0_14px_34px_-10px_rgba(17,24,39,0.16)] md:dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.82)]"
+          class="pointer-events-auto relative w-full max-w-[360px] overflow-hidden rounded-[28px] border border-neutral-200/85 dark:border-white/[0.11] bg-white dark:bg-[#181920] px-6 pt-8 pb-6 text-center shadow-[0_24px_56px_-14px_rgba(17,24,39,0.22)] dark:shadow-[0_28px_68px_-14px_rgba(0,0,0,0.88)] md:w-[400px] md:max-w-[calc(100vw-2.5rem)] md:rounded-2xl md:px-4 md:py-3.5 md:text-left md:shadow-[0_14px_34px_-10px_rgba(17,24,39,0.16)] md:dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.82)]"
           @mouseenter="pause(t.id)"
           @mouseleave="resume(t.id)"
           @touchstart.passive="pause(t.id)"
           @touchend.passive="resume(t.id)"
         >
-          <!-- Subtle OLED specular rim in dark mode -->
-          <div
-            class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent hidden dark:block"
-          ></div>
-
           <!-- ===================== MOBILE CARD LAYOUT (< 768px) ===================== -->
           <div class="flex flex-col items-center md:hidden">
             <AlertIconBadge

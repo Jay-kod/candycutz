@@ -24,15 +24,9 @@
           <div
             v-if="isOpen"
             data-testid="confirm-modal-card"
-            class="relative mx-auto w-full max-w-[360px] md:max-w-[390px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[28px] md:rounded-2xl border border-neutral-200/85 dark:border-white/[0.11] bg-white dark:bg-[#14151B] px-6 pt-7 pb-6 md:p-6 text-center shadow-[0_24px_56px_-14px_rgba(17,24,39,0.24)] dark:shadow-[0_28px_68px_-14px_rgba(0,0,0,0.88)] transition-all"
+            class="relative mx-auto w-full max-w-[360px] md:max-w-[390px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[28px] md:rounded-2xl border border-neutral-200/85 dark:border-white/[0.11] bg-white dark:bg-[#181920] px-6 pt-8 pb-6 md:p-6 text-center shadow-[0_24px_56px_-14px_rgba(17,24,39,0.24)] dark:shadow-[0_28px_68px_-14px_rgba(0,0,0,0.88)] transition-all"
             @click.stop
           >
-            <!-- Subtle dark-mode top specular rim -->
-            <div
-              class="pointer-events-none absolute top-0 left-1/4 right-1/4 h-[1.5px] rounded-full opacity-0 dark:opacity-100 transition-all duration-300"
-              :class="isResolved ? resTheme.topRim : theme.topRim"
-            ></div>
-
             <!-- ===================== STATE 3: RESOLVED FEEDBACK ===================== -->
             <div v-if="isResolved" class="py-1 animate-scale-pop flex flex-col items-center">
               <AlertIconBadge

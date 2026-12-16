@@ -39,7 +39,7 @@ describe('ToastNotification.vue', () => {
     expect(card.className).toContain('rounded-[28px]');
     expect(card.className).toContain('md:rounded-2xl');
     expect(card.className).toContain('bg-white');
-    expect(card.className).toContain('dark:bg-[#14151B]');
+    expect(card.className).toContain('dark:bg-[#181920]');
     expect(card.textContent).toContain('We are live!');
     expect(card.textContent).toContain('View live');
 

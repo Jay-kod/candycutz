@@ -206,7 +206,7 @@
     <!-- ===================== DANGER / DESTRUCTIVE / AUTH BLOCKED ===================== -->
     <template v-else-if="tone === 'danger' || type === 'error'">
       <div
-        class="relative flex items-center justify-center rounded-full bg-rose-500/12 dark:bg-rose-500/18 border border-rose-500/25 text-rose-600 dark:text-rose-400 cc-alert-pop"
+        class="relative flex items-center justify-center rounded-full bg-[#EF4444] dark:bg-[#F43F5E] text-white shadow-[0_10px_24px_-6px_rgba(239,68,68,0.52)] cc-alert-pop"
         :class="isLarge ? 'h-14 w-14' : 'h-9 w-9'"
       >
         <!-- Trash for destructive -->
@@ -295,7 +295,7 @@
     <!-- ===================== SIGN OUT / CONFIRM PRIMARY / INFO ===================== -->
     <template v-else>
       <div
-        class="relative flex items-center justify-center rounded-full border cc-alert-pop"
+        class="relative flex items-center justify-center rounded-full text-white cc-alert-pop"
         :class="[
           isLarge ? 'h-14 w-14' : 'h-9 w-9',
           infoSurfaceClass,
@@ -444,10 +444,13 @@ const loadingSurfaceClass = computed(() => {
 });
 
 const infoSurfaceClass = computed(() => {
-  if (props.tone === 'primary' || props.category === 'signout' || props.category === 'booking') {
-    return 'bg-amber-500/12 dark:bg-amber-400/15 border-amber-500/25 text-amber-600 dark:text-amber-400';
+  if (props.category === 'signout') {
+    return 'bg-[#F59E0B] dark:bg-[#F59E0B] shadow-[0_10px_24px_-6px_rgba(245,158,11,0.5)]';
   }
-  return 'bg-sky-500/12 dark:bg-sky-400/15 border-sky-500/25 text-sky-600 dark:text-sky-400';
+  if (props.tone === 'primary' || props.category === 'booking') {
+    return 'bg-[#FF8800] dark:bg-[#F59E0B] shadow-[0_10px_24px_-6px_rgba(255,136,0,0.48)]';
+  }
+  return 'bg-[#0EA5E9] dark:bg-[#38BDF8] shadow-[0_10px_24px_-6px_rgba(14,165,233,0.48)]';
 });
 </script>
 
