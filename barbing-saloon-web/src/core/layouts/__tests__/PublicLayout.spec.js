@@ -35,7 +35,7 @@ vi.mock('@/shared/api/old_publicApi', () => ({
 }));
 
 describe('PublicLayout.vue', () => {
-  it('renders scroll progress indicator, line-revealed footer dividers, and provides public scroll context', () => {
+  it('omits the header scroll progress bar, renders line-revealed footer dividers, and provides public scroll context', () => {
     setActivePinia(createPinia());
 
     let receivedPublicFlag = false;
@@ -56,7 +56,7 @@ describe('PublicLayout.vue', () => {
       },
     });
 
-    expect(wrapper.find('.public-nav-progress').exists()).toBe(true);
+    expect(wrapper.find('.public-nav-progress').exists()).toBe(false);
     expect(wrapper.findAll('[data-reveal="line"]').length).toBe(2);
     expect(receivedPublicFlag).toBe(true);
     expect(receivedScroll).toBeTruthy();

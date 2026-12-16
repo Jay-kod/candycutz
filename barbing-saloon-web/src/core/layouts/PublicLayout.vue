@@ -2,11 +2,6 @@
   <div ref="layoutRootRef" class="public-layout min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] flex flex-col transition-colors duration-300">
     <header class="public-header">
       <div class="public-nav-shell" :class="{ 'public-nav-shell--scrolled': scrollY > 20 || route.path !== '/' }">
-        <div
-          class="public-nav-progress"
-          :style="{ transform: `scaleX(${scrollProgress})` }"
-          aria-hidden="true"
-        ></div>
         <RouterLink to="/" class="public-brand" :aria-label="`${brandName} home`">
           <img :src="logoUrl" alt="" class="public-brand__mark" />
           <BrandWordmark class="public-brand__name" :first="brandNameFirst" :second="brandNameSecond" :gold-first="brandGoldPart === 'first'" :space-between="brandNameSeparator === 'space'" />
@@ -424,21 +419,6 @@ onUnmounted(() => {
 
 .public-brand__mark {
   transition: none;
-}
-
-.public-nav-progress {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 0;
-  height: 2.5px;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-hover));
-  box-shadow: 0 0 10px rgba(255, 153, 0, 0.5);
-  transform-origin: left center;
-  pointer-events: none;
-  opacity: 0.95;
-  will-change: transform;
 }
 
 .public-brand {
