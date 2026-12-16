@@ -1,6 +1,10 @@
 <template>
   <div
-    class="rounded-xl md:rounded-3xl border border-[var(--color-border)] md:border-slate-200 md:dark:border-white/[0.08] bg-[var(--color-bg-secondary)] md:bg-white md:dark:bg-[#12161C] p-4 sm:p-6 lg:p-8 shadow-none md:shadow-xl space-y-4 sm:space-y-6 transition-all"
+    :class="
+      embedded
+        ? 'w-full min-w-0 space-y-4'
+        : 'w-full min-w-0 rounded-xl md:rounded-3xl border border-[var(--color-border)] md:border-slate-200 md:dark:border-white/[0.08] bg-[var(--color-bg-secondary)] md:bg-white md:dark:bg-[#12161C] p-4 sm:p-6 lg:p-8 shadow-none md:shadow-xl space-y-4 sm:space-y-6 transition-all'
+    "
   >
     <!-- Header with Icon & Status Badge -->
     <div
@@ -152,7 +156,10 @@ import { useAuthStore } from '@/modules/auth/store/auth.store';
 import { useToast } from '@/core/composables/useToast';
 import EmailVerificationOtpForm from './EmailVerificationOtpForm.vue';
 
-const props = defineProps({ email: { type: String, default: '' } });
+const props = defineProps({
+  email: { type: String, default: '' },
+  embedded: { type: Boolean, default: false },
+});
 const emit = defineEmits(['verified']);
 const authStore = useAuthStore();
 const toast = useToast();

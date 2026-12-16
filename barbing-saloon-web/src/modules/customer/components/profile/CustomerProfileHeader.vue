@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative overflow-hidden rounded-2xl md:rounded-3xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] p-5 sm:p-7 md:p-8 shadow-sm md:shadow-2xl"
+    class="relative w-full max-w-full min-w-0 overflow-hidden rounded-2xl md:rounded-3xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] p-5 sm:p-7 md:p-8 shadow-sm md:shadow-xl"
     data-testid="customer-profile-header"
   >
     <!-- Subtle ambient top glow -->
@@ -9,7 +9,7 @@
       aria-hidden="true"
     ></div>
 
-    <div class="relative z-10 mx-auto max-w-xl">
+    <div class="relative z-10 mx-auto w-full max-w-xl min-w-0">
       <!-- Top Bar: Centered "Profile" title + Settings quick-jump -->
       <div class="relative flex items-center justify-center">
         <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white text-center">
@@ -76,13 +76,13 @@
 
         <!-- Identity Summary: Name, Email, Member Since -->
         <h2
-          class="mt-4 text-xl sm:text-2xl font-bold tracking-tight text-center"
+          class="mt-4 max-w-full break-words text-xl sm:text-2xl font-bold tracking-tight text-center"
           :class="hasName ? 'text-slate-900 dark:text-white' : 'text-[var(--color-text-muted)] italic'"
         >
           {{ displayName }}
         </h2>
         <p
-          class="mt-1 text-xs sm:text-sm text-center"
+          class="mt-1 max-w-full break-all text-xs sm:text-sm text-center"
           :class="hasEmail ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-text-muted)] italic'"
         >
           {{ displayEmail }}

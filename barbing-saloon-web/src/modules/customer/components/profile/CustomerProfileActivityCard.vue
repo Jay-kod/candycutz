@@ -1,6 +1,6 @@
 <template>
   <div
-    class="rounded-xl md:rounded-3xl border border-[var(--color-border)] md:border-slate-200 md:dark:border-white/[0.08] bg-[var(--color-bg-secondary)] md:bg-white md:dark:bg-[#12161C] p-4 sm:p-6 lg:p-8 shadow-none md:shadow-xl flex flex-col justify-between"
+    class="w-full max-w-full min-w-0 rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] p-4 sm:p-5 shadow-sm flex flex-col justify-between"
   >
     <div>
       <!-- Display & System Preference -->

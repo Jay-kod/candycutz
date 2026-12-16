@@ -1,6 +1,10 @@
 <template>
   <article
-    class="rounded-xl md:rounded-3xl border border-[var(--color-border)] md:border-slate-200/80 md:dark:border-white/[0.08] bg-[var(--color-bg-secondary)] md:bg-white md:dark:bg-[#12161C] p-4 sm:p-6 lg:p-8 shadow-none md:shadow-xl space-y-4 sm:space-y-6"
+    :class="
+      embedded
+        ? 'w-full min-w-0 space-y-4'
+        : 'w-full min-w-0 rounded-xl md:rounded-3xl border border-[var(--color-border)] md:border-slate-200/80 md:dark:border-white/[0.08] bg-[var(--color-bg-secondary)] md:bg-white md:dark:bg-[#12161C] p-4 sm:p-6 lg:p-8 shadow-none md:shadow-xl space-y-4 sm:space-y-6'
+    "
     data-testid="user-profile-cookie-card"
   >
     <!-- Card Header with Title & Status Badge -->
@@ -151,6 +155,10 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useCookieConsent } from '@/shared/composables/useCookieConsent';
+
+defineProps({
+  embedded: { type: Boolean, default: false },
+});
 
 const {
   categories,

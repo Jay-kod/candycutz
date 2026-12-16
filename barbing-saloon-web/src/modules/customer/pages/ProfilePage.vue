@@ -1,6 +1,9 @@
 <template>
   <CustomerLayout>
-    <section class="animate-fade-in space-y-4 sm:space-y-6 lg:space-y-8 pb-6 sm:pb-12">
+    <section
+      data-testid="customer-profile-container"
+      class="animate-fade-in mx-auto w-full max-w-4xl min-w-0 space-y-4 sm:space-y-6 pb-6 sm:pb-12"
+    >
       <!-- Profile Header Banner -->
       <div
         v-if="showCompletePhoneBanner"
@@ -75,10 +78,10 @@
       <input ref="avatarInput" type="file" accept="image/*" @change="handleFile" class="hidden" />
 
       <!-- Structured Lower Grid: Collapsible Email & Privacy Dropdowns on Left, Recent Activity on Right -->
-      <div ref="preferencesRef" class="grid gap-4 sm:gap-6 lg:grid-cols-2 items-start">
-        <div class="space-y-3 sm:space-y-4">
+      <div ref="preferencesRef" class="grid w-full min-w-0 grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2 items-start">
+        <div class="w-full min-w-0 space-y-3 sm:space-y-4">
           <!-- Email Verification & Security Dropdown -->
-          <div class="overflow-hidden rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] shadow-sm">
+          <div class="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] shadow-sm">
             <button
               type="button"
               data-testid="toggle-email-card-btn"
@@ -87,11 +90,11 @@
               class="flex w-full min-h-[60px] items-center justify-between gap-3 px-4 py-3.5 sm:px-5 text-left transition-colors hover:bg-[var(--color-bg-tertiary)]/50 dark:hover:bg-white/[0.03] cursor-pointer"
               @click="openPanels.email = !openPanels.email"
             >
-              <div class="flex min-w-0 items-center gap-3">
+              <div class="flex min-w-0 flex-1 items-center gap-3">
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/10 text-[var(--color-accent)]">
                   <EnvelopeIcon class="h-4.5 w-4.5" aria-hidden="true" />
                 </span>
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-bold text-slate-900 dark:text-white text-left-forced">
                     Email Verification &amp; Security
                   </p>
@@ -120,14 +123,14 @@
               v-if="openPanels.email"
               id="profile-email-panel"
               data-testid="profile-email-panel"
-              class="border-t border-[var(--color-border-subtle)] dark:border-white/[0.06] p-3 sm:p-4"
+              class="min-w-0 overflow-x-hidden border-t border-[var(--color-border-subtle)] dark:border-white/[0.06] p-4 sm:p-5"
             >
-              <EmailVerificationCard :email="form.email" />
+              <EmailVerificationCard :email="form.email" embedded />
             </div>
           </div>
 
           <!-- Cookie & Tracking Privacy Preferences Dropdown -->
-          <div class="overflow-hidden rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] shadow-sm">
+          <div class="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] shadow-sm">
             <button
               type="button"
               data-testid="toggle-privacy-card-btn"
@@ -136,11 +139,11 @@
               class="flex w-full min-h-[60px] items-center justify-between gap-3 px-4 py-3.5 sm:px-5 text-left transition-colors hover:bg-[var(--color-bg-tertiary)]/50 dark:hover:bg-white/[0.03] cursor-pointer"
               @click="openPanels.privacy = !openPanels.privacy"
             >
-              <div class="flex min-w-0 items-center gap-3">
+              <div class="flex min-w-0 flex-1 items-center gap-3">
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
                   <ShieldCheckIcon class="h-4.5 w-4.5" aria-hidden="true" />
                 </span>
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-bold text-slate-900 dark:text-white text-left-forced">
                     Cookie &amp; Tracking Preferences
                   </p>
@@ -164,14 +167,15 @@
               v-if="openPanels.privacy"
               id="profile-privacy-panel"
               data-testid="profile-privacy-panel"
-              class="border-t border-[var(--color-border-subtle)] dark:border-white/[0.06] p-3 sm:p-4"
+              class="min-w-0 overflow-x-hidden border-t border-[var(--color-border-subtle)] dark:border-white/[0.06] p-4 sm:p-5"
             >
-              <UserProfileCookiePreferencesCard />
+              <UserProfileCookiePreferencesCard embedded />
             </div>
           </div>
         </div>
 
         <CustomerProfileActivityCard
+          class="w-full min-w-0"
           :is-dark="isDark"
           :latest-bookings="history.appointments || []"
           :security-activities="history.account_activities || []"
