@@ -1,10 +1,13 @@
 <template>
-  <div v-if="booking" class="fixed inset-0 z-[9998] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-    <div class="mx-auto w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-      <h3 class="text-lg font-bold text-zinc-900 dark:text-white">Cancel Appointment &amp; Refund Preview</h3>
-      <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-        {{ booking.booking_reference || `#${booking.id}` }} • {{ booking.service?.name || 'Service' }} on {{ booking.appointment_date }} at {{ booking.appointment_time }}
-      </p>
+  <div v-if="booking" class="fixed inset-0 z-[9998] flex items-center justify-center bg-black/45 dark:bg-black/75 p-4 backdrop-blur-[3px]">
+    <div class="mx-auto w-full max-w-[360px] md:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[28px] md:rounded-2xl border border-neutral-200/85 dark:border-white/[0.11] bg-white dark:bg-[#181920] px-6 pt-7 pb-6 md:p-6 shadow-[0_24px_56px_-14px_rgba(17,24,39,0.24)] dark:shadow-[0_28px_68px_-14px_rgba(0,0,0,0.88)]">
+      <div class="flex flex-col items-center text-center md:items-start md:text-left">
+        <AlertIconBadge type="error" tone="danger" category="booking" size="lg" class="mb-3.5 md:hidden" />
+        <h3 class="text-[19px] md:text-lg font-bold tracking-tight text-neutral-900 dark:text-white">Cancel Appointment &amp; Refund Preview</h3>
+        <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+          {{ booking.booking_reference || `#${booking.id}` }} • {{ booking.service?.name || 'Service' }} on {{ booking.appointment_date }} at {{ booking.appointment_time }}
+        </p>
+      </div>
 
       <div class="mt-4 rounded-xl border p-3.5 text-xs" :class="eligibilityBannerClass">
         <div v-if="loadingPreview" class="text-zinc-500">Checking refund eligibility...</div>
@@ -58,10 +61,10 @@
           <p v-if="fileError" class="mt-1 text-xs font-medium text-rose-600">{{ fileError }}</p>
         </div>
 
-        <div class="flex justify-end gap-2 pt-2">
+        <div class="grid grid-cols-2 gap-3 pt-2 md:flex md:justify-end md:gap-2">
           <button
             type="button"
-            class="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            class="w-full md:w-auto rounded-full md:rounded-xl bg-neutral-100 hover:bg-neutral-200/80 dark:bg-white/[0.08] dark:hover:bg-white/[0.14] px-4 py-3 md:py-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-colors cursor-pointer"
             @click="$emit('close')"
           >
             Keep Booking
@@ -69,7 +72,7 @@
           <button
             type="submit"
             :disabled="submitting"
-            class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+            class="w-full md:w-auto rounded-full md:rounded-xl bg-rose-600 px-4 py-3 md:py-2 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-60 transition-colors cursor-pointer"
           >
             {{ submitting ? 'Cancelling...' : 'Confirm Cancellation' }}
           </button>
@@ -82,6 +85,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { refundApi } from '../api/refundApi'
+import AlertIconBadge from '@/core/components/AlertIconBadge.vue'
 
 const props = defineProps({
   booking: { type: Object, default: null },

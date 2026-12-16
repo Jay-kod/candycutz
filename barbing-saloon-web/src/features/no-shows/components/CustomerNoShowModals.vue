@@ -24,11 +24,11 @@
         ></textarea>
       </label>
 
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" @click="$emit('close-grace')" class="px-4 py-2 rounded-xl border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] cursor-pointer">
+      <div class="grid grid-cols-2 gap-3 pt-2 md:flex md:justify-end md:gap-2">
+        <button type="button" @click="$emit('close-grace')" class="w-full md:w-auto px-4 py-3 md:py-2 rounded-full md:rounded-xl bg-neutral-100 hover:bg-neutral-200/80 dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-xs font-semibold text-neutral-800 dark:text-neutral-200 cursor-pointer">
           Cancel
         </button>
-        <button type="submit" :disabled="submitting" class="px-4 py-2 rounded-xl bg-[var(--color-accent)] text-[var(--color-accent-foreground)] text-xs font-bold cursor-pointer disabled:opacity-50">
+        <button type="submit" :disabled="submitting" class="w-full md:w-auto px-4 py-3 md:py-2 rounded-full md:rounded-xl bg-[#18181B] hover:bg-[#27272A] dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-[#111827] text-xs font-bold cursor-pointer disabled:opacity-50">
           {{ submitting ? 'Extending...' : 'Confirm Extension' }}
         </button>
       </div>
@@ -59,11 +59,11 @@
         ></textarea>
       </label>
 
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" @click="$emit('close-appeal')" class="px-4 py-2 rounded-xl border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] cursor-pointer">
+      <div class="grid grid-cols-2 gap-3 pt-2 md:flex md:justify-end md:gap-2">
+        <button type="button" @click="$emit('close-appeal')" class="w-full md:w-auto px-4 py-3 md:py-2 rounded-full md:rounded-xl bg-neutral-100 hover:bg-neutral-200/80 dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-xs font-semibold text-neutral-800 dark:text-neutral-200 cursor-pointer">
           Cancel
         </button>
-        <button type="submit" :disabled="submitting" class="px-4 py-2 rounded-xl bg-[var(--color-accent)] text-[var(--color-accent-foreground)] text-xs font-bold cursor-pointer disabled:opacity-50">
+        <button type="submit" :disabled="submitting" class="w-full md:w-auto px-4 py-3 md:py-2 rounded-full md:rounded-xl bg-[#18181B] hover:bg-[#27272A] dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-[#111827] text-xs font-bold cursor-pointer disabled:opacity-50">
           {{ submitting ? 'Submitting...' : 'Submit Appeal' }}
         </button>
       </div>
