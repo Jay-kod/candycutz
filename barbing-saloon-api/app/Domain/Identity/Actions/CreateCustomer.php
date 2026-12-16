@@ -42,7 +42,7 @@ class CreateCustomer
             'email' => strtolower(trim((string) $data['email'])),
             'phone' => ! empty($data['phone']) ? trim((string) $data['phone']) : null,
             'password' => Hash::make($password),
-            'last_username_change_at' => now(),
+            'last_username_change_at' => null,
         ]);
         $customer->role = UserRole::customer;
         $customer->is_active = true;

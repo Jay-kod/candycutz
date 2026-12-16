@@ -53,7 +53,7 @@ class RegisterCustomer
                 'email' => strtolower(trim($data['email'])),
                 'phone' => trim($data['phone']),
                 'password' => Hash::make($data['password']),
-                'last_username_change_at' => now(),
+                'last_username_change_at' => ! empty($data['username']) ? now() : null,
             ]);
             $user->role = UserRole::customer;
             $user->is_active = true;

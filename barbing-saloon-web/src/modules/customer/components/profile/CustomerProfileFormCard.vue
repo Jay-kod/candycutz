@@ -72,15 +72,33 @@
           id="profile-username"
           :value="form.username"
           @input="$emit('update:field', { key: 'username', value: $event.target.value })"
-          placeholder="Not set"
+          placeholder="@yourname"
           :disabled="!canChangeUsername"
-          class="w-full min-h-[44px] rounded-lg md:rounded-xl border border-[var(--color-border)] md:border-slate-200 md:dark:border-white/[0.08] bg-[var(--color-bg-primary)] md:bg-slate-50 md:dark:bg-white/[0.04] px-3.5 sm:px-4 py-2.5 text-base md:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-white/30 outline-none transition-colors focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-black/40 disabled:opacity-50 disabled:cursor-not-allowed"
+          :class="[
+            'w-full min-h-[44px] rounded-lg md:rounded-xl border bg-[var(--color-bg-primary)] md:bg-slate-50 md:dark:bg-white/[0.04] px-3.5 sm:px-4 py-2.5 text-base md:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-white/30 outline-none transition-colors focus:bg-white dark:focus:bg-black/40 disabled:opacity-50 disabled:cursor-not-allowed',
+            usernameError
+              ? 'border-red-500 focus:border-red-500'
+              : 'border-[var(--color-border)] md:border-slate-200 md:dark:border-white/[0.08] focus:border-[var(--color-accent)]',
+          ]"
         />
         <p
-          v-if="!canChangeUsername"
+          v-if="usernameError"
+          data-test="username-error"
+          class="text-xs font-medium text-red-600 dark:text-red-400 text-left-forced"
+        >
+          {{ usernameError }}
+        </p>
+        <p
+          v-else-if="!canChangeUsername"
           class="text-[11px] sm:text-[10px] text-amber-500 dark:text-amber-400 text-left-forced"
         >
-          Username can be updated once every 30 days. {{ usernameChangeCountdown }} day(s) remaining.
+          Username can be updated once every 60 days. {{ usernameChangeCountdown }} day(s) remaining.
+        </p>
+        <p
+          v-else
+          class="text-[11px] sm:text-[10px] text-[var(--color-text-secondary)] text-left-forced"
+        >
+          Must start with @ followed by 3–30 letters, numbers, underscores, or hyphens.
         </p>
       </div>
 
@@ -204,6 +222,7 @@ defineProps({
   canChangeUsername: { type: Boolean, default: true },
   canChangeEmail: { type: Boolean, default: true },
   usernameChangeCountdown: { type: Number, default: 0 },
+  usernameError: { type: String, default: '' },
 });
 
 defineEmits(['submit', 'pick-avatar', 'remove-avatar', 'avatar-error', 'update:field']);

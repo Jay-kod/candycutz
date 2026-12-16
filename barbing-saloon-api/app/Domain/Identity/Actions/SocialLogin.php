@@ -125,7 +125,7 @@ class SocialLogin
                         'avatar' => $avatar !== '' ? $avatar : null,
                         'auth_provider' => $provider,
                         'provider_id' => $providerId,
-                        'last_username_change_at' => now(),
+                        'last_username_change_at' => null,
                     ]);
                     $user->role = UserRole::customer;
                     $user->is_active = true;

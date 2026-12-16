@@ -133,10 +133,11 @@ describe('Customer ProfilePage.vue', () => {
     expect(wrapper.text()).toContain('Signed in');
     expect(wrapper.text()).toContain('Password changed');
     expect(wrapper.find('#profile-name').element.value).toBe('Damilola Client');
+    expect(wrapper.find('#profile-username').element.value).toBe('@damilola_c');
     expect(wrapper.find('#profile-bio').element.value).toBe('Low skin fade with crisp lineup.');
   });
 
-  it('submits updated profile form details cleanly', async () => {
+  it('submits updated profile form details cleanly with @username', async () => {
     const wrapper = mount(ProfilePage, {
       global: {
         stubs: {
@@ -147,10 +148,32 @@ describe('Customer ProfilePage.vue', () => {
     await flushPromises();
 
     await wrapper.find('#profile-name').setValue('Damilola Updated');
+    await wrapper.find('#profile-username').setValue('@damilola_vip');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
     expect(client.post).toHaveBeenCalledWith('/customer/profile', expect.any(FormData));
+    const submittedFormData = client.post.mock.calls[0][1];
+    expect(submittedFormData.get('username')).toBe('@damilola_vip');
     expect(mockToastSuccess).toHaveBeenCalledWith('Profile updated');
+  });
+
+  it('blocks profile submission and shows an error when username does not start with @', async () => {
+    const wrapper = mount(ProfilePage, {
+      global: {
+        stubs: {
+          'router-link': true,
+        },
+      },
+    });
+    await flushPromises();
+
+    await wrapper.find('#profile-username').setValue('damilola_no_at');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(client.post).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-test="username-error"]').text()).toContain('must start with @');
+    expect(mockToastError).toHaveBeenCalledWith('Username must start with @ (for example: @yourname).');
   });
 });

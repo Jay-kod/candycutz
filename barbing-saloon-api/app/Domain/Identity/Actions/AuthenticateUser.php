@@ -42,7 +42,7 @@ class AuthenticateUser
                 $query->whereRaw('LOWER(email) = ?', [strtolower($identifier)]);
 
                 if ($cleanUsername !== '') {
-                    $query->orWhereRaw('LOWER(username) = ?', [$cleanUsername]);
+                    $query->orWhereRaw('LOWER(username) IN (?, ?)', [$cleanUsername, '@'.$cleanUsername]);
                 }
 
                 $query->orWhereIn('phone', $phoneAlternatives);
@@ -95,6 +95,10 @@ class AuthenticateUser
 
     protected function missingAccountMessage(string $identifier): string
     {
+        if (str_starts_with($identifier, '@') && ! str_contains(substr($identifier, 1), '@')) {
+            return 'Wrong username. No account was found with that username.';
+        }
+
         if (str_contains($identifier, '@')) {
             return 'Wrong email address. No account was found with that email.';
         }

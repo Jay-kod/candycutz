@@ -45,7 +45,7 @@ class AccountApiController
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'phone' => ['nullable', 'string', 'max:30'],
             'bio' => ['nullable', 'string', 'max:1000'],
-            'username' => ['nullable', 'string', 'min:3', 'max:30'],
+            'username' => ['nullable', 'string', 'max:31'],
             'avatar' => ['nullable', 'image', 'max:5120'],
             'remove_avatar' => ['nullable', 'boolean'],
         ]);
@@ -77,15 +77,25 @@ class AccountApiController
         }
         unset($validated['remove_avatar']);
 
-        // Handle username update through domain service with cooldown enforcement
-        if (! empty($validated['username']) && strtolower(trim($validated['username'])) !== strtolower((string) $user->username)) {
-            $changedFields[] = 'username';
-            try {
-                $usernameService->updateUsername($user, $validated['username']);
-            } catch (\Exception $e) {
-                throw ValidationException::withMessages([
-                    'username' => [$e->getMessage()],
-                ]);
+        // Handle username update through domain service with @-prefix & cooldown enforcement
+        $submittedUsername = isset($validated['username']) ? strtolower(trim((string) $validated['username'])) : '';
+        $currentUsername = strtolower(trim((string) $user->username));
+        $currentWithAt = $currentUsername !== '' ? '@'.ltrim($currentUsername, '@') : '';
+
+        if ($submittedUsername !== '' && $submittedUsername !== $currentUsername) {
+            if ($currentUsername !== '' && $submittedUsername === $currentWithAt) {
+                // Legacy unprefixed handle displayed with @ on the profile form; normalize without triggering cooldown
+                $user->username = $currentWithAt;
+                $user->save();
+            } else {
+                $changedFields[] = 'username';
+                try {
+                    $usernameService->updateUsername($user, $submittedUsername, false, true);
+                } catch (\Exception $e) {
+                    throw ValidationException::withMessages([
+                        'username' => [$e->getMessage()],
+                    ]);
+                }
             }
         }
         unset($validated['username']);

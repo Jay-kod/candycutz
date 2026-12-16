@@ -21,6 +21,7 @@
           :can-change-username="canChangeUsername"
           :can-change-email="canChangeEmail"
           :username-change-countdown="usernameChangeCountdown"
+          :username-error="usernameError"
           @submit="submit"
           @pick-avatar="openAvatarPicker"
           @remove-avatar="removeAvatar"
@@ -62,6 +63,7 @@ const authStore = useAuthStore();
 const { isDark } = useTheme();
 const form = reactive({ name: '', username: '', email: '', phone: '', bio: '', avatar: null });
 const status = ref('');
+const usernameError = ref('');
 const saving = ref(false);
 const history = ref({});
 const originalProfile = ref({});
@@ -76,6 +78,9 @@ const openAvatarPicker = () => {
 const updateFormField = ({ key, value }) => {
   if (key in form) {
     form[key] = value;
+    if (key === 'username') {
+      usernameError.value = '';
+    }
   }
 };
 
@@ -89,15 +94,23 @@ const initials = computed(() => {
 });
 
 const usernameChangeCountdown = computed(() => {
-  if (!originalProfile.value.last_username_change) return 0;
-  const targetDate = new Date(originalProfile.value.last_username_change);
-  targetDate.setDate(targetDate.getDate() + 30);
+  if (typeof originalProfile.value.username_cooldown_days_remaining === 'number') {
+    return originalProfile.value.username_cooldown_days_remaining;
+  }
+  const lastChanged = originalProfile.value.last_username_change_at || originalProfile.value.last_username_change;
+  if (!lastChanged) return 0;
+  const targetDate = new Date(lastChanged);
+  targetDate.setDate(targetDate.getDate() + 60);
   const diffDays = Math.ceil((targetDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
   return diffDays > 0 ? diffDays : 0;
 });
 
 const canChangeUsername = computed(() => {
-  if (!originalProfile.value.username || !originalProfile.value.last_username_change) return true;
+  if (typeof originalProfile.value.can_change_username === 'boolean') {
+    return originalProfile.value.can_change_username;
+  }
+  const lastChanged = originalProfile.value.last_username_change_at || originalProfile.value.last_username_change;
+  if (!originalProfile.value.username || !lastChanged) return true;
   return usernameChangeCountdown.value === 0;
 });
 
@@ -168,12 +181,35 @@ async function removeAvatar() {
   }
 }
 
+function formatUsernameForDisplay(raw) {
+  const cleaned = String(raw || '').trim();
+  if (!cleaned) return '';
+  return cleaned.startsWith('@') ? cleaned : `@${cleaned}`;
+}
+
 async function submit() {
+  usernameError.value = '';
+  status.value = '';
+
+  const trimmedUsername = String(form.username || '').trim();
+  if (canChangeUsername.value && trimmedUsername !== '') {
+    if (!trimmedUsername.startsWith('@')) {
+      usernameError.value = 'Username must start with @ (for example: @yourname).';
+      toast.error(usernameError.value);
+      return;
+    }
+    if (!/^@[a-zA-Z0-9_-]{3,30}$/.test(trimmedUsername)) {
+      usernameError.value = 'Username must start with @ followed by 3-30 letters, numbers, underscores, or hyphens.';
+      toast.error(usernameError.value);
+      return;
+    }
+  }
+
   saving.value = true;
   const payload = new FormData();
   payload.append('name', form.name);
   payload.append('phone', form.phone || '');
-  payload.append('username', form.username || '');
+  payload.append('username', trimmedUsername);
   payload.append('email', form.email || '');
   payload.append('bio', form.bio || '');
   if (removeAvatarRequested.value) payload.append('remove_avatar', '1');
@@ -188,7 +224,14 @@ async function submit() {
     await loadProfile();
     await authStore.fetchUser();
   } catch (error) {
-    toast.error(extractApiError(error, 'Failed to update profile'));
+    const fieldUsernameError =
+      error.response?.data?.errors?.username?.[0] ||
+      error.response?.data?.error?.details?.field_errors?.username?.[0] ||
+      '';
+    if (fieldUsernameError) {
+      usernameError.value = fieldUsernameError;
+    }
+    toast.error(fieldUsernameError || extractApiError(error, 'Failed to update profile'));
   } finally {
     saving.value = false;
   }
@@ -200,7 +243,7 @@ async function loadProfile() {
     const profile = response.data?.data?.profile?.data ?? response.data?.data?.profile ?? {};
     originalProfile.value = profile;
     form.name = profile.name || '';
-    form.username = profile.username || '';
+    form.username = formatUsernameForDisplay(profile.username);
     form.email = profile.email || '';
     form.phone = profile.phone || '';
     form.bio = profile.bio || '';

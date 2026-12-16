@@ -116,7 +116,7 @@ it('returns 422 with field errors when email is already taken', function () {
     ]);
 });
 
-it('allows customer to set username for the first time and updates last_username_change_at', function () {
+it('rejects customer username that does not start with @', function () {
     $user = User::factory()->create([
         'username' => null,
         'last_username_change_at' => null,
@@ -128,22 +128,73 @@ it('allows customer to set username for the first time and updates last_username
         'username' => 'freshcut99',
     ]);
 
+    $response->assertStatus(422)
+        ->assertJsonPath('success', false)
+        ->assertJsonPath('errors.username.0', 'Username must start with @ (for example: @yourname).');
+
+    expect($user->fresh()->username)->toBeNull();
+});
+
+it('allows customer to set @username for the first time and updates last_username_change_at', function () {
+    $user = User::factory()->create([
+        'username' => null,
+        'last_username_change_at' => null,
+    ]);
+
+    $response = $this->actingAs($user)->postJson('/api/v1/customer/profile', [
+        'name' => 'First User',
+        'email' => $user->email,
+        'username' => '@freshcut99',
+    ]);
+
     $response->assertStatus(200);
     $user->refresh();
-    expect($user->username)->toBe('freshcut99');
+    expect($user->username)->toBe('@freshcut99');
     expect($user->last_username_change_at)->not->toBeNull();
+});
+
+it('allows a newly registered customer to set their custom @username right away and log in with it', function () {
+    $registerRes = $this->postJson('/api/v1/auth/register', [
+        'name' => 'New Client',
+        'email' => 'newclient_handle@example.com',
+        'phone' => '08098765432',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'terms_accepted' => true,
+    ]);
+
+    $registerRes->assertStatus(201);
+    $token = $registerRes->json('data.token');
+
+    $updateRes = $this->withToken($token)->postJson('/api/v1/customer/profile', [
+        'name' => 'New Client',
+        'email' => 'newclient_handle@example.com',
+        'phone' => '08098765432',
+        'username' => '@newclient_vip',
+    ]);
+
+    $updateRes->assertOk()
+        ->assertJsonPath('data.username', '@newclient_vip');
+
+    $loginRes = $this->postJson('/api/v1/auth/login', [
+        'identity' => '@newclient_vip',
+        'password' => 'Password123!',
+    ]);
+
+    $loginRes->assertOk()
+        ->assertJsonPath('data.user.username', '@newclient_vip');
 });
 
 it('enforces 60-day cooldown on username changes', function () {
     $user = User::factory()->create([
-        'username' => 'originaluser',
+        'username' => '@originaluser',
         'last_username_change_at' => Carbon::now()->subDays(15),
     ]);
 
     $response = $this->actingAs($user)->postJson('/api/v1/customer/profile', [
         'name' => $user->name,
         'email' => $user->email,
-        'username' => 'newuserhandle',
+        'username' => '@newuserhandle',
     ]);
 
     $response->assertStatus(422);
@@ -151,24 +202,24 @@ it('enforces 60-day cooldown on username changes', function () {
     $response->assertJsonPath('errors.username.0', 'Username can only be changed once every 60 days. 45 days remaining.');
 
     $user->refresh();
-    expect($user->username)->toBe('originaluser');
+    expect($user->username)->toBe('@originaluser');
 });
 
 it('allows username change after 60 days have passed', function () {
     $user = User::factory()->create([
-        'username' => 'oldhandle',
+        'username' => '@oldhandle',
         'last_username_change_at' => Carbon::now()->subDays(61),
     ]);
 
     $response = $this->actingAs($user)->postJson('/api/v1/customer/profile', [
         'name' => $user->name,
         'email' => $user->email,
-        'username' => 'updatedhandle',
+        'username' => '@updatedhandle',
     ]);
 
     $response->assertStatus(200);
     $user->refresh();
-    expect($user->username)->toBe('updatedhandle');
+    expect($user->username)->toBe('@updatedhandle');
 });
 
 it('removes customer avatar when remove_avatar is true on profile update', function () {
