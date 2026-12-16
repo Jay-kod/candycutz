@@ -1,25 +1,71 @@
 const HEADER_CELLS = [
-  ['service name'],
+  ['service name', 'service', 'name', 'title'],
   ['category', 'service category'],
-  ['description'],
-  ['price ngn', 'price'],
-  ['duration minutes', 'duration'],
-  ['active', 'status']
+  ['description', 'details', 'summary'],
+  ['price ngn', 'price', 'amount', 'price naira', 'cost'],
+  ['duration minutes', 'duration mins', 'duration min', 'duration', 'minutes', 'time'],
+  ['active', 'status', 'available', 'enabled']
 ];
 
 export const MAX_SERVICE_IMPORT_ROWS = 100;
 
 function normalizeHeader(value) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-function splitColumns(line) {
-  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(value => value.trim());
+function parseCsvRow(line) {
+  const cells = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      cells.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function splitColumns(line, delimiter = '|') {
+  const trimmed = String(line || '').trim();
+  if (delimiter === '|') {
+    return trimmed.replace(/^\|/, '').replace(/\|$/, '').split('|').map((value) => value.trim());
+  }
+  if (delimiter === '\t') {
+    return trimmed.split('\t').map((value) => value.trim());
+  }
+  return parseCsvRow(trimmed);
+}
+
+function detectHeaderDelimiter(line) {
+  for (const delimiter of ['|', '\t', ',']) {
+    if (delimiter !== ',' && !line.includes(delimiter)) continue;
+    if (delimiter === ',' && !line.includes(',')) continue;
+    const cells = splitColumns(line, delimiter);
+    if (isHeader(cells)) {
+      return delimiter;
+    }
+  }
+  return null;
 }
 
 function isHeader(cells) {
-  return cells.length === HEADER_CELLS.length
-    && cells.every((cell, index) => HEADER_CELLS[index].includes(normalizeHeader(cell)));
+  return (
+    cells.length === HEADER_CELLS.length &&
+    cells.every((cell, index) => HEADER_CELLS[index].includes(normalizeHeader(cell)))
+  );
 }
 
 function lineLocation(line, index) {
@@ -28,27 +74,94 @@ function lineLocation(line, index) {
   return `Page ${page}, line ${lineNumber}`;
 }
 
+function parsePriceValue(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^(?:₦|NGN|N)\s*/i, '')
+    .replace(/,/g, '')
+    .trim();
+  return /^\d+(?:\.0+)?$/.test(cleaned) ? Number(cleaned) : Number.NaN;
+}
+
+function parseDurationValue(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/\s*(?:minutes|minute|mins|min|m)$/i, '')
+    .trim();
+  return /^\d+$/.test(cleaned) ? Number(cleaned) : Number.NaN;
+}
+
+function parseActiveValue(raw) {
+  const normalized = String(raw || '').toLocaleLowerCase().trim();
+  if (['yes', 'true', 'active', '1', 'enabled'].includes(normalized)) return 'yes';
+  if (['no', 'false', 'inactive', '0', 'disabled'].includes(normalized)) return 'no';
+  return normalized;
+}
+
 export function parseServiceImportLines(lines, categories, existingServices = []) {
   const rows = [];
   const documentErrors = [];
   let headerFound = false;
+  let activeDelimiter = '|';
 
-  for (const [index, entry] of lines.entries()) {
-    const text = (typeof entry === 'string' ? entry : entry?.text || '').trim();
-    if (!text) continue;
+  const normalizedEntries = lines
+    .map((entry, idx) => ({
+      page: entry?.page || 1,
+      line: entry?.line || idx + 1,
+      text: (typeof entry === 'string' ? entry : entry?.text || '').trim(),
+    }))
+    .filter((entry) => entry.text.length > 0);
 
-    const cells = splitColumns(text);
-    if (isHeader(cells)) {
-      headerFound = true;
+  for (let index = 0; index < normalizedEntries.length; index += 1) {
+    const entry = normalizedEntries[index];
+    let text = entry.text;
+
+    // Check for header directly, or across 2 wrapped lines in a PDF
+    if (!headerFound) {
+      let detected = detectHeaderDelimiter(text);
+      if (!detected && index + 1 < normalizedEntries.length) {
+        const mergedTwo = `${text} ${normalizedEntries[index + 1].text}`.replace(/\s+/g, ' ').trim();
+        detected = detectHeaderDelimiter(mergedTwo);
+        if (detected) {
+          index += 1;
+        }
+      }
+      if (detected) {
+        headerFound = true;
+        activeDelimiter = detected;
+        continue;
+      }
       continue;
     }
 
-    if (!headerFound) continue;
+    // Re-check repeated headers on subsequent PDF pages and skip them cleanly
+    if (detectHeaderDelimiter(text)) {
+      continue;
+    }
 
     const location = lineLocation(entry, index);
-    if (!text.includes('|')) {
+    if (activeDelimiter === '|' && !text.includes('|')) {
       documentErrors.push(`${location}: expected one pipe-delimited service row.`);
       continue;
+    }
+
+    let cells = splitColumns(text, activeDelimiter);
+
+    // If a PDF wrapped a pipe-delimited row across two lines, merge the continuation line
+    if (
+      activeDelimiter === '|' &&
+      cells.length < HEADER_CELLS.length &&
+      index + 1 < normalizedEntries.length &&
+      normalizedEntries[index + 1].text.includes('|') &&
+      !detectHeaderDelimiter(normalizedEntries[index + 1].text)
+    ) {
+      const candidateText = `${text} ${normalizedEntries[index + 1].text}`.replace(/\s+/g, ' ').trim();
+      const candidateCells = splitColumns(candidateText, activeDelimiter);
+      if (candidateCells.length === HEADER_CELLS.length) {
+        text = candidateText;
+        cells = candidateCells;
+        index += 1;
+      }
     }
 
     if (cells.length !== HEADER_CELLS.length) {
@@ -60,7 +173,7 @@ export function parseServiceImportLines(lines, categories, existingServices = []
     const errors = [];
     const normalizedName = name.toLocaleLowerCase().trim();
     const categoryMatches = categories.filter(
-      category => category.name?.toLocaleLowerCase().trim() === categoryName.toLocaleLowerCase().trim()
+      (category) => category.name?.toLocaleLowerCase().trim() === categoryName.toLocaleLowerCase().trim()
     );
 
     if (!name || name.length > 255) {
@@ -77,17 +190,17 @@ export function parseServiceImportLines(lines, categories, existingServices = []
       errors.push('Description must be 5000 characters or fewer.');
     }
 
-    const price = /^\d+(?:\.0+)?$/.test(priceText) ? Number(priceText) : Number.NaN;
+    const price = parsePriceValue(priceText);
     if (!Number.isSafeInteger(price) || price < 0) {
       errors.push('Price must be a whole NGN amount, such as 2500.');
     }
 
-    const duration = /^\d+$/.test(durationText) ? Number(durationText) : Number.NaN;
+    const duration = parseDurationValue(durationText);
     if (!Number.isInteger(duration) || duration < 5 || duration > 480) {
       errors.push('Duration must be a whole number from 5 to 480 minutes.');
     }
 
-    const activeValue = activeText.toLocaleLowerCase();
+    const activeValue = parseActiveValue(activeText);
     if (!['yes', 'no'].includes(activeValue)) {
       errors.push('Active must be Yes or No.');
     }
@@ -104,9 +217,10 @@ export function parseServiceImportLines(lines, categories, existingServices = []
       errors
     });
 
-    if (normalizedName && existingServices.some(
-      service => service.name?.toLocaleLowerCase().trim() === normalizedName
-    )) {
+    if (
+      normalizedName &&
+      existingServices.some((service) => service.name?.toLocaleLowerCase().trim() === normalizedName)
+    ) {
       rows[rows.length - 1].errors.push(`A service named "${name}" already exists.`);
     }
   }

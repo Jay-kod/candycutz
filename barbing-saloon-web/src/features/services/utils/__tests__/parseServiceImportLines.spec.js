@@ -61,4 +61,40 @@ describe('parseServiceImportLines', () => {
     expect(missingHeader.documentErrors).toContain('The required six-column header row was not found.');
     expect(malformedRow.documentErrors[0]).toContain('expected 6 columns, found 3');
   });
+
+  it('supports CSV files, wrapped PDF headers/rows, and formatted NGN prices and durations', () => {
+    const csvResult = parseServiceImportLines([
+      'Service Name,Category,Description,Price (NGN),Duration (minutes),Active',
+      '"Royal Fade","Signature Haircuts","Precision fade, hot towel","₦5,000",45 mins,Yes',
+    ], categories);
+
+    expect(csvResult.documentErrors).toEqual([]);
+    expect(csvResult.rows).toHaveLength(1);
+    expect(csvResult.rows[0]).toMatchObject({
+      name: 'Royal Fade',
+      categoryId: 4,
+      price: 5000,
+      durationMinutes: 45,
+      isActive: true,
+      errors: [],
+    });
+
+    const wrappedPdfResult = parseServiceImportLines([
+      'Service Name | Category | Description | Price (NGN) |',
+      'Duration (minutes) | Active',
+      'Beard Sculpt | Beard & Shave | Hot towel trim |',
+      '3,500 | 35 min | Yes',
+    ], categories);
+
+    expect(wrappedPdfResult.documentErrors).toEqual([]);
+    expect(wrappedPdfResult.rows).toHaveLength(1);
+    expect(wrappedPdfResult.rows[0]).toMatchObject({
+      name: 'Beard Sculpt',
+      categoryId: 8,
+      price: 3500,
+      durationMinutes: 35,
+      isActive: true,
+      errors: [],
+    });
+  });
 });

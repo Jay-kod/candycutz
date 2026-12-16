@@ -42,10 +42,19 @@
 
         <div class="space-y-5 overflow-y-auto p-5 sm:p-6">
           <section class="rounded-2xl border border-theme-border bg-theme-surface-subtle p-4">
-            <h3 class="text-sm font-bold text-theme-text">Prepare your PDF</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-theme-text">Prepare your file (PDF, CSV, or TXT)</h3>
+              <button
+                type="button"
+                class="rounded-lg border border-admin/40 bg-admin/10 px-3 py-1.5 text-xs font-bold text-admin transition hover:bg-admin/20 cursor-pointer"
+                @click="downloadSampleTemplate"
+              >
+                Download CSV template
+              </button>
+            </div>
             <ul class="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-theme-text-muted sm:text-sm">
-              <li>Use selectable text, not a scan or photo. The PDF is read in your browser and is not uploaded.</li>
-              <li>Use the header and pipe-separated rows shown below. Keep each service on one line.</li>
+              <li>Supports text-based PDFs (tables or pipe-separated rows), CSV spreadsheets, and TXT files.</li>
+              <li>Use the 6-column header shown below. Avoid scanned images or photos of menus.</li>
               <li>Category names must match existing service categories. Price is whole NGN; duration is 5–480 minutes; Active is Yes or No.</li>
               <li>Maximum: 10 MB, 20 pages, and 100 services. Duplicate names or any invalid row block the whole import.</li>
             </ul>
@@ -54,10 +63,10 @@ Classic Haircut | Signature Haircuts | Standard haircut and finish | 2500 | 30 |
           </section>
 
           <label class="block space-y-2">
-            <span class="text-sm font-semibold text-theme-text">PDF file</span>
+            <span class="text-sm font-semibold text-theme-text">PDF, CSV, or TXT file</span>
             <input
               type="file"
-              accept=".pdf,application/pdf"
+              accept=".pdf,.csv,.txt,.tsv,application/pdf,text/csv,text/plain"
               :disabled="parsing || saving"
               class="block w-full rounded-xl border border-theme-border bg-theme-surface-subtle p-3 text-sm text-theme-text file:mr-3 file:rounded-lg file:border-0 file:bg-admin/15 file:px-3 file:py-2 file:text-xs file:font-bold file:text-admin"
               @change="handleFileChange"
@@ -195,6 +204,33 @@ function openDialog() {
 
 function closeDialog() {
   if (!saving.value && !parsing.value) isOpen.value = false;
+}
+
+async function downloadSampleTemplate() {
+  let sampleCategory = 'Signature Haircuts';
+  try {
+    const res = await catalogueApi.getCategories();
+    const list = Array.isArray(res.data?.data) ? res.data.data : [];
+    if (list[0]?.name) sampleCategory = list[0].name;
+  } catch {
+    // Fallback to default category name
+  }
+
+  const csvContent = [
+    'Service Name,Category,Description,Price (NGN),Duration (minutes),Active',
+    `"Classic Haircut","${sampleCategory}","Standard haircut and razor finish",2500,30,Yes`,
+    `"Executive Fade","${sampleCategory}","Precision skin fade with hot towel",5000,45,Yes`
+  ].join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'candycutz-services-template.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 async function handleFileChange(event) {
