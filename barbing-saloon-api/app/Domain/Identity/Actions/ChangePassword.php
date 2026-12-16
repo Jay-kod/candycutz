@@ -28,10 +28,10 @@ class ChangePassword
         ]);
 
         // Terminate all other active device tokens immediately upon password change
+        /** @var mixed $token */
         $token = $user->currentAccessToken();
-        $currentTokenId = ($token instanceof \Laravel\Sanctum\PersonalAccessToken) ? $token->id : null;
-        if ($currentTokenId) {
-            $user->tokens()->where('id', '!=', $currentTokenId)->delete();
+        if ($token instanceof \Laravel\Sanctum\PersonalAccessToken) {
+            $user->tokens()->where('id', '!=', $token->id)->delete();
         } elseif (! ($token instanceof \Laravel\Sanctum\TransientToken)) {
             $user->tokens()->delete();
         }

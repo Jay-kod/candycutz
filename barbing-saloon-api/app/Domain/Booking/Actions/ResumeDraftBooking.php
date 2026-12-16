@@ -27,7 +27,7 @@ class ResumeDraftBooking
                 ? $appointment->status->value
                 : (string) $appointment->status;
 
-            $canResume = ($statusVal === AppointmentStatus::draft->value || $statusVal === 'draft')
+            $canResume = ($statusVal === AppointmentStatus::draft->value)
                 || ($statusVal === AppointmentStatus::cancelled->value && str_contains(strtolower((string) $appointment->cancellation_reason), 'expire'));
 
             if (! $canResume) {

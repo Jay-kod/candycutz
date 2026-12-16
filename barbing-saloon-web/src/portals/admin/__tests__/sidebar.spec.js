@@ -64,7 +64,7 @@ describe('Portal Sidebar Organization', () => {
     expect(text).toContain('No-Shows');
     expect(text).toContain('Refunds & Policy');
     expect(text).toContain('Gallery Categories');
-    expect(text).toContain('Resend Email Setup');
+    expect(text).toContain('Brevo Email Setup');
     expect(text).toContain('Consent Log');
   });
 

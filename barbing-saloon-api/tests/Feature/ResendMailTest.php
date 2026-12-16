@@ -292,7 +292,7 @@ class ResendMailTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonPath('success', false)
-            ->assertJsonPath('error.code', 'RESEND_NOT_CONFIGURED');
+            ->assertJsonPath('error.code', 'MAIL_NOT_CONFIGURED');
 
         Http::assertNothingSent();
     }
@@ -336,14 +336,14 @@ class ResendMailTest extends TestCase
 
         $response->assertStatus(503)
             ->assertJsonPath('success', false)
-            ->assertJsonPath('error.code', 'RESEND_NOT_CONFIGURED');
+            ->assertJsonPath('error.code', 'MAIL_NOT_CONFIGURED');
 
         $delivery = NotificationDelivery::where('recipient_email', 'test-recipient@candycutz.test')->first();
         expect($delivery)->not->toBeNull();
         expect($delivery->status)->toBe('failed');
-        expect($delivery->failure_code)->toBe('RESEND_NOT_CONFIGURED');
+        expect($delivery->failure_code)->toBe('MAIL_NOT_CONFIGURED');
 
-        $notification = Notification::where('type', 'resend_connection_test')->first();
+        $notification = Notification::where('type', 'brevo_connection_test')->first();
         expect($notification->message)->toContain('Test email dispatch failed');
     }
 
@@ -360,7 +360,7 @@ class ResendMailTest extends TestCase
 
         expect($html)->toContain('CANDYCUTZ');
         expect($html)->toContain('Luxury Grooming &amp; Barbing Saloon');
-        expect($html)->toContain('Resend Connected &amp; Verified');
+        expect($html)->toContain('Brevo Connected &amp; Verified');
         expect($html)->toContain('test-recipient@candycutz.test');
         expect($html)->toContain('onboarding@resend.dev');
         expect($html)->toContain('Keffi');
@@ -423,7 +423,7 @@ class ResendMailTest extends TestCase
 
         $delivery->refresh();
         expect($delivery->status)->toBe('delivered');
-        expect($delivery->provider_reference)->toStartWith('resend-');
+        expect($delivery->provider_reference)->toStartWith((string) config('mail.default', 'brevo').'-');
     }
 
     public function test_email_channel_suppresses_rapid_duplicate_dispatches(): void

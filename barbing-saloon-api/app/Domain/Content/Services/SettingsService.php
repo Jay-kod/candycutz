@@ -77,7 +77,7 @@ class SettingsService
                 FILTER_VALIDATE_BOOLEAN
             );
             $merged['demo_login_enabled'] = $demoLoginEnabled ? 'true' : 'false';
-            foreach (['customer', 'barber'] as $role) {
+            foreach (['customer', 'barber', 'admin', 'super_admin'] as $role) {
                 $key = "demo_login_{$role}_enabled";
                 $roleEnabled = filter_var($flat[$key] ?? $demoLoginEnabled, FILTER_VALIDATE_BOOLEAN);
                 $merged[$key] = $roleEnabled ? 'true' : 'false';
@@ -135,7 +135,7 @@ class SettingsService
                 FILTER_VALIDATE_BOOLEAN
             );
             $merged['demo_login_enabled'] = $demoLoginEnabled ? 'true' : 'false';
-            foreach (['customer', 'barber'] as $role) {
+            foreach (['customer', 'barber', 'admin', 'super_admin'] as $role) {
                 $key = "demo_login_{$role}_enabled";
                 $roleEnabled = filter_var($flat[$key] ?? $demoLoginEnabled, FILTER_VALIDATE_BOOLEAN);
                 $merged[$key] = $roleEnabled ? 'true' : 'false';

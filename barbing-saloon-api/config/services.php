@@ -38,4 +38,9 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+        'base_url' => env('BREVO_API_URL', 'https://api.brevo.com/v3'),
+    ],
+
 ];

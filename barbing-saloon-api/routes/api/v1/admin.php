@@ -38,6 +38,7 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     Route::get('/admin/animations', [AnimationApiController::class, 'index']);
     Route::post('/admin/animations', [AnimationApiController::class, 'update']);
     Route::post('/admin/animations/reset', [AnimationApiController::class, 'reset']);
+    Route::post('/admin/brevo/test-connection', [AdminApiController::class, 'testBrevoConnection']);
     Route::post('/admin/resend/test-connection', [AdminApiController::class, 'testResendConnection']);
     Route::post('/admin/test-email', [AdminApiController::class, 'testEmail']);
     Route::get('/admin/logs', [AdminApiController::class, 'logs']);

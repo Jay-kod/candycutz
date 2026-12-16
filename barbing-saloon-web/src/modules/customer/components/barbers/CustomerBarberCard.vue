@@ -10,10 +10,11 @@
         <!-- Avatar Portrait -->
         <div class="relative h-20 w-20 rounded-2xl overflow-hidden border border-gold/30 bg-amber-50 dark:bg-[#161B22] shrink-0 shadow-lg group-hover:scale-105 transition-transform duration-300">
           <img
-            v-if="barber.avatar || barber.avatar_url"
+            v-if="(barber.avatar || barber.avatar_url) && !avatarFailed"
             :src="resolveImageUrl(barber.avatar || barber.avatar_url)"
             :alt="barber.name"
             class="h-full w-full object-cover"
+            @error="avatarFailed = true"
           />
           <div v-else class="h-full w-full flex items-center justify-center bg-gradient-to-br from-gold/20 to-amber-900/30 text-gold text-xl font-display font-bold">
             {{ getInitials(barber.name) }}
@@ -110,11 +111,12 @@
 </template>
 
 <script setup>
+import { ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { getStorageUrl } from '@/core/utils/url';
 import { StarIcon, EyeIcon, ScissorsIcon } from '@heroicons/vue/24/outline';
 
-defineProps({
+const props = defineProps({
   barber: {
     type: Object,
     required: true,
@@ -122,6 +124,14 @@ defineProps({
 });
 
 defineEmits(['click']);
+
+const avatarFailed = ref(false);
+watch(
+  () => props.barber?.avatar || props.barber?.avatar_url,
+  () => {
+    avatarFailed.value = false;
+  },
+);
 
 const resolveImageUrl = (path) => getStorageUrl(path);
 

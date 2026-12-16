@@ -35,16 +35,16 @@
           <ServerStackIcon class="h-5 w-5" />
         </span>
         <span class="text-[10px] font-mono font-bold text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded bg-blue-500/10 border border-blue-500/20">
-          Resend API
+          Brevo API
         </span>
       </div>
       <div class="mt-4">
         <p class="text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/50">Transport Provider</p>
         <p class="text-lg font-mono font-bold text-theme-text dark:text-white mt-0.5 truncate">
-          Resend PHP SDK
+          Brevo API + SMTP
         </p>
         <p class="text-[11px] text-theme-muted dark:text-white/40 mt-1">
-          HTTPS REST API with rate limit safety
+          HTTPS REST API with SMTP fallback ({{ hostName || 'smtp-relay.brevo.com' }})
         </p>
       </div>
     </div>

@@ -10,6 +10,12 @@
     hero-heading-bottom="smooth operations."
     :hero-description="`Oversee barbers, appointments, payments, and ${brandName} shop activity from one place.`"
   >
+    <DemoAccountSwitcher
+      :visible="demoLoginEnabled"
+      accent-variant="admin"
+      @fill="fillDemoAccount"
+    />
+
     <AuthLoginForm
       v-model:email="email"
       v-model:password="password"
@@ -30,8 +36,11 @@ import { useBrandIdentity } from '@/shared/composables/useBrandIdentity';
 import { useRoute, useRouter } from 'vue-router';
 import { object, string } from 'yup';
 import { useAuth } from '../composables/useAuth';
+import { useDemoLoginVisibility } from '../composables/useDemoLoginVisibility';
 import { applyAuthFieldErrors } from '../utils/authErrorMapper';
+import { DEMO_ACCOUNTS } from '../constants/demoAccounts';
 import AuthPortalShell from '../components/AuthPortalShell.vue';
+import DemoAccountSwitcher from '../components/DemoAccountSwitcher.vue';
 import AuthLoginForm from '../components/AuthLoginForm.vue';
 
 const { brandName } = useBrandIdentity();
@@ -41,6 +50,9 @@ const router = useRouter();
 const { login, redirectAfterLogin, user, logout } = useAuth();
 
 const isSuperAdminPortal = computed(() => route?.path?.includes('superadmin') || false);
+const { demoLoginEnabled } = useDemoLoginVisibility(
+  computed(() => (isSuperAdminPortal.value ? 'super_admin' : 'admin'))
+);
 
 const email = ref('');
 const password = ref('');
@@ -61,6 +73,15 @@ function clearFieldError(field) {
   errors[field] = '';
   generalError.value = '';
 }
+
+const fillDemoAccount = () => {
+  const account = isSuperAdminPortal.value ? DEMO_ACCOUNTS.superadmin : DEMO_ACCOUNTS.admin;
+  email.value = account.email;
+  password.value = account.password;
+  generalError.value = '';
+  errors.email = '';
+  errors.password = '';
+};
 
 async function submitForm() {
   loading.value = true;

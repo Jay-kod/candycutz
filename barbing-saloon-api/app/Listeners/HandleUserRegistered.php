@@ -27,7 +27,7 @@ class HandleUserRegistered implements ShouldQueue
     public function handle(UserRegistered $event): void
     {
         $user = $event->user;
-        $provider = $event->provider ?? 'email';
+        $provider = $event->provider;
 
         Log::info("New user registered: {$user->email}", [
             'user_id' => $user->id,

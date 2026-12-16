@@ -104,7 +104,7 @@ const onFileSelected = (event) => {
   } else {
     selectedFile.value = null;
     selectedFileName.value = '';
-    previewImage.value = uploadForm.image_url ? (uploadForm.image_url.startsWith('http') ? uploadForm.image_url : getImageUrl(uploadForm.image_url)) : '';
+    previewImage.value = uploadForm.image_url ? getImageUrl(uploadForm.image_url) : '';
   }
 };
 

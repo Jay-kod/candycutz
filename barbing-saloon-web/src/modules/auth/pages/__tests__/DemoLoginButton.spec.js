@@ -8,7 +8,7 @@ import AdminLoginPage from '../AdminLoginPage.vue';
 const { loginMock, mockGet, mockRoutePath } = vi.hoisted(() => ({
   loginMock: vi.fn(),
   mockGet: vi.fn(),
-  mockRoutePath: { value: '/customer/login' },
+  mockRoutePath: { value: '/admin/login' },
 }));
 
 vi.mock('@/shared/api/client', () => ({
@@ -36,7 +36,7 @@ vi.mock('vue-router', () => ({
 vi.mock('../../composables/useAuth', () => ({
   useAuth: () => ({
     login: loginMock,
-    redirectAfterLogin: vi.fn(() => '/customer/dashboard'),
+    redirectAfterLogin: vi.fn(() => '/admin/dashboard'),
     user: ref(null),
     logout: vi.fn(),
   }),
@@ -50,31 +50,36 @@ vi.mock('../../composables/useSocialAuth', () => ({
   }),
 }));
 
-describe('Role-specific Demo Login buttons', () => {
+describe('Demo Login button visibility across portals', () => {
   const stubs = { SocialAuthButtons: true, BrandWordmark: true, RouterLink: true };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockResolvedValue({
-      data: {
-        data: {
-          demo_login_enabled: 'true',
-          demo_login_customer_enabled: 'true',
-          demo_login_barber_enabled: 'true',
-        },
-      },
-    });
+    mockRoutePath.value = '/admin/login';
+    mockGet.mockResolvedValue({ data: { data: { demo_login_enabled: 'true' } } });
   });
 
-  it('fills only customer and barber demo credentials without auto-submitting', async () => {
+  it('does not render Demo Login on Customer or Barber login pages', async () => {
+    mockRoutePath.value = '/customer/login';
+    const customerWrapper = mount(LoginPage, { global: { stubs } });
+    await flushPromises();
+    expect(customerWrapper.find('[data-testid="demo-login-btn"]').exists()).toBe(false);
+
+    mockRoutePath.value = '/barber/login';
+    const barberWrapper = mount(BarberLoginPage, { global: { stubs } });
+    await flushPromises();
+    expect(barberWrapper.find('[data-testid="demo-login-btn"]').exists()).toBe(false);
+  });
+
+  it('populates Admin and Super Admin credentials on click without auto-submitting', async () => {
     const cases = [
-      { component: LoginPage, path: '/customer/login', expectedEmail: 'kefas@customer.com', expectedPass: 'customer123' },
-      { component: BarberLoginPage, path: '/barber/login', expectedEmail: 'obo@barber.com', expectedPass: 'barber123' },
+      { path: '/admin/login', expectedEmail: 'webadmin@candycutz.com', expectedPass: 'admin123' },
+      { path: '/superadmin/login', expectedEmail: 'superadmin@candycutz.com', expectedPass: 'superadmin123' },
     ];
 
     for (const item of cases) {
       mockRoutePath.value = item.path;
-      const wrapper = mount(item.component, { global: { stubs } });
+      const wrapper = mount(AdminLoginPage, { global: { stubs } });
       await flushPromises();
 
       const btn = wrapper.find('[data-testid="demo-login-btn"]');
@@ -89,64 +94,9 @@ describe('Role-specific Demo Login buttons', () => {
     }
   });
 
-  it('uses each role-specific visibility setting independently', async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        data: {
-          demo_login_enabled: 'true',
-          demo_login_customer_enabled: 'false',
-          demo_login_barber_enabled: 'true',
-        },
-      },
-    });
-
-    mockRoutePath.value = '/customer/login';
-    const customerWrapper = mount(LoginPage, { global: { stubs } });
-    await flushPromises();
-    expect(customerWrapper.find('[data-testid="demo-login-btn"]').exists()).toBe(false);
-
-    mockRoutePath.value = '/barber/login';
-    const barberWrapper = mount(BarberLoginPage, { global: { stubs } });
-    await flushPromises();
-    expect(barberWrapper.find('[data-testid="demo-login-btn"]').exists()).toBe(true);
-  });
-
-  it('falls back to the legacy setting when a role-specific setting is missing', async () => {
+  it('hides the Demo Login button on Admin and Super Admin when demo_login_enabled is false', async () => {
     mockGet.mockResolvedValue({ data: { data: { demo_login_enabled: 'false' } } });
 
-    for (const [PageComponent, path] of [
-      [LoginPage, '/customer/login'],
-      [BarberLoginPage, '/barber/login'],
-    ]) {
-      mockRoutePath.value = path;
-      const wrapper = mount(PageComponent, { global: { stubs } });
-      await flushPromises();
-      expect(wrapper.find('[data-testid="demo-login-btn"]').exists()).toBe(false);
-    }
-  });
-
-  it('refreshes visibility when the sign-in tab regains focus', async () => {
-    let customerEnabled = true;
-    mockGet.mockImplementation(async () => ({
-      data: {
-        data: {
-          demo_login_customer_enabled: customerEnabled ? 'true' : 'false',
-        },
-      },
-    }));
-
-    const wrapper = mount(LoginPage, { global: { stubs } });
-    await flushPromises();
-    expect(wrapper.find('[data-testid="demo-login-btn"]').exists()).toBe(true);
-
-    customerEnabled = false;
-    window.dispatchEvent(new Event('focus'));
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="demo-login-btn"]').exists()).toBe(false);
-  });
-
-  it('never exposes demo credentials on Admin or Super Admin sign-in pages', async () => {
     for (const path of ['/admin/login', '/superadmin/login']) {
       mockRoutePath.value = path;
       const wrapper = mount(AdminLoginPage, { global: { stubs } });

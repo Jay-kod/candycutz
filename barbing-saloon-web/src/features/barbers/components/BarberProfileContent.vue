@@ -48,11 +48,12 @@
     <div v-else-if="barber" class="space-y-8">
       <!-- Hero Banner Header -->
       <section class="relative overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 sm:p-8 lg:p-12 shadow-2xl">
-        <div v-if="barber.cover_image || barber.cover_image_url || barber.avatar || barber.avatar_url" class="absolute inset-0">
+        <div v-if="(barber.cover_image || barber.cover_image_url || barber.avatar || barber.avatar_url) && !coverFailed" class="absolute inset-0">
           <img
             :src="getFullImageUrl(barber.cover_image || barber.cover_image_url || barber.avatar || barber.avatar_url)"
             :alt="barber.name"
             class="h-full w-full object-cover opacity-20"
+            @error="coverFailed = true"
           />
           <div class="absolute inset-0 bg-gradient-to-t from-[var(--color-bg-secondary)] via-[var(--color-bg-secondary)]/80 to-transparent"></div>
         </div>
@@ -83,10 +84,11 @@
             @keydown.enter="openSingleImageViewer('avatar')"
           >
             <img
-              v-if="barber.avatar || barber.avatar_url"
+              v-if="(barber.avatar || barber.avatar_url) && !avatarFailed"
               :src="getFullImageUrl(barber.avatar || barber.avatar_url)"
               :alt="barber.name"
               class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              @error="avatarFailed = true"
             />
             <div v-else class="h-full w-full flex items-center justify-center bg-gradient-to-br from-[var(--color-accent)]/20 to-amber-900/40 text-[var(--color-accent)] text-3xl font-display font-bold">
               {{ getInitials(barber.name) }}
@@ -407,6 +409,8 @@ defineEmits(['book']);
 const barber = ref(null);
 const isLoading = ref(true);
 const error = ref(false);
+const coverFailed = ref(false);
+const avatarFailed = ref(false);
 
 const isLightboxOpen = ref(false);
 const lightboxMode = ref('gallery');
@@ -441,6 +445,8 @@ function formatDay(day) {
 async function fetchBarber() {
   isLoading.value = true;
   error.value = false;
+  coverFailed.value = false;
+  avatarFailed.value = false;
   barber.value = null;
 
   try {

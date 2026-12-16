@@ -82,17 +82,22 @@ describe('PageHero', () => {
     setActivePinia(createPinia());
     try {
       const store = usePublicContentStore();
-      store.settings = {
+      const initialSettings = {
         page_hero_legal_height: 45,
         page_hero_security_height: 75,
       };
+      store.settings = initialSettings;
       store.settingsLastFetched = Date.now();
+      publicApi.settings
+        .mockResolvedValueOnce({ data: { data: initialSettings } })
+        .mockResolvedValueOnce({ data: { data: initialSettings } });
 
       const wrapper = mountHero({ pageKey: 'legal', loadSettings: true });
       await flushPromises();
       expect(wrapper.attributes('style')).toContain('--page-hero-height: 45');
 
       await wrapper.setProps({ pageKey: 'security' });
+      await flushPromises();
       expect(wrapper.attributes('style')).toContain('--page-hero-height: 75');
 
       store.settings = {
@@ -102,6 +107,38 @@ describe('PageHero', () => {
       await nextTick();
       await flushPromises();
       expect(wrapper.attributes('style')).toContain('--page-hero-height: 90');
+    } finally {
+      window.sessionStorage.clear();
+      setActivePinia(undefined);
+    }
+  });
+
+  it('forces fresh public settings even when Pinia cache is still within TTL', async () => {
+    setActivePinia(createPinia());
+    try {
+      const store = usePublicContentStore();
+      store.settings = {
+        page_hero_about_title: 'Old About Title',
+        page_hero_about_height: 50,
+      };
+      store.settingsLastFetched = Date.now();
+
+      publicApi.settings.mockResolvedValueOnce({
+        data: {
+          data: {
+            page_hero_about_title: 'Updated About Title',
+            page_hero_about_subtitle: 'Updated About Subtitle',
+            page_hero_about_height: 68,
+          },
+        },
+      });
+
+      const wrapper = mountHero({ pageKey: 'about', loadSettings: true });
+      await flushPromises();
+
+      expect(wrapper.find('.page-hero__title').text()).toBe('Updated About Title');
+      expect(wrapper.find('.page-hero__subtitle').text()).toBe('Updated About Subtitle');
+      expect(wrapper.attributes('style')).toContain('--page-hero-height: 68');
     } finally {
       window.sessionStorage.clear();
       setActivePinia(undefined);

@@ -38,57 +38,67 @@ export const STORAGE_BASE_URL = `${API_ROOT}/storage`;
  * @returns {string} Fully qualified media URL
  */
 export function getStorageUrl(path, fallback = '') {
-  if (!path) {
+  if (typeof path !== 'string') {
+    return fallback;
+  }
+
+  let normalizedPath = path.trim().replace(/\\/g, '/');
+  if (!normalizedPath) {
     return fallback;
   }
 
   // Normalize erroneous /storage/images/ paths (e.g. from legacy seeds or resource serializers)
-  if (typeof path === 'string' && path.includes('/storage/images/')) {
-    path = path.replace('/storage/images/', '/images/');
+  if (normalizedPath.includes('/storage/images/')) {
+    normalizedPath = normalizedPath.replace('/storage/images/', '/images/');
   }
 
   // Check if it is an absolute URL pointing to static frontend /images/
-  if (typeof path === 'string') {
-    const staticImgMatch = path.match(/^(?:https?:)?\/\/[^/]+(\/images\/[^?#]*)([?#].*)?$/i);
-    if (staticImgMatch) {
-      return resolveStaticAssetUrl(staticImgMatch[1] + (staticImgMatch[2] || ''));
-    }
+  const staticImgMatch = normalizedPath.match(/^(?:https?:)?\/\/[^/]+(\/images\/[^?#]*)([?#].*)?$/i);
+  if (staticImgMatch) {
+    return resolveStaticAssetUrl(staticImgMatch[1] + (staticImgMatch[2] || ''));
   }
 
   // Keep backend media on the current API origin. This handles API responses
   // generated from APP_URL when the frontend is opened on another local host or subfolder.
-  if (/^(https?:|\/\/|data:)/i.test(path)) {
-    if (!/^data:/i.test(path)) {
-      const backendMedia = path.match(
+  if (/^(https?:|\/\/|data:)/i.test(normalizedPath)) {
+    if (!/^data:/i.test(normalizedPath)) {
+      const backendMedia = normalizedPath.match(
         /^(?:https?:)?\/\/[^/]+.*?(\/(?:storage|api\/v1\/private-media)\/[^?#]*)([?#].*)?$/i
       );
       if (backendMedia) {
         return `${API_ROOT}${backendMedia[1]}${backendMedia[2] || ''}`;
       }
+
+      const rawUploadsMedia = normalizedPath.match(
+        /^(?:https?:)?\/\/[^/]+.*?(\/uploads\/[^?#]*)([?#].*)?$/i
+      );
+      if (rawUploadsMedia) {
+        return `${STORAGE_BASE_URL}${rawUploadsMedia[1]}${rawUploadsMedia[2] || ''}`;
+      }
     }
-    return path;
+    return normalizedPath;
   }
 
   // Handle private media relative paths
-  if (typeof path === 'string' && (path.startsWith('/api/v1/private-media/') || path.startsWith('api/v1/private-media/'))) {
-    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  if (normalizedPath.startsWith('/api/v1/private-media/') || normalizedPath.startsWith('api/v1/private-media/')) {
+    const cleanPath = normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
     return `${API_ROOT}${cleanPath}`;
   }
 
   // If already starts with /images/ or images/ (static frontend asset in public/images)
-  if (path.startsWith('/images/') || path.startsWith('images/')) {
-    return resolveStaticAssetUrl(path);
+  if (normalizedPath.startsWith('/images/') || normalizedPath.startsWith('images/')) {
+    return resolveStaticAssetUrl(normalizedPath);
   }
 
   // If already starts with /storage/ or storage/
-  if (path.startsWith('/storage/')) {
-    return `${API_ROOT}${path}`;
+  if (normalizedPath.startsWith('/storage/')) {
+    return `${API_ROOT}${normalizedPath}`;
   }
-  if (path.startsWith('storage/')) {
-    return `${API_ROOT}/${path}`;
+  if (normalizedPath.startsWith('storage/')) {
+    return `${API_ROOT}/${normalizedPath}`;
   }
 
-  const cleanPath = path.replace(/^\/+/, '');
+  const cleanPath = normalizedPath.replace(/^\/+/, '');
   return `${STORAGE_BASE_URL}/${cleanPath}`;
 }
 

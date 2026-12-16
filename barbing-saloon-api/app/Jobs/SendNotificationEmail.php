@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Domain\Notification\Services\ResendMailConfigurator;
+use App\Domain\Notification\Services\BrevoMailConfigurator;
 use App\Models\NotificationDelivery;
 use App\Support\Errors\ErrorReporter;
 use Exception;
@@ -33,7 +33,7 @@ class SendNotificationEmail implements ShouldQueue
 
     public function handle(): void
     {
-        ResendMailConfigurator::hydrate(true);
+        BrevoMailConfigurator::hydrate(true);
 
         $delivery = NotificationDelivery::find($this->deliveryId);
 
@@ -52,10 +52,11 @@ class SendNotificationEmail implements ShouldQueue
             });
 
             if ($delivery) {
+                $mailerPrefix = (string) config('mail.default', 'brevo');
                 $delivery->update([
                     'status' => 'delivered',
                     'delivered_at' => now(),
-                    'provider_reference' => 'resend-'.uniqid(),
+                    'provider_reference' => $mailerPrefix.'-'.uniqid(),
                 ]);
             }
         } catch (Exception $e) {

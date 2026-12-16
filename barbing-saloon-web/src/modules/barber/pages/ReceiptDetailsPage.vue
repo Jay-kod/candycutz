@@ -147,7 +147,7 @@ import { useRoute, useRouter } from 'vue-router';
 import BarberLayout from '@/portals/barber/layouts/BarberLayout.vue';
 import api from '@/shared/api/client';
 import { useToast } from '@/core/composables/useToast';
-import { API_V1_BASE_URL } from '@/core/utils/url';
+import { API_V1_BASE_URL, getStorageUrl } from '@/core/utils/url';
 import { getTabToken } from '@/core/auth/tabSession';
 import {
   ArrowLeftIcon,
@@ -232,13 +232,13 @@ async function loadReceipt() {
     } else {
       const raw = booking.value.receipt_url || booking.value.receipt_image;
       if (raw) {
-        receiptSrc.value = raw.startsWith('http') ? raw : `${API_V1_BASE_URL}/storage/${raw}`;
+        receiptSrc.value = getStorageUrl(raw);
       }
     }
   } catch {
     const raw = booking.value.receipt_url || booking.value.receipt_image;
     if (raw) {
-      receiptSrc.value = raw.startsWith('http') ? raw : `${API_V1_BASE_URL}/storage/${raw}`;
+      receiptSrc.value = getStorageUrl(raw);
     }
   }
 }

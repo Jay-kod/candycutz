@@ -57,11 +57,12 @@
           <div data-reveal="image" class="relative overflow-hidden rounded-3xl aspect-[4/3] border border-[var(--color-border)] shadow-2xl">
             <div v-tilt class="h-full w-full">
               <img
-                :src="aboutImage || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80'"
+                :src="aboutImage || DEFAULT_ABOUT_TEASER_IMAGE"
                 alt="CandyCutz Shop Interior"
                 loading="lazy"
                 decoding="async"
                 class="w-full h-full object-cover"
+                @error="aboutImage = DEFAULT_ABOUT_TEASER_IMAGE"
               />
             </div>
           </div>
@@ -102,6 +103,7 @@ import { vTilt } from '@/core/motion/directives';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
 import { getStorageUrl } from '@/core/utils/url';
 import { DEFAULT_HOME_HERO_HEIGHT, resolveHeroHeightFromSettings } from '@/core/utils/heroHeight';
+import { splitHeroHeadline } from '@/core/utils/heroHeadline';
 import BarberCta from '@/shared/ui/BarberCta.vue';
 import FeaturesSection from '@/components/FeaturesSection.vue';
 import PortalCtaSection from '@/components/PortalCtaSection.vue';
@@ -141,6 +143,7 @@ const statsClients = ref('5k+');
 const aboutTitle = ref('Our Philosophy');
 const aboutSubtitle = ref('A Sharper Standard');
 const aboutText = ref("Welcome to CandyCutz, where precision meets style. We've been providing premium grooming services to those who appreciate a quality cut. Our shop combines traditional barbering techniques with modern trends in a relaxing, luxurious environment.");
+const DEFAULT_ABOUT_TEASER_IMAGE = 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80';
 const aboutImage = ref(null);
 const testimonials = ref([]);
 const testimonialsLoading = ref(true);
@@ -178,7 +181,7 @@ const applySettings = (settings) => {
   }
   heroHeight.value = resolveHeroHeightFromSettings(settings, 'home');
   ctaTitle.value = settings.cta_title || settings.hero_title || ctaTitle.value;
-  const titleParts = splitHeadline(ctaTitle.value);
+  const titleParts = splitHeroHeadline(ctaTitle.value);
   ctaTitlePartOne.value = settings.cta_title_part_one ?? titleParts[0];
   ctaTitlePartTwo.value = settings.cta_title_part_two ?? titleParts[1];
   ctaTitleColorOrder.value = settings.cta_title_color_order === 'first-gold' ? 'first-gold' : 'first-white';
@@ -249,17 +252,6 @@ const fetchTestimonials = async (force = false) => {
   } finally {
     testimonialsLoading.value = false;
   }
-};
-
-const splitHeadline = (title) => {
-  const normalizedTitle = String(title || '').replace(/\s*\n\s*/g, ' ').trim();
-  const sentenceBreak = normalizedTitle.match(/^(.+?[.!?])\s+(.+)$/);
-  if (sentenceBreak) return [sentenceBreak[1], sentenceBreak[2]];
-
-  const words = normalizedTitle.split(/\s+/);
-  if (words.length < 2) return [normalizedTitle, ''];
-  const midpoint = Math.ceil(words.length / 2);
-  return [words.slice(0, midpoint).join(' '), words.slice(midpoint).join(' ')];
 };
 
 watch(

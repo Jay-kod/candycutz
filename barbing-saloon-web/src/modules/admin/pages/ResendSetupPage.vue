@@ -24,6 +24,7 @@
 
       <ResendFlowDiagnostics
         :api-key-status="apiKeyStatus"
+        :smtp-fallback-configured="hasSmtpFallback"
         :sender-email="form.mail_from"
         :settings-loaded="settingsLoaded"
         :settings-error="settingsError"
@@ -121,12 +122,12 @@ const deliveryError = ref('');
 const statsError = ref('');
 
 const form = reactive({
-  resend_api_key: '',
-  mail_host: 'smtp.resend.com',
-  mail_port: '587',
-  mail_username: 'resend',
-  mail_password: '',
   brevo_api_key: '',
+  resend_api_key: '',
+  mail_host: 'smtp-relay.brevo.com',
+  mail_port: '587',
+  mail_username: '',
+  mail_password: '',
   mail_from: '',
   mail_from_name: 'CandyCutz',
   mail_confirmed_subject: '',
@@ -150,29 +151,49 @@ const emailStats = reactive({
 });
 
 const apiKeyStatus = computed(() => {
-  const key = form.resend_api_key?.trim() || '';
+  const key = form.brevo_api_key?.trim() || '';
   if (key.startsWith('••••••••')) return 'saved';
-  if (key.startsWith('re_') && key.length > 3) return 'provided';
+  if (key.startsWith('xkeysib-') && key.length > 8) return 'provided';
   return key ? 'invalid' : 'missing';
 });
 
+const hasSmtpFallback = computed(() => Boolean(
+  form.mail_host?.trim() &&
+  form.mail_host.trim() !== '127.0.0.1' &&
+  form.mail_username?.trim() &&
+  form.mail_password?.trim()
+));
+
 const isConfigured = computed(() => (
-  ['saved', 'provided'].includes(apiKeyStatus.value) && Boolean(form.mail_from?.trim())
+  (['saved', 'provided'].includes(apiKeyStatus.value) || hasSmtpFallback.value) &&
+  Boolean(form.mail_from?.trim())
 ));
 
 const configDirty = computed(() => {
   if (!savedMailConfig.value) return true;
-  return savedMailConfig.value.apiKey !== form.resend_api_key ||
+  return savedMailConfig.value.apiKey !== form.brevo_api_key ||
+    savedMailConfig.value.mailHost !== form.mail_host ||
+    savedMailConfig.value.mailPort !== form.mail_port ||
+    savedMailConfig.value.mailUsername !== form.mail_username ||
+    savedMailConfig.value.mailPassword !== form.mail_password ||
     savedMailConfig.value.sender !== form.mail_from;
 });
 
 const apiKeyDirty = computed(() => (
-  !savedMailConfig.value || savedMailConfig.value.apiKey !== form.resend_api_key
+  !savedMailConfig.value ||
+  savedMailConfig.value.apiKey !== form.brevo_api_key ||
+  savedMailConfig.value.mailHost !== form.mail_host ||
+  savedMailConfig.value.mailPort !== form.mail_port ||
+  savedMailConfig.value.mailUsername !== form.mail_username ||
+  savedMailConfig.value.mailPassword !== form.mail_password
 ));
 
-watch(() => form.resend_api_key, () => {
-  connectionResult.value = null;
-});
+watch(
+  () => [form.brevo_api_key, form.mail_host, form.mail_port, form.mail_username, form.mail_password],
+  () => {
+    connectionResult.value = null;
+  }
+);
 
 function apiErrorMessage(error, fallback) {
   const response = error?.response?.data;
@@ -187,12 +208,12 @@ async function loadSettings() {
     const res = await client.get('/admin/settings');
     const data = res.data?.data || {};
 
-    form.resend_api_key = data.resend_api_key || '';
-    form.mail_host = data.mail_host || 'smtp.resend.com';
-    form.mail_port = data.mail_port || '587';
-    form.mail_username = data.mail_username || 'resend';
-    form.mail_password = data.mail_password || '';
     form.brevo_api_key = data.brevo_api_key || '';
+    form.resend_api_key = data.resend_api_key || '';
+    form.mail_host = data.mail_host || 'smtp-relay.brevo.com';
+    form.mail_port = data.mail_port || '587';
+    form.mail_username = data.mail_username || '';
+    form.mail_password = data.mail_password || '';
     form.mail_from = data.mail_from || '';
     form.mail_from_name = data.mail_from_name || 'CandyCutz';
     form.mail_confirmed_subject = data.mail_confirmed_subject || '';
@@ -205,12 +226,16 @@ async function loadSettings() {
     if (data.mail_show_whatsapp !== undefined) form.mail_show_whatsapp = data.mail_show_whatsapp === '1' || data.mail_show_whatsapp === true;
     if (data.mail_show_qr !== undefined) form.mail_show_qr = data.mail_show_qr === '1' || data.mail_show_qr === true;
     savedMailConfig.value = {
-      apiKey: form.resend_api_key,
+      apiKey: form.brevo_api_key,
+      mailHost: form.mail_host,
+      mailPort: form.mail_port,
+      mailUsername: form.mail_username,
+      mailPassword: form.mail_password,
       sender: form.mail_from
     };
     settingsLoaded.value = true;
   } catch (error) {
-    console.error('[ResendSetup] Failed to load settings:', error);
+    console.error('[BrevoSetup] Failed to load settings:', error);
     settingsError.value = apiErrorMessage(error, 'Could not load email settings from the API.');
     toast.error(settingsError.value);
   } finally {
@@ -259,12 +284,12 @@ async function saveSettings() {
   try {
     await client.post('/admin/settings', {
       settings: {
+        brevo_api_key: form.brevo_api_key,
         resend_api_key: form.resend_api_key,
         mail_host: form.mail_host,
         mail_port: form.mail_port,
         mail_username: form.mail_username,
-        mail_password: form.mail_password || form.resend_api_key,
-        brevo_api_key: form.brevo_api_key,
+        mail_password: form.mail_password,
         mail_from: form.mail_from,
         mail_from_name: form.mail_from_name,
         mail_confirmed_subject: form.mail_confirmed_subject,
@@ -279,11 +304,11 @@ async function saveSettings() {
       }
     });
 
-    saveMessage.value = 'Settings saved. This confirms persistence only, not Resend delivery or sender-domain verification.';
-    toast.success('Resend email settings saved. Run a test dispatch to verify the provider response.');
+    saveMessage.value = 'Settings saved. Run a connection check or test dispatch to verify Brevo API / SMTP delivery.';
+    toast.success('Brevo email settings saved. Run a test dispatch to verify delivery.');
     await loadSettings();
   } catch (error) {
-    console.error('[ResendSetup] Failed to save settings:', error);
+    console.error('[BrevoSetup] Failed to save settings:', error);
     saveError.value = apiErrorMessage(error, 'Failed to save email settings.');
     toast.error(saveError.value);
   } finally {
@@ -298,7 +323,7 @@ async function sendTestEmail(recipientEmail) {
   }
 
   if (configDirty.value) {
-    const message = 'Save the current Resend API key and sender address before testing. The backend test uses saved settings.';
+    const message = 'Save the current Brevo credentials and sender address before testing. The backend test uses saved settings.';
     testResult.value = { success: false, message };
     toast.error(message);
     return;
@@ -317,10 +342,10 @@ async function sendTestEmail(recipientEmail) {
       message: res.data?.message || 'The mail transport accepted the test dispatch.',
       data: res.data?.data
     };
-    toast.success(`Test dispatch accepted for ${recipientEmail}. Check the recipient inbox and Resend events.`);
+    toast.success(`Test dispatch accepted for ${recipientEmail}. Check the recipient inbox and Brevo logs.`);
     await loadDeliveries();
   } catch (error) {
-    const errorMsg = apiErrorMessage(error, 'Test dispatch failed. Check the API key, sender-domain verification, and backend logs.');
+    const errorMsg = apiErrorMessage(error, 'Test dispatch failed. Check your Brevo API key, SMTP credentials, and verified sender.');
 
     testResult.value = {
       success: false,
@@ -337,7 +362,7 @@ async function sendTestEmail(recipientEmail) {
 
 async function testResendConnection() {
   if (apiKeyDirty.value) {
-    const message = 'Save the current Resend API key before checking the connection. The check uses the saved key.';
+    const message = 'Save the current Brevo credentials before checking the connection. The check uses saved settings.';
     connectionResult.value = { success: false, message };
     toast.error(message);
     return;
@@ -347,24 +372,36 @@ async function testResendConnection() {
   connectionResult.value = null;
 
   try {
-    const res = await client.post('/admin/resend/test-connection');
+    const res = await client.post('/admin/brevo/test-connection');
     const data = res.data?.data || {};
     const verifiedDomainCount = Number(data.verified_domain_count) || 0;
     const domainCount = Number(data.domain_count) || 0;
 
     connectionResult.value = {
       success: true,
-      message: res.data?.message || 'Resend API connection successful. No email was sent.',
+      message: res.data?.message || 'Brevo connection successful. No email was sent.',
       verifiedDomainCount,
       domainCount,
+      accountEmail: data.account_email || '',
+      configuredSender: data.configured_sender || '',
+      senderVerified: data.sender_verified !== false,
+      smtpFallbackConfigured: Boolean(data.smtp_fallback_configured),
       domains: Array.isArray(data.domains) ? data.domains : []
     };
 
-    toast.success(verifiedDomainCount > 0
-      ? 'Resend API connection succeeded. No email was sent.'
-      : 'Resend API connection succeeded, but no verified sending domain was found.');
+    if (data.sender_verified === false && data.configured_sender) {
+      toast.error(`Connected to Brevo, but sender ${data.configured_sender} is not verified in Brevo Senders.`);
+    } else {
+      toast.success(
+        data.provider === 'brevo_smtp'
+          ? 'Brevo SMTP relay connection succeeded. No email was sent.'
+          : verifiedDomainCount > 0
+            ? 'Brevo API connection succeeded. No email was sent.'
+            : 'Brevo API connection succeeded, but no active sender was found.'
+      );
+    }
   } catch (error) {
-    const errorMsg = apiErrorMessage(error, 'Connection test failed. Check the saved API key and Resend API permissions.');
+    const errorMsg = apiErrorMessage(error, 'Connection test failed. Check the saved Brevo API key or SMTP credentials.');
     connectionResult.value = {
       success: false,
       message: errorMsg,

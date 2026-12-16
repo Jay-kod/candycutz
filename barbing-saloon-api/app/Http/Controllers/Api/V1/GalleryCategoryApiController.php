@@ -49,7 +49,7 @@ class GalleryCategoryApiController
 
             foreach ($rows as $row) {
                 $key = strtolower(trim((string) $row->category));
-                $counts[$key] = ($counts[$key] ?? 0) + (int) $row->aggregate;
+                $counts[$key] = ($counts[$key] ?? 0) + (int) $row->getAttribute('aggregate');
             }
 
             return $list->map(function (GalleryCategory $cat) use ($counts) {

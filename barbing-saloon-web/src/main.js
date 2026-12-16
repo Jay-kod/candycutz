@@ -74,12 +74,8 @@ if (typeof window !== 'undefined') {
 router.onError((error, to) => {
   failNavProgress();
   console.error('[Router Error]', error);
-  recordClientError(error, {
-    level: 'error',
-    category: 'router',
-  });
 
-  const isPreloadError = /Failed to fetch dynamically imported module|Unable to preload CSS|Importing a module script failed/i.test(error?.message);
+  const isPreloadError = /Failed to fetch dynamically imported module|Unable to preload CSS|Importing a module script failed|Couldn't resolve component|Loading chunk|ChunkLoadError/i.test(error?.message || '');
   if (isPreloadError && typeof window !== 'undefined') {
     const lastReload = sessionStorage.getItem('chunk_reload');
     const now = Date.now();
@@ -90,8 +86,14 @@ router.onError((error, to) => {
       } else {
         window.location.reload();
       }
+      return;
     }
   }
+
+  recordClientError(error, {
+    level: 'error',
+    category: 'router',
+  });
 });
 
 router.afterEach((to) => {

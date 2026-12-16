@@ -9,7 +9,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h2 class="font-display text-lg font-bold text-theme-text tracking-tight">Email Notifications</h2>
-            <span class="text-[10px] font-mono font-bold text-admin-dark dark:text-admin-light px-2 py-0.5 rounded bg-admin/10 border border-admin/20">Resend API</span>
+            <span class="text-[10px] font-mono font-bold text-admin-dark dark:text-admin-light px-2 py-0.5 rounded bg-admin/10 border border-admin/20">Brevo API + SMTP</span>
           </div>
           <p class="text-xs text-theme-muted mt-0.5">Drives customer signup, booking receipts, and password-reset emails.</p>
         </div>
@@ -18,14 +18,14 @@
       <!-- Status Pill & Link -->
       <div class="flex items-center gap-2 shrink-0">
         <router-link
-          to="/admin/resend?tab=templates"
+          to="/admin/brevo?tab=templates"
           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold text-amber-700 dark:text-amber-400 hover:text-theme-text bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors"
         >
           <span>Email Template Studio</span>
           <ArrowTopRightOnSquareIcon class="h-3 w-3" />
         </router-link>
         <router-link
-          to="/admin/resend"
+          to="/admin/brevo"
           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold text-admin-dark dark:text-admin-light hover:text-theme-text bg-admin/10 hover:bg-admin/20 border border-admin/30 transition-colors"
         >
           <span>Dedicated Console</span>
@@ -46,10 +46,10 @@
     <!-- Body Settings -->
     <div class="p-6 sm:p-8 space-y-6">
       <div class="grid md:grid-cols-2 gap-5">
-        <!-- Resend API Key -->
+        <!-- Brevo API Key -->
         <div class="space-y-1.5 md:col-span-2">
           <div class="flex items-center justify-between">
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted">Resend API Key</label>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted">Brevo API Key</label>
             <button 
               type="button" 
               @click="$emit('togglePassword')"
@@ -59,13 +59,13 @@
             </button>
           </div>
           <input 
-            v-model="form.resend_api_key" 
+            v-model="form.brevo_api_key" 
             :type="showPassword ? 'text' : 'password'" 
             autocomplete="off" 
             class="w-full bg-theme-surface-subtle border border-theme-border rounded-xl px-4 py-3 text-xs text-theme-text placeholder:text-theme-muted/60 focus:border-admin/50 focus:bg-theme-surface-subtle focus:ring-2 focus:ring-admin/15 outline-none transition-all font-mono"
-            placeholder="re_123456789_abcdefghijklmnopqrstuvwxyz" 
+            placeholder="xkeysib-123456789abcdefghijklmnopqrstuvwxyz" 
           />
-          <p class="text-[11px] text-theme-muted">From Resend Dashboard → API Keys. Key starts with <code>re_</code>.</p>
+          <p class="text-[11px] text-theme-muted">From Brevo Dashboard → SMTP &amp; API → API Keys (starts with <code>xkeysib-</code>). Configure optional SMTP relay fallback in Dedicated Console.</p>
         </div>
 
         <!-- From Email -->
@@ -92,7 +92,7 @@
       </div>
 
       <p class="text-[11px] leading-relaxed text-theme-muted">
-        This status checks for a saved Resend API key and sender address only. It does not test the provider or confirm inbox delivery; use the Resend console to run a live dispatch test.
+        This status checks for a saved Brevo API key (or SMTP fallback credentials) and verified sender address. Run a live test in the Brevo Email Setup console to confirm delivery.
       </p>
 
       <!-- Action Toolbar with Test Email Tool -->

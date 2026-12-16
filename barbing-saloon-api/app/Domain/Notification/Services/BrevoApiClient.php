@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Notification\Services;
 
+use App\Domain\Notification\Mail\BrevoApiTransport;
 use App\Models\Setting;
 use RuntimeException;
 use Symfony\Component\Mailer\Mailer;
-use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
 class BrevoApiClient
@@ -15,27 +16,41 @@ class BrevoApiClient
     public function send(string $recipient, string $subject, string $htmlContent): void
     {
         $settings = Setting::query()
-            ->whereIn('key', ['mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_from', 'mail_from_name'])
+            ->whereIn('key', [
+                'brevo_api_key',
+                'mail_host',
+                'mail_port',
+                'mail_username',
+                'mail_password',
+                'mail_from',
+                'mail_from_name',
+            ])
             ->pluck('value', 'key');
 
-        $host = (string) ($settings['mail_host'] ?? 'smtp-relay.brevo.com');
-        $port = (int) ($settings['mail_port'] ?? 587);
-        $username = (string) ($settings['mail_username'] ?? '');
-        $password = (string) ($settings['mail_password'] ?? '');
-        $senderEmail = (string) ($settings['mail_from'] ?? '');
-        $senderName = (string) ($settings['mail_from_name'] ?? 'CandyCutz');
+        $apiKey = trim((string) ($settings['brevo_api_key'] ?? config('services.brevo.key') ?? ''));
+        $host = trim((string) ($settings['mail_host'] ?? config('mail.mailers.smtp.host') ?? 'smtp-relay.brevo.com'));
+        $port = (int) ($settings['mail_port'] ?? config('mail.mailers.smtp.port') ?? 587);
+        $username = trim((string) ($settings['mail_username'] ?? config('mail.mailers.smtp.username') ?? ''));
+        $password = (string) ($settings['mail_password'] ?? config('mail.mailers.smtp.password') ?? '');
+        $senderEmail = trim((string) ($settings['mail_from'] ?? config('mail.from.address') ?? ''));
+        $senderName = trim((string) ($settings['mail_from_name'] ?? config('mail.from.name') ?? 'CandyCutz')) ?: 'CandyCutz';
 
-        if ($host === '' || $port < 1 || $username === '' || $password === '' || $senderEmail === '') {
-            throw new RuntimeException('Brevo SMTP host, port, login, password, and sender email must be configured.');
+        $smtpFallback = BrevoApiTransport::createSmtpFallback($host, $port, $username, $password);
+
+        if ($senderEmail === '' || ($apiKey === '' && $smtpFallback === null)) {
+            throw new RuntimeException('Brevo API key (or SMTP host, port, login, and password) and sender email must be configured.');
         }
 
-        // Brevo port 587 requires STARTTLS before authentication.
-        $transport = new EsmtpTransport($host, $port, true);
-        $transport->setUsername($username);
-        $transport->setPassword($password);
+        $transport = new BrevoApiTransport(
+            apiKey: $apiKey,
+            baseUrl: (string) config('services.brevo.base_url', 'https://api.brevo.com/v3'),
+            smtpFallback: $smtpFallback,
+            defaultFromAddress: $senderEmail,
+            defaultFromName: $senderName,
+        );
 
         $email = (new Email)
-            ->from(sprintf('%s <%s>', $senderName, $senderEmail))
+            ->from(new Address($senderEmail, $senderName))
             ->to($recipient)
             ->subject($subject)
             ->html($htmlContent);

@@ -9,11 +9,11 @@ return [
     |
     | This option controls the default mailer that is used to send all email
     | messages unless another mailer is explicitly specified when sending
-    | the message. Resend is the primary provider for Candycutz.
+    | the message. Brevo API with SMTP fallback is the primary provider.
     |
     */
 
-    'default' => env('MAIL_MAILER', 'resend'),
+    'default' => env('MAIL_MAILER', 'brevo'),
 
     /*
     |--------------------------------------------------------------------------
@@ -26,6 +26,12 @@ return [
     */
 
     'mailers' => [
+
+        'brevo' => [
+            'transport' => 'brevo',
+            'key' => env('BREVO_API_KEY'),
+            'base_url' => env('BREVO_API_URL', 'https://api.brevo.com/v3'),
+        ],
 
         'resend' => [
             'transport' => 'resend',
@@ -56,7 +62,8 @@ return [
         'failover' => [
             'transport' => 'failover',
             'mailers' => [
-                'resend',
+                'brevo',
+                'smtp',
                 'log',
             ],
             'retry_after' => 60,

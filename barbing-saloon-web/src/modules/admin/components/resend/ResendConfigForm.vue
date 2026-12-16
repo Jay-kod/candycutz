@@ -10,8 +10,8 @@
               <KeyIcon class="h-5 w-5" />
             </div>
             <div>
-              <h2 class="font-display text-base font-bold text-theme-text dark:text-white">Resend API Credentials</h2>
-              <p class="text-xs text-theme-muted dark:text-white/50">Enter your Resend API Key and verified sender details.</p>
+              <h2 class="font-display text-base font-bold text-theme-text dark:text-white">Brevo API &amp; SMTP Credentials</h2>
+              <p class="text-xs text-theme-muted dark:text-white/50">Enter your Brevo API Key (primary) and optional SMTP relay fallback details.</p>
             </div>
           </div>
           <button
@@ -26,11 +26,11 @@
         <!-- Form Body -->
         <div class="p-6 sm:p-8 space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <!-- Resend API Key -->
+            <!-- Brevo API Key -->
             <div class="space-y-1.5 sm:col-span-2">
               <div class="flex items-center justify-between">
                 <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/60">
-                  Resend API Key <span class="text-rose-700 dark:text-rose-500">*</span>
+                  Brevo API Key <span class="text-rose-700 dark:text-rose-500">*</span>
                 </label>
                 <button
                   type="button"
@@ -43,50 +43,34 @@
                 </button>
               </div>
               <input
-                v-model="form.resend_api_key"
+                v-model="form.brevo_api_key"
                 :type="showApiKey ? 'text' : 'password'"
                 autocomplete="off"
-                required
                 class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-3 text-xs text-theme-text dark:text-white placeholder:text-theme-muted dark:placeholder:text-white/25 focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-white/[0.06] focus:ring-2 focus:ring-[var(--color-accent)]/15 outline-none transition-all font-mono"
-                placeholder="re_123456789_abcdefghijklmnopqrstuvwxyz"
+                placeholder="xkeysib-123456789abcdefghijklmnopqrstuvwxyz"
               />
               <details class="text-[11px] text-theme-muted dark:text-white/40">
                 <summary class="cursor-pointer">Key help</summary>
-                <p class="mt-1">Create it in Resend Dashboard → API Keys. Resend keys start with <code>re_</code>.</p>
+                <p class="mt-1">Create it in Brevo Dashboard → SMTP &amp; API → API Keys. Brevo keys start with <code>xkeysib-</code>.</p>
               </details>
             </div>
 
             <!-- From Sender Email -->
             <div class="space-y-1.5 sm:col-span-2">
-              <div class="flex items-center justify-between">
-                <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/60">
-                  From Sender Email <span class="text-rose-700 dark:text-rose-500">*</span>
-                </label>
-                <button
-                  type="button"
-                  @click="form.mail_from = 'onboarding@resend.dev'"
-                  class="text-[10px] font-semibold text-[var(--color-accent)] hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  Use Test Sender (onboarding@resend.dev)
-                </button>
-              </div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/60">
+                From Sender Email <span class="text-rose-700 dark:text-rose-500">*</span>
+              </label>
               <input
                 v-model="form.mail_from"
                 type="email"
                 required
                 class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-3 text-xs text-theme-text dark:text-white placeholder:text-theme-muted dark:placeholder:text-white/25 focus:border-[var(--color-accent)] focus:bg-white dark:focus:bg-white/[0.06] focus:ring-2 focus:ring-[var(--color-accent)]/15 outline-none transition-all"
-                placeholder="no-reply@mail.candycutz.com"
+                placeholder="concierge@candycutz.com"
               />
-              <details v-if="isPublicWebmailDomain(form.mail_from)" class="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2.5 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400">
-                <summary class="cursor-pointer">Sender may be rejected — view guidance</summary>
-                <p class="mt-2">
-                  Resend rejects public email addresses (@gmail.com, @yahoo.com, etc.). To test without a custom domain, use <code>onboarding@resend.dev</code> (delivers to your Resend account email). For customer deliveries, verify your custom domain in Resend.
-                </p>
-              </details>
-              <details v-else class="text-[11px] text-theme-muted dark:text-white/40">
-                <summary class="cursor-pointer">Sender domain requirements</summary>
+              <details class="text-[11px] text-theme-muted dark:text-white/40">
+                <summary class="cursor-pointer">Sender verification requirements</summary>
                 <p class="mt-1">
-                  The sender must match an authenticated domain configured in Resend, or use <code>onboarding@resend.dev</code> for testing.
+                  Must be verified in Brevo under <strong>Senders, Domains &amp; Dedicated IPs → Senders</strong> (supports verified custom domains or a verified single email address).
                 </p>
               </details>
             </div>
@@ -109,14 +93,14 @@
             </div>
           </div>
 
-          <!-- Optional SMTP Settings Toggle -->
+          <!-- Optional SMTP Relay Fallback Toggle -->
           <div class="pt-4 border-t border-theme-border dark:border-white/[0.06]">
             <button
               type="button"
               @click="showSmtpAdvanced = !showSmtpAdvanced"
               class="text-xs font-semibold text-[var(--color-accent)] hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>{{ showSmtpAdvanced ? 'Hide SMTP Relay Fields' : 'Show SMTP Relay Fields (not used by Resend API)' }}</span>
+              <span>{{ showSmtpAdvanced ? 'Hide SMTP Fallback Settings' : 'Configure SMTP Fallback Relay (Optional)' }}</span>
             </button>
 
             <div v-if="showSmtpAdvanced" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -125,27 +109,49 @@
                 <input
                   v-model="form.mail_host"
                   type="text"
-                  class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-2.5 text-xs font-mono"
-                  placeholder="smtp.resend.com"
+                  class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-2.5 text-xs text-theme-text dark:text-white font-mono"
+                  placeholder="smtp-relay.brevo.com"
                 />
               </div>
               <div class="space-y-1">
-                <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/60">Port</label>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/60">SMTP Port</label>
                 <input
                   v-model="form.mail_port"
                   type="text"
-                  class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-2.5 text-xs font-mono"
+                  class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-2.5 text-xs text-theme-text dark:text-white font-mono"
                   placeholder="587"
                 />
               </div>
               <div class="space-y-1">
-                <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/60">Login</label>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/60">SMTP Login</label>
                 <input
                   v-model="form.mail_username"
                   type="text"
-                  class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-2.5 text-xs font-mono"
-                  placeholder="resend"
+                  class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-2.5 text-xs text-theme-text dark:text-white font-mono"
+                  placeholder="your-login@smtp-brevo.com"
                 />
+              </div>
+              <div class="space-y-1 sm:col-span-2">
+                <div class="flex items-center justify-between">
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-theme-muted dark:text-white/60">SMTP Key / Password</label>
+                  <button
+                    type="button"
+                    @click="showSmtpPassword = !showSmtpPassword"
+                    class="text-[11px] text-[var(--color-accent)] hover:underline cursor-pointer"
+                  >
+                    {{ showSmtpPassword ? 'Hide' : 'Reveal' }}
+                  </button>
+                </div>
+                <input
+                  v-model="form.mail_password"
+                  :type="showSmtpPassword ? 'text' : 'password'"
+                  autocomplete="off"
+                  class="w-full bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] rounded-xl px-4 py-2.5 text-xs text-theme-text dark:text-white font-mono"
+                  placeholder="xsmtpsib-..."
+                />
+                <p class="text-[11px] text-theme-muted dark:text-white/40">
+                  Used automatically when Brevo HTTP API is unavailable or when no API key is set.
+                </p>
               </div>
             </div>
           </div>
@@ -179,24 +185,24 @@
             <ShieldCheckIcon class="h-4 w-4" />
           </div>
           <div>
-            <h3 class="font-display text-sm font-bold text-theme-text dark:text-white">Resend API Connection</h3>
-            <p class="text-[11px] text-theme-muted dark:text-white/50">Validate the saved API key without sending an email.</p>
+            <h3 class="font-display text-sm font-bold text-theme-text dark:text-white">Brevo API Connection</h3>
+            <p class="text-[11px] text-theme-muted dark:text-white/50">Validate the saved Brevo API key (or SMTP relay) without sending an email.</p>
           </div>
         </div>
 
         <button
           type="button"
           @click="$emit('test-connection')"
-          :disabled="testingConnection || !connectionTestReady || !hasResendApiKey"
+          :disabled="testingConnection || !connectionTestReady || !hasBrevoCredentials"
           class="w-full flex items-center justify-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-5 py-3 text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition-all disabled:opacity-40 cursor-pointer"
         >
           <ArrowPathIcon v-if="testingConnection" class="h-4 w-4 animate-spin" />
           <ShieldCheckIcon v-else class="h-4 w-4" />
-          <span>{{ testingConnection ? 'Checking Resend API...' : 'Test Resend Connection' }}</span>
+          <span>{{ testingConnection ? 'Checking Brevo...' : 'Test Brevo Connection' }}</span>
         </button>
 
         <p v-if="!connectionTestReady" class="text-[11px] text-amber-600 dark:text-amber-400">
-          Save the current API key before testing. This check uses the saved key; unsaved sender edits do not affect it.
+          Save the current credentials before testing. This check uses saved settings; unsaved sender edits do not affect it.
         </p>
 
         <div
@@ -209,11 +215,11 @@
           <div class="flex items-center gap-2 font-bold">
             <CheckCircleIcon v-if="connectionResult.success" class="h-4 w-4 shrink-0" />
             <XCircleIcon v-else class="h-4 w-4 shrink-0" />
-            <span>{{ connectionResult.success ? 'Resend API Connected' : 'Resend API Connection Failed' }}</span>
+            <span>{{ connectionResult.success ? 'Brevo Connected' : 'Brevo Connection Failed' }}</span>
           </div>
           <p class="text-[11px] text-theme-muted dark:text-white/70 pl-6">{{ connectionResult.message }}</p>
-          <p v-if="connectionResult.success" class="text-[11px] text-theme-muted dark:text-white/70 pl-6">
-            {{ connectionResult.verifiedDomainCount }} verified sending domain(s) · {{ connectionResult.domainCount }} total domain(s)
+          <p v-if="connectionResult.success && connectionResult.domainCount" class="text-[11px] text-theme-muted dark:text-white/70 pl-6">
+            {{ connectionResult.verifiedDomainCount }} verified sender(s) · {{ connectionResult.domainCount }} total sender(s)
           </p>
           <p v-if="connectionResult.httpStatus || connectionResult.code" class="text-[10px] font-mono pl-6">
             <span v-if="connectionResult.httpStatus">HTTP {{ connectionResult.httpStatus }}</span>
@@ -221,15 +227,18 @@
             <span v-if="connectionResult.code">{{ connectionResult.code }}</span>
           </p>
           <details v-if="connectionResult.success && connectionResult.domains?.length" class="pl-6 pt-1 text-[11px] text-theme-muted dark:text-white/60">
-            <summary class="cursor-pointer">Domain status</summary>
+            <summary class="cursor-pointer">Sender status</summary>
             <ul class="mt-1 space-y-1">
               <li v-for="domain in connectionResult.domains" :key="domain.name">
                 {{ domain.name }} — {{ domain.status }}
               </li>
             </ul>
           </details>
-          <p v-if="connectionResult.success && connectionResult.verifiedDomainCount === 0" class="text-[11px] text-amber-600 dark:text-amber-400 pl-6">
-            The API key works, but Resend may restrict delivery until a sending domain is verified.
+          <p v-if="connectionResult.success && connectionResult.verifiedDomainCount === 0 && !connectionResult.smtpFallbackConfigured" class="text-[11px] text-amber-600 dark:text-amber-400 pl-6">
+            The API key works, but Brevo requires at least one verified sender email or domain to deliver messages.
+          </p>
+          <p v-else-if="connectionResult.success && connectionResult.senderVerified === false" class="text-[11px] text-amber-600 dark:text-amber-400 pl-6">
+            Your From Sender Email (<code>{{ connectionResult.configuredSender }}</code>) is not verified in Brevo. Brevo may drop unverified senders — use a verified sender from the list above or verify this address in Brevo Senders.
           </p>
         </div>
       </div>
@@ -310,6 +319,8 @@
           </p>
           <p v-if="testResult.data?.sent_to" class="text-[10px] text-theme-muted dark:text-white/50 pl-6">
             Recipient: {{ testResult.data.sent_to }}
+            <span v-if="testResult.data?.from_address"> · From: {{ testResult.data.from_address }}</span>
+            <span v-if="testResult.data?.message_id"> · ID: {{ testResult.data.message_id }}</span>
           </p>
         </div>
       </div>
@@ -318,7 +329,7 @@
       <details class="rounded-3xl border border-theme-border dark:border-white/[0.08] bg-white dark:bg-[#12161C] shadow-xl">
         <summary class="flex cursor-pointer list-none items-center gap-2 p-6 text-xs font-bold uppercase tracking-wider text-theme-muted dark:text-white sm:p-7">
           <SparklesIcon class="h-4 w-4 text-[var(--color-accent)]" />
-          <span>Resend Pre-Flight Checklist</span>
+          <span>Brevo Pre-Flight Checklist</span>
           <span class="ml-auto text-[10px] font-semibold text-[var(--color-accent)]">View / hide</span>
         </summary>
 
@@ -326,11 +337,11 @@
           <li class="flex items-start gap-2.5">
             <span
               class="h-4 w-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold"
-              :class="hasResendApiKey ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'bg-slate-200 dark:bg-white/10 text-theme-muted'"
+              :class="hasBrevoApiKey ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'bg-slate-200 dark:bg-white/10 text-theme-muted'"
             >
               ✓
             </span>
-            <span>Resend API key present (starts with <code>re_</code>); validity still requires a live test</span>
+            <span>Brevo API key present (starts with <code>xkeysib-</code>); validity still requires a live test</span>
           </li>
           <li class="flex items-start gap-2.5">
             <span
@@ -339,27 +350,27 @@
             >
               •
             </span>
-            <span>Sender address entered; domain verification must be checked in Resend</span>
+            <span>Sender address entered and verified under Brevo Senders</span>
           </li>
           <li class="flex items-start gap-2.5">
             <span
               class="h-4 w-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold"
-              :class="form.mail_from_name ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'bg-slate-200 dark:bg-white/10 text-theme-muted'"
+              :class="hasSmtpFallback ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'bg-slate-200 dark:bg-white/10 text-theme-muted'"
             >
               ✓
             </span>
-            <span>Display name configured for customer receipts</span>
+            <span>Optional SMTP relay fallback (<code>smtp-relay.brevo.com:587</code>) configured</span>
           </li>
         </ul>
 
         <div class="mx-6 mb-6 border-t border-theme-border pt-3 dark:border-white/[0.06] sm:mx-7 sm:mb-7">
           <a
-            href="https://resend.com/api-keys"
+            href="https://app.brevo.com/settings/keys/api"
             target="_blank"
             rel="noopener noreferrer"
             class="text-xs text-[var(--color-accent)] hover:underline inline-flex items-center gap-1 font-semibold"
           >
-            <span>Open Resend API Keys Console</span>
+            <span>Open Brevo API Keys Console</span>
             <ArrowTopRightOnSquareIcon class="h-3.5 w-3.5" />
           </a>
         </div>
@@ -425,17 +436,33 @@ const props = defineProps({
 const emit = defineEmits(['save', 'test-connection', 'test-dispatch']);
 
 const showApiKey = ref(false);
+const showSmtpPassword = ref(false);
 const showSmtpAdvanced = ref(false);
 const recipientEmail = ref('');
 
-const hasResendApiKey = computed(() => {
-  const key = props.form.resend_api_key?.trim() || '';
-  return (key.startsWith('re_') && key.length > 3) || key.startsWith('••••••••');
+const hasBrevoApiKey = computed(() => {
+  const key = props.form.brevo_api_key?.trim() || '';
+  return (key.startsWith('xkeysib-') && key.length > 8) || key.startsWith('••••••••');
 });
 
+const hasSmtpFallback = computed(() => Boolean(
+  props.form.mail_host?.trim() &&
+  props.form.mail_host.trim() !== '127.0.0.1' &&
+  props.form.mail_username?.trim() &&
+  props.form.mail_password?.trim()
+));
+
+const hasBrevoCredentials = computed(() => hasBrevoApiKey.value || hasSmtpFallback.value);
+
 function fillDefaults() {
+  if (!props.form.mail_host) {
+    props.form.mail_host = 'smtp-relay.brevo.com';
+  }
+  if (!props.form.mail_port) {
+    props.form.mail_port = '587';
+  }
   if (!props.form.mail_from) {
-    props.form.mail_from = 'no-reply@mail.candycutz.com';
+    props.form.mail_from = 'concierge@candycutz.com';
   }
   if (!props.form.mail_from_name) {
     props.form.mail_from_name = 'CandyCutz';
@@ -447,18 +474,5 @@ function handleTestDispatch() {
     return;
   }
   emit('test-dispatch', recipientEmail.value.trim());
-}
-
-function isPublicWebmailDomain(email) {
-  if (!email || typeof email !== 'string') return false;
-  const lower = email.toLowerCase().trim();
-  return (
-    lower.endsWith('@gmail.com') ||
-    lower.endsWith('@yahoo.com') ||
-    lower.endsWith('@outlook.com') ||
-    lower.endsWith('@hotmail.com') ||
-    lower.endsWith('@icloud.com') ||
-    lower.endsWith('@aol.com')
-  );
 }
 </script>

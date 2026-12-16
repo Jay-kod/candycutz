@@ -41,32 +41,32 @@ describe('DemoLoginSettingsPage.vue', () => {
       data: {
         data: {
           demo_login_enabled: 'true',
-          demo_login_customer_enabled: 'true',
-          demo_login_barber_enabled: 'true',
+          demo_login_admin_enabled: 'true',
+          demo_login_super_admin_enabled: 'true',
         },
       },
     });
     mockPost.mockResolvedValue({ data: { success: true } });
   });
 
-  it('loads independent role settings and saves each change immediately', async () => {
+  it('loads independent admin and super_admin settings and saves each change immediately', async () => {
     const wrapper = mount(DemoLoginSettingsPage, { global: { stubs } });
     await flushPromises();
 
-    const customerToggle = wrapper.find('[data-testid="customer-demo-login-toggle"]');
-    const barberToggle = wrapper.find('[data-testid="barber-demo-login-toggle"]');
-    expect(customerToggle.attributes('aria-checked')).toBe('true');
-    expect(barberToggle.attributes('aria-checked')).toBe('true');
+    const adminToggle = wrapper.find('[data-testid="admin-demo-login-toggle"]');
+    const superAdminToggle = wrapper.find('[data-testid="super-admin-demo-login-toggle"]');
+    expect(adminToggle.attributes('aria-checked')).toBe('true');
+    expect(superAdminToggle.attributes('aria-checked')).toBe('true');
 
-    await customerToggle.trigger('click');
+    await adminToggle.trigger('click');
     await flushPromises();
-    expect(customerToggle.attributes('aria-checked')).toBe('false');
-    expect(barberToggle.attributes('aria-checked')).toBe('true');
+    expect(adminToggle.attributes('aria-checked')).toBe('false');
+    expect(superAdminToggle.attributes('aria-checked')).toBe('true');
 
     expect(mockPost).toHaveBeenCalledWith('/admin/settings', {
       settings: {
-        demo_login_customer_enabled: 'false',
-        demo_login_barber_enabled: 'true',
+        demo_login_admin_enabled: 'false',
+        demo_login_super_admin_enabled: 'true',
       },
     });
     expect(mockInvalidate).toHaveBeenCalledTimes(1);
@@ -79,12 +79,12 @@ describe('DemoLoginSettingsPage.vue', () => {
     const wrapper = mount(DemoLoginSettingsPage, { global: { stubs } });
     await flushPromises();
 
-    const customerToggle = wrapper.find('[data-testid="customer-demo-login-toggle"]');
-    await customerToggle.trigger('click');
+    const adminToggle = wrapper.find('[data-testid="admin-demo-login-toggle"]');
+    await adminToggle.trigger('click');
     await flushPromises();
 
-    expect(customerToggle.attributes('aria-checked')).toBe('true');
-    expect(mockError).toHaveBeenCalledWith('Failed to save customer Demo Login setting');
+    expect(adminToggle.attributes('aria-checked')).toBe('true');
+    expect(mockError).toHaveBeenCalledWith('Failed to save admin Demo Login setting');
   });
 
   it('uses the legacy setting only when a role-specific setting is missing', async () => {
@@ -92,7 +92,7 @@ describe('DemoLoginSettingsPage.vue', () => {
       data: {
         data: {
           demo_login_enabled: 'false',
-          demo_login_customer_enabled: 'true',
+          demo_login_admin_enabled: 'true',
         },
       },
     });
@@ -100,7 +100,7 @@ describe('DemoLoginSettingsPage.vue', () => {
     const wrapper = mount(DemoLoginSettingsPage, { global: { stubs } });
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="customer-demo-login-toggle"]').attributes('aria-checked')).toBe('true');
-    expect(wrapper.find('[data-testid="barber-demo-login-toggle"]').attributes('aria-checked')).toBe('false');
+    expect(wrapper.find('[data-testid="admin-demo-login-toggle"]').attributes('aria-checked')).toBe('true');
+    expect(wrapper.find('[data-testid="super-admin-demo-login-toggle"]').attributes('aria-checked')).toBe('false');
   });
 });

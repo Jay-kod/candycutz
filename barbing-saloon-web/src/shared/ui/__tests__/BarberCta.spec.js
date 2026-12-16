@@ -63,9 +63,16 @@ describe('BarberCta', () => {
     expect(shade.attributes('style')).toContain('opacity: 0.7');
   });
 
-  it('adds barber-cta--has-image class when background image is present', () => {
+  it('adds barber-cta--has-image class when background image is present and hides broken photo on error', async () => {
     const wrapper = mountCta({ backgroundImage: 'https://example.com/shop.jpg' });
     expect(wrapper.find('section').classes()).toContain('barber-cta--has-image');
+
+    await wrapper.find('.barber-cta__lcp-img').trigger('error');
+    expect(wrapper.find('section').classes()).not.toContain('barber-cta--has-image');
+    expect(wrapper.find('.barber-cta__photo').exists()).toBe(false);
+
+    await wrapper.setProps({ backgroundImage: 'https://example.com/shop-2.jpg' });
+    expect(wrapper.find('.barber-cta__photo').exists()).toBe(true);
   });
 
   it('renders the hero gradient pattern layer', () => {

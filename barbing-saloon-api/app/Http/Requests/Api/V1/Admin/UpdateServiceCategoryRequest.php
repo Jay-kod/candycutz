@@ -17,7 +17,9 @@ class UpdateServiceCategoryRequest extends FormRequest
      */
     public function rules(): array
     {
-        $serviceCategoryId = $this->route('id') ?? $this->route('serviceCategory')?->id ?? $this->route('serviceCategory');
+        $routeCategory = $this->route('serviceCategory');
+        $serviceCategoryId = $this->route('id')
+            ?? (is_object($routeCategory) && isset($routeCategory->id) ? $routeCategory->id : $routeCategory);
 
         return [
             'name' => ['required', 'string', 'max:150'],

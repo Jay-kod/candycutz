@@ -164,5 +164,33 @@ describe('BarberProfilePage.vue Working Hours', () => {
     const singleImg = wrapper.find('[data-test="lightbox-single-img"]');
     expect(singleImg.attributes('src')).toBe('https://example.com/cover.jpg');
   });
+
+  it('falls back cleanly when cover or avatar image fails to load', async () => {
+    client.get.mockResolvedValueOnce({
+      data: {
+        data: {
+          id: 1,
+          name: 'Marcus Vance',
+          avatar_url: 'https://example.com/missing-avatar.jpg',
+          cover_image_url: 'https://example.com/missing-cover.jpg',
+          gallery: [],
+          testimonials: [],
+          working_hours: [],
+        },
+      },
+    });
+
+    const wrapper = mount(BarberProfilePage);
+    await flushPromises();
+
+    const imgs = wrapper.findAll('img[alt="Marcus Vance"]');
+    expect(imgs).toHaveLength(2);
+
+    await imgs[0].trigger('error');
+    await imgs[1].trigger('error');
+
+    expect(wrapper.findAll('img[alt="Marcus Vance"]')).toHaveLength(0);
+    expect(wrapper.text()).toContain('MV');
+  });
 });
 

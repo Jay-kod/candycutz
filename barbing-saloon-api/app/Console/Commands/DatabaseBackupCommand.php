@@ -180,7 +180,7 @@ class DatabaseBackupCommand extends Command
 
             return self::SUCCESS;
         } catch (Throwable $e) {
-            if (isset($dumpTarget) && file_exists($dumpTarget)) {
+            if ($dumpTarget !== '' && file_exists($dumpTarget)) {
                 @unlink($dumpTarget);
             }
             if (file_exists($destination)) {

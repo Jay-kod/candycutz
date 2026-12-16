@@ -25,7 +25,7 @@
             </p>
             <p class="mt-1 text-xs text-theme-muted dark:text-white/60">
               {{ senderEmail ? `Sender address set: ${senderEmail}.` : 'No sender address is set.' }}
-              A sender address here does not confirm Resend domain verification.
+              Verify your sender email or domain inside Brevo before testing live delivery.
             </p>
             <p v-if="settingsLoaded && configDirty" class="mt-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
               Unsaved key or sender edits: save before running a test. Tests use saved backend settings.
@@ -45,18 +45,17 @@
           </div>
 
           <div class="rounded-2xl border border-theme-border dark:border-white/[0.06] p-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-theme-muted dark:text-white/80">2. Resend API Connection</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-theme-muted dark:text-white/80">2. Brevo Connection</h3>
             <p v-if="!connectionResult" class="mt-2 text-xs text-theme-muted dark:text-white/60">
-              Not checked yet. This check authenticates with Resend and lists domain status; it does not send an email.
+              Not checked yet. This check authenticates with Brevo and lists sender status without sending an email.
             </p>
             <template v-else>
               <p class="mt-2 text-xs font-semibold" :class="connectionResult.success ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
-                {{ connectionResult.success ? 'Resend API connection succeeded.' : 'Resend API connection failed.' }}
+                {{ connectionResult.success ? 'Brevo connection succeeded.' : 'Brevo connection failed.' }}
               </p>
               <p class="mt-1 break-words text-xs text-theme-muted dark:text-white/60">{{ connectionResult.message }}</p>
-              <p v-if="connectionResult.success" class="mt-1 text-xs text-theme-muted dark:text-white/60">
-                {{ connectionResult.verifiedDomainCount }} verified domain(s) out of {{ connectionResult.domainCount }}.
-                API connectivity does not guarantee email delivery.
+              <p v-if="connectionResult.success && connectionResult.domainCount" class="mt-1 text-xs text-theme-muted dark:text-white/60">
+                {{ connectionResult.verifiedDomainCount }} active sender(s) out of {{ connectionResult.domainCount }}.
               </p>
               <p v-if="connectionResult.httpStatus || connectionResult.code" class="mt-1 text-[11px] font-mono text-theme-muted dark:text-white/40">
                 <span v-if="connectionResult.httpStatus">HTTP {{ connectionResult.httpStatus }}</span>
@@ -69,7 +68,7 @@
           <div class="rounded-2xl border border-theme-border dark:border-white/[0.06] p-4">
             <h3 class="text-xs font-bold uppercase tracking-wider text-theme-muted dark:text-white/80">3. Live Dispatch Test</h3>
             <p v-if="!testResult" class="mt-2 text-xs text-theme-muted dark:text-white/60">
-              Not run yet. Save settings, send a test to an inbox you control, then check the inbox and Resend events.
+              Not run yet. Save settings, send a test to an inbox you control, then check the inbox and Brevo transactional logs.
             </p>
             <template v-else>
               <p class="mt-2 text-xs font-semibold" :class="testResult.success ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
@@ -110,10 +109,10 @@
 
         <details class="rounded-2xl border border-theme-border dark:border-white/[0.06]">
           <summary class="cursor-pointer list-none p-4 text-xs font-bold text-theme-muted dark:text-white/70">
-            Mail transport and SMTP fields
+            Mail transport and SMTP fallback
           </summary>
           <p class="border-t border-theme-border p-4 text-xs leading-relaxed text-theme-muted dark:border-white/[0.06] dark:text-white/50">
-            The current Resend mailer uses the Resend API key and sender address. The SMTP host, port, and login fields on this page are not used by that transport.
+            CandyCutz sends through Brevo's HTTPS API when a Brevo API key is present and automatically falls back to Brevo SMTP (<code>smtp-relay.brevo.com:587</code>) if SMTP fallback credentials are saved.
           </p>
         </details>
       </div>
@@ -126,6 +125,7 @@ import { computed } from 'vue';
 
 const props = defineProps({
   apiKeyStatus: { type: String, default: 'missing' },
+  smtpFallbackConfigured: { type: Boolean, default: false },
   senderEmail: { type: String, default: '' },
   settingsLoaded: { type: Boolean, default: false },
   settingsError: { type: String, default: '' },
@@ -162,13 +162,15 @@ const summaryStatus = computed(() => {
 const apiKeyDescription = computed(() => {
   switch (props.apiKeyStatus) {
     case 'saved':
-      return 'A saved key is present but masked; its validity has not been tested.';
+      return 'A saved Brevo API key is present but masked; its validity has not been tested.';
     case 'provided':
-      return 'A key with the Resend prefix is present; its validity has not been tested.';
+      return 'A key with the Brevo prefix is present; its validity has not been tested.';
     case 'invalid':
-      return 'A key value exists, but it does not start with the expected re_ prefix.';
+      return 'A key value exists, but it does not start with the expected xkeysib- prefix.';
     default:
-      return 'No saved Resend key is visible; environment-level keys are not checked on this page.';
+      return props.smtpFallbackConfigured
+        ? 'No Brevo API key is visible; SMTP relay fallback credentials are configured.'
+        : 'No saved Brevo API key or SMTP fallback credentials are visible.';
   }
 });
 </script>

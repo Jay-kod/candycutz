@@ -41,11 +41,11 @@ describe('ResendSetupPage.vue', () => {
         return Promise.resolve({
           data: {
             data: {
-              mail_host: 'smtp.resend.com',
+              mail_host: 'smtp-relay.brevo.com',
               mail_port: '587',
-              mail_username: 'resend',
+              mail_username: 'owner@smtp-brevo.com',
               mail_password: '••••••••1234',
-              resend_api_key: '••••••••5678',
+              brevo_api_key: '••••••••5678',
               mail_from: 'noreply@candycutz.com',
               mail_from_name: 'CandyCutz'
             }
@@ -93,16 +93,18 @@ describe('ResendSetupPage.vue', () => {
       if (url === '/admin/settings') {
         return Promise.resolve({ data: { success: true, message: 'Saved successfully' } });
       }
-      if (url === '/admin/resend/test-connection') {
+      if (url === '/admin/brevo/test-connection') {
         return Promise.resolve({
           data: {
             success: true,
-            message: 'Resend API connection successful. No email was sent.',
+            message: 'Brevo API connection successful. No email was sent.',
             data: {
               connected: true,
+              provider: 'brevo_api',
+              smtp_fallback_configured: true,
               domain_count: 1,
               verified_domain_count: 1,
-              domains: [{ name: 'candycutz.com', status: 'verified' }]
+              domains: [{ name: 'noreply@candycutz.com', status: 'verified' }]
             }
           }
         });
@@ -121,7 +123,7 @@ describe('ResendSetupPage.vue', () => {
     const wrapper = mount(ResendSetupPage);
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Resend Email Gateway');
+    expect(wrapper.text()).toContain('Brevo Email Gateway');
     expect(wrapper.text()).toContain('Credentials Present');
     expect(wrapper.text()).not.toContain('Connected & Verified');
     expect(wrapper.text()).toContain('Email Flow Diagnostics');
@@ -132,7 +134,7 @@ describe('ResendSetupPage.vue', () => {
     expect(diagnostics.element.open).toBe(false);
     await diagnostics.find('summary').trigger('click');
     expect(diagnostics.element.open).toBe(true);
-    const checklist = wrapper.findAll('details').find(item => item.text().includes('Resend Pre-Flight Checklist'));
+    const checklist = wrapper.findAll('details').find(item => item.text().includes('Brevo Pre-Flight Checklist'));
     expect(checklist.element.open).toBe(false);
     expect(clientMock.get).toHaveBeenCalledWith('/admin/notifications/deliveries', {
       params: { channel: 'email', per_page: 50 }
@@ -145,7 +147,7 @@ describe('ResendSetupPage.vue', () => {
     await flushPromises();
 
     // Default tab is Credentials & Settings
-    expect(wrapper.text()).toContain('Resend API Credentials');
+    expect(wrapper.text()).toContain('Brevo API & SMTP Credentials');
 
     // Click Step-by-Step Setup Guide tab button
     const guideBtn = wrapper.findAll('button').find(b => b.text().includes('Step-by-Step Setup Guide'));
@@ -153,9 +155,9 @@ describe('ResendSetupPage.vue', () => {
     await guideBtn.trigger('click');
     await flushPromises();
 
-    expect(wrapper.text()).toContain('How to Set Up Resend Transactional Email');
-    expect(wrapper.text()).toContain('Create or Log In to Your Resend Account');
-    expect(wrapper.text()).toContain('Add & Verify Your Sending Domain');
+    expect(wrapper.text()).toContain('How to Set Up Brevo Transactional Email');
+    expect(wrapper.text()).toContain('Create or Log In to Your Brevo Account');
+    expect(wrapper.text()).toContain('Verify Your Sender Email or Domain');
 
     // Click Email Templates & Studio tab button
     const templatesBtn = wrapper.findAll('button').find(b => b.text().includes('Email Templates & Studio'));
@@ -173,7 +175,7 @@ describe('ResendSetupPage.vue', () => {
     await deliveriesBtn.trigger('click');
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Resend Transactional Email Audit');
+    expect(wrapper.text()).toContain('Brevo Transactional Email Audit');
   });
 
   it('submits settings to the backend using the registered POST route', async () => {
@@ -187,11 +189,11 @@ describe('ResendSetupPage.vue', () => {
 
     expect(clientMock.post).toHaveBeenCalledWith('/admin/settings', expect.objectContaining({
       settings: expect.objectContaining({
-        resend_api_key: '••••••••5678',
+        brevo_api_key: '••••••••5678',
         mail_from: 'noreply@candycutz.com'
       })
     }));
-    expect(toastMock.success).toHaveBeenCalledWith('Resend email settings saved. Run a test dispatch to verify the provider response.');
+    expect(toastMock.success).toHaveBeenCalledWith('Brevo email settings saved. Run a test dispatch to verify delivery.');
   });
 
   it('dispatches test email via POST /admin/test-email', async () => {
@@ -210,36 +212,36 @@ describe('ResendSetupPage.vue', () => {
     expect(clientMock.post).toHaveBeenCalledWith('/admin/test-email', {
       to: 'verifier@candycutz.com'
     });
-    expect(toastMock.success).toHaveBeenCalledWith('Test dispatch accepted for verifier@candycutz.com. Check the recipient inbox and Resend events.');
+    expect(toastMock.success).toHaveBeenCalledWith('Test dispatch accepted for verifier@candycutz.com. Check the recipient inbox and Brevo logs.');
     expect(wrapper.text()).toContain('The backend accepted the dispatch.');
   });
 
-  it('tests the Resend API connection separately without dispatching an email', async () => {
+  it('tests the Brevo connection separately without dispatching an email', async () => {
     const wrapper = mount(ResendSetupPage);
     await flushPromises();
 
-    const connectionButton = wrapper.findAll('button').find(button => button.text().includes('Test Resend Connection'));
+    const connectionButton = wrapper.findAll('button').find(button => button.text().includes('Test Brevo Connection'));
     expect(connectionButton).toBeDefined();
     await connectionButton.trigger('click');
     await flushPromises();
 
-    expect(clientMock.post).toHaveBeenCalledWith('/admin/resend/test-connection');
+    expect(clientMock.post).toHaveBeenCalledWith('/admin/brevo/test-connection');
     expect(clientMock.post).not.toHaveBeenCalledWith('/admin/test-email', expect.anything());
-    expect(wrapper.text()).toContain('Resend API Connected');
-    expect(wrapper.text()).toContain('1 verified sending domain(s) · 1 total domain(s)');
-    expect(toastMock.success).toHaveBeenCalledWith('Resend API connection succeeded. No email was sent.');
+    expect(wrapper.text()).toContain('Brevo Connected');
+    expect(wrapper.text()).toContain('1 verified sender(s) · 1 total sender(s)');
+    expect(toastMock.success).toHaveBeenCalledWith('Brevo API connection succeeded. No email was sent.');
   });
 
-  it('surfaces Resend API connection errors separately from email dispatch errors', async () => {
+  it('surfaces Brevo API connection errors separately from email dispatch errors', async () => {
     clientMock.post.mockImplementation((url) => {
-      if (url === '/admin/resend/test-connection') {
+      if (url === '/admin/brevo/test-connection') {
         return Promise.reject({
           response: {
             status: 422,
             data: {
               error: {
-                code: 'RESEND_CONNECTION_FAILED',
-                message: 'Resend API connection failed: API key is invalid'
+                code: 'BREVO_CONNECTION_FAILED',
+                message: 'Brevo API connection failed: API key is invalid'
               }
             }
           }
@@ -250,36 +252,36 @@ describe('ResendSetupPage.vue', () => {
 
     const wrapper = mount(ResendSetupPage);
     await flushPromises();
-    await wrapper.findAll('button').find(button => button.text().includes('Test Resend Connection')).trigger('click');
+    await wrapper.findAll('button').find(button => button.text().includes('Test Brevo Connection')).trigger('click');
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Resend API Connection Failed');
-    expect(wrapper.text()).toContain('Resend API connection failed: API key is invalid');
+    expect(wrapper.text()).toContain('Brevo Connection Failed');
+    expect(wrapper.text()).toContain('Brevo API connection failed: API key is invalid');
     expect(wrapper.text()).toContain('HTTP 422');
-    expect(wrapper.text()).toContain('RESEND_CONNECTION_FAILED');
+    expect(wrapper.text()).toContain('BREVO_CONNECTION_FAILED');
     expect(clientMock.post).not.toHaveBeenCalledWith('/admin/test-email', expect.anything());
   });
 
   it('clears the previous connection result when the API key is edited', async () => {
     const wrapper = mount(ResendSetupPage);
     await flushPromises();
-    await wrapper.findAll('button').find(button => button.text().includes('Test Resend Connection')).trigger('click');
+    await wrapper.findAll('button').find(button => button.text().includes('Test Brevo Connection')).trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain('Resend API Connected');
+    expect(wrapper.text()).toContain('Brevo Connected');
 
-    await wrapper.find('input[placeholder="re_123456789_abcdefghijklmnopqrstuvwxyz"]').setValue('re_updated_key');
+    await wrapper.find('input[placeholder="xkeysib-123456789abcdefghijklmnopqrstuvwxyz"]').setValue('xkeysib-updated-key');
     await flushPromises();
 
-    expect(wrapper.text()).not.toContain('Resend API Connected');
-    const connectionButton = wrapper.findAll('button').find(button => button.text().includes('Test Resend Connection'));
+    expect(wrapper.text()).not.toContain('Brevo Connected');
+    const connectionButton = wrapper.findAll('button').find(button => button.text().includes('Test Brevo Connection'));
     expect(connectionButton.attributes('disabled')).toBeDefined();
   });
 
-  it('does not report configured when only SMTP host and sender are present', async () => {
+  it('does not report configured when only SMTP host and sender are present without login or password', async () => {
     clientMock.get.mockImplementation((url) => {
       if (url === '/admin/settings') {
         return Promise.resolve({
-          data: { data: { mail_host: 'smtp.resend.com', mail_from: 'noreply@candycutz.com' } }
+          data: { data: { mail_host: 'smtp-relay.brevo.com', mail_from: 'noreply@candycutz.com' } }
         });
       }
       return Promise.resolve({ data: { data: { data: [] } } });
@@ -288,8 +290,8 @@ describe('ResendSetupPage.vue', () => {
     const wrapper = mount(ResendSetupPage);
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Saved Resend Settings Incomplete');
-    expect(wrapper.text()).toContain('No saved Resend key is visible');
+    expect(wrapper.text()).toContain('Saved Brevo Settings Incomplete');
+    expect(wrapper.text()).toContain('No saved Brevo API key or SMTP fallback credentials are visible.');
     expect(wrapper.text()).not.toContain('Credentials Present');
   });
 
@@ -324,8 +326,8 @@ describe('ResendSetupPage.vue', () => {
     const wrapper = mount(ResendSetupPage);
     await flushPromises();
 
-    const keyInput = wrapper.find('input[placeholder="re_123456789_abcdefghijklmnopqrstuvwxyz"]');
-    await keyInput.setValue('re_new_resend_key');
+    const keyInput = wrapper.find('input[placeholder="xkeysib-123456789abcdefghijklmnopqrstuvwxyz"]');
+    await keyInput.setValue('xkeysib-new-brevo-key');
     const testInput = wrapper.find('input[placeholder="admin@candycutz.com"]');
     await testInput.setValue('verifier@candycutz.com');
     const testButton = wrapper.findAll('button').find(button => button.text().includes('Dispatch Test Email'));

@@ -158,10 +158,10 @@ it('creates encrypted database snapshots using AES-256-CBC at rest with 0600 per
     $header = file_get_contents($backupPath, false, null, 0, 9);
     expect($header)->toBe('CC_ENC_V1');
 
-    // Verify raw SQLite PDO fails to open ciphertext directly
+    // Verify raw SQLite PDO fails to open ciphertext directly (reading sqlite_master forces page 1 header check)
     expect(function () use ($backupPath) {
         $pdo = new PDO('sqlite:'.$backupPath);
-        $pdo->query('SELECT 1');
+        $pdo->query('SELECT name FROM sqlite_master');
     })->toThrow(\PDOException::class);
 
     // Verify decrypting restores a valid SQLite database

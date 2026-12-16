@@ -56,6 +56,8 @@ class UpdateSettings
 
         app(SettingsService::class)->clearCache();
         Cache::forget('catalogue.shop_location');
+        Cache::forget('mail:runtime_config');
+        Cache::forget('mail:resend_runtime_config');
     }
 
     /**

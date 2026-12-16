@@ -16,7 +16,13 @@
           : 'bg-[var(--color-bg-tertiary)]/50 border-[var(--color-border)] hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-bg-tertiary)]'"
       >
         <div class="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2" :class="selectedBarberId === b.id ? 'border-[var(--color-accent)]' : 'border-[var(--color-border)]'">
-          <img v-if="b.avatar" :src="getFullImageUrl(b.avatar)" :alt="b.name" class="h-full w-full object-cover" />
+          <img
+            v-if="(b.avatar || b.avatar_url) && !failedBarberImages[b.id]"
+            :src="getFullImageUrl(b.avatar || b.avatar_url)"
+            :alt="b.name"
+            class="h-full w-full object-cover"
+            @error="failedBarberImages[b.id] = true"
+          />
           <div v-else class="h-full w-full bg-[var(--color-accent)]/10 flex items-center justify-center text-[var(--color-accent)] font-bold text-lg">
             {{ b.name?.charAt(0) || 'B' }}
           </div>
@@ -38,11 +44,22 @@
 </template>
 
 <script setup>
-defineProps({
+import { ref, watch } from 'vue'
+
+const props = defineProps({
   barbers: { type: Array, default: () => [] },
   selectedBarberId: { type: [String, Number], default: '' },
   getFullImageUrl: { type: Function, required: true }
 })
 
 defineEmits(['select'])
+
+const failedBarberImages = ref({})
+watch(
+  () => props.barbers,
+  () => {
+    failedBarberImages.value = {}
+  },
+  { deep: true }
+)
 </script>

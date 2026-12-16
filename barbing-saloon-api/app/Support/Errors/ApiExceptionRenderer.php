@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Errors;
 
+use App\Domain\Payment\Exceptions\PaymentException;
 use App\Exceptions\BookingSlotUnavailableException;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -42,6 +43,11 @@ class ApiExceptionRenderer
                 errorCode: $code,
                 context: $e->getCustomContext()
             );
+        }
+
+        // 1a. Payment Domain Exceptions
+        if ($e instanceof PaymentException) {
+            return $e->render($request);
         }
 
         // 1b. Legacy Booking Slot Unavailable Exception

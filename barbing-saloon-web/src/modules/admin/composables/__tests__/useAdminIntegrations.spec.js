@@ -16,19 +16,23 @@ vi.mock('@/core/composables/useToast', () => ({
 }));
 
 describe('useAdminIntegrations email status', () => {
-  it('requires a Resend API key and sender instead of SMTP defaults', () => {
+  it('supports Brevo API key or full SMTP fallback credentials alongside sender email', () => {
     const scope = effectScope();
     let integrations;
     scope.run(() => {
       integrations = useAdminIntegrations();
     });
 
-    integrations.form.mail_host = 'smtp.resend.com';
-    integrations.form.mail_password = 'smtp-password';
-    integrations.form.mail_from = 'noreply@candycutz.com';
+    integrations.form.mail_host = 'smtp-relay.brevo.com';
+    integrations.form.mail_from = 'concierge@candycutz.com';
     expect(integrations.mailConfigured.value).toBe(false);
 
-    integrations.form.resend_api_key = '••••••••5678';
+    integrations.form.brevo_api_key = '••••••••5678';
+    expect(integrations.mailConfigured.value).toBe(true);
+
+    integrations.form.brevo_api_key = '';
+    integrations.form.mail_username = 'login@smtp-brevo.com';
+    integrations.form.mail_password = '••••••••1234';
     expect(integrations.mailConfigured.value).toBe(true);
 
     scope.stop();

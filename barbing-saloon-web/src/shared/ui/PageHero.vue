@@ -27,7 +27,7 @@
 </template>
 
 <script setup>
-import { computed, inject, onMounted, ref, watch } from 'vue';
+import { computed, inject, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue';
 import { getActivePinia } from 'pinia';
 import { buildOverlayGradient } from '@/core/utils/heroOverlay';
 import { resolveHeroHeightFromSettings } from '@/core/utils/heroHeight';
@@ -99,11 +99,11 @@ const resolvedHeroHeight = computed(() => (
   resolveHeroHeightFromSettings(settings.value, props.pageKey, props.heroHeight)
 ));
 
-const loadHeroSettings = async () => {
+const loadHeroSettings = async (force = true) => {
   if (!props.loadSettings) return;
   try {
     if (publicStore) {
-      await publicStore.getSettings();
+      await publicStore.getSettings(force);
     } else {
       const res = await publicApi.settings();
       if (res.data?.data) fallbackSettings.value = res.data.data;
@@ -134,8 +134,35 @@ const heroGradientParallaxStyle = computed(() => {
   return { transform: `translate3d(0, ${shift}px, 0)` };
 });
 
-watch(() => props.pageKey, loadHeroSettings);
-onMounted(loadHeroSettings);
+const refreshHeroWhenVisible = () => {
+  if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+    loadHeroSettings(true);
+  }
+};
+
+const bindVisibilityListener = () => {
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', refreshHeroWhenVisible);
+  }
+};
+
+const unbindVisibilityListener = () => {
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', refreshHeroWhenVisible);
+  }
+};
+
+watch(() => props.pageKey, () => loadHeroSettings(true));
+onMounted(() => {
+  loadHeroSettings(true);
+  bindVisibilityListener();
+});
+onActivated(() => {
+  loadHeroSettings(true);
+  bindVisibilityListener();
+});
+onDeactivated(unbindVisibilityListener);
+onUnmounted(unbindVisibilityListener);
 </script>
 
 <style scoped>

@@ -3,23 +3,30 @@
     class="barber-cta"
     :class="{
       'barber-cta--preview': compact,
-      'barber-cta--has-image': Boolean(backgroundImage),
+      'barber-cta--has-image': Boolean(resolvedBackgroundImage),
       'barber-cta--short': !compact && resolvedHeroHeight < 80,
       'barber-cta--public': isPublicAnimated,
     }"
     :style="{ '--barber-cta-height': String(resolvedHeroHeight) }"
   >
     <div
-      v-if="backgroundImage"
+      v-if="resolvedBackgroundImage"
       class="barber-cta__photo"
       :style="{
-        backgroundImage: `url('${backgroundImage}')`,
+        backgroundImage: `url('${resolvedBackgroundImage}')`,
         ...(resolvedPhotoOpacity !== undefined ? { opacity: resolvedPhotoOpacity } : {}),
         ...(heroPhotoParallaxStyle || {}),
       }"
       aria-hidden="true"
     >
-      <img :src="backgroundImage" alt="" fetchpriority="high" decoding="async" class="barber-cta__lcp-img" />
+      <img
+        :src="resolvedBackgroundImage"
+        alt=""
+        fetchpriority="high"
+        decoding="async"
+        class="barber-cta__lcp-img"
+        @error="imageLoadFailed = true"
+      />
     </div>
     <div class="barber-cta__shade" :style="{ opacity: resolvedOverlayOpacity, background: overlayBackground }" aria-hidden="true"></div>
     <div class="barber-cta__gradient" :style="heroGradientParallaxStyle" aria-hidden="true"></div>
@@ -85,7 +92,7 @@
 </template>
 
 <script setup>
-import { computed, inject } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import { buildOverlayGradient, DEFAULT_OVERLAY_COLOR } from '@/core/utils/heroOverlay';
 import { clampHeroHeight, DEFAULT_HOME_HERO_HEIGHT } from '@/core/utils/heroHeight';
 import { RouterLink } from 'vue-router';
@@ -113,6 +120,12 @@ const props = defineProps({
 const isPublicLayout = inject('isPublicLayout', false);
 const publicScroll = inject('publicScroll', null);
 const isPublicAnimated = computed(() => Boolean(isPublicLayout) && !props.compact);
+
+const imageLoadFailed = ref(false);
+watch(() => props.backgroundImage, () => {
+  imageLoadFailed.value = false;
+});
+const resolvedBackgroundImage = computed(() => (imageLoadFailed.value ? '' : props.backgroundImage));
 
 const parallaxRatio = computed(() => {
   if (!isPublicAnimated.value || !publicScroll?.scrollY) return 0;

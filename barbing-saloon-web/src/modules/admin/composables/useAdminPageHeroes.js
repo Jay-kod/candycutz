@@ -5,6 +5,7 @@ import { getStorageUrl } from '@/core/utils/url';
 import { useToast } from '@/core/composables/useToast';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
 import { resolveHeroHeightFromSettings, clampHeroHeight, getDefaultHeroHeight, DEFAULT_PAGE_HERO_HEIGHT } from '@/core/utils/heroHeight';
+import { splitHeroHeadline } from '@/core/utils/heroHeadline';
 
 export const HERO_PAGES = [
   { key: 'home', label: 'Home', defaultTitle: 'Precision Cuts. Made for You.', defaultSubtitle: 'Expert barbers. Fresh fades. A better kind of barbershop experience.' },
@@ -89,9 +90,17 @@ export function useAdminPageHeroes() {
     const page = currentPage.value;
     const fallbackTitle = page.titleKey ? settings.value[page.titleKey] : '';
     const fallbackSubtitle = page.subtitleKey ? settings.value[page.subtitleKey] : '';
+    const homeSplitTitle = isHome.value
+      ? [settings.value.cta_title_part_one, settings.value.cta_title_part_two]
+          .filter(Boolean)
+          .join(' ')
+          .trim()
+      : '';
+    const homeFallbackTitle = isHome.value ? (settings.value.hero_title || homeSplitTitle) : '';
+    const homeFallbackSubtitle = isHome.value ? settings.value.hero_subtitle : '';
 
-    form.title = settings.value[titleKey.value] || fallbackTitle || page.defaultTitle;
-    form.subtitle = settings.value[subtitleKey.value] || fallbackSubtitle || page.defaultSubtitle;
+    form.title = settings.value[titleKey.value] || homeFallbackTitle || fallbackTitle || page.defaultTitle;
+    form.subtitle = settings.value[subtitleKey.value] || homeFallbackSubtitle || fallbackSubtitle || page.defaultSubtitle;
     form.image = settings.value[imageKey.value] || '';
     form.opacity = Number(
       isHome.value
@@ -181,9 +190,18 @@ export function useAdminPageHeroes() {
 
     saving.value = true;
     try {
+      const trimmedTitle = form.title.trim();
+      const trimmedSubtitle = form.subtitle.trim();
       const formData = new FormData();
-      formData.append(`settings[${titleKey.value}]`, form.title.trim());
-      formData.append(`settings[${subtitleKey.value}]`, form.subtitle.trim());
+      formData.append(`settings[${titleKey.value}]`, trimmedTitle);
+      formData.append(`settings[${subtitleKey.value}]`, trimmedSubtitle);
+      if (isHome.value) {
+        const [partOne, partTwo] = splitHeroHeadline(trimmedTitle);
+        formData.append('settings[cta_title_part_one]', partOne);
+        formData.append('settings[cta_title_part_two]', partTwo);
+        formData.append('settings[hero_title]', trimmedTitle);
+        formData.append('settings[hero_subtitle]', trimmedSubtitle);
+      }
       formData.append(`settings[${opacityKey.value}]`, String(clampedOpacity));
       if (isHome.value) {
         formData.append('settings[hero_overlay_opacity]', String(clampedOpacity));

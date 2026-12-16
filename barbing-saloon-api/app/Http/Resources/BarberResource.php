@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Domain\Shared\Services\UserMediaUrl;
 use App\Models\Barber;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,6 +16,7 @@ class BarberResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        /** @var User|null $u */
         $u = $this->user;
         $specialties = is_array($this->specialties) ? $this->specialties : (json_decode((string) ($this->specialties ?? '[]'), true) ?: []);
 
@@ -30,10 +32,10 @@ class BarberResource extends JsonResource
             'phone' => $u?->phone ?? '',
             'avatar' => $mediaUrl->for($u, $u?->avatar),
             'avatar_url' => $mediaUrl->for($u, $u?->avatar),
-            'avatar_thumb_url' => $mediaUrl->thumbnailFor($u, $u->avatar),
+            'avatar_thumb_url' => $mediaUrl->thumbnailFor($u, $u?->avatar),
             'cover_image' => $mediaUrl->for($u, $u?->cover_image),
             'cover_image_url' => $mediaUrl->for($u, $u?->cover_image),
-            'cover_image_thumb_url' => $mediaUrl->thumbnailFor($u, $u->cover_image),
+            'cover_image_thumb_url' => $mediaUrl->thumbnailFor($u, $u?->cover_image),
             'rating' => (float) ($this->rating ?? 5.0),
             'total_reviews' => (int) ($this->whenLoaded('testimonials') ? $this->testimonials->count() : 12),
             'experience_years' => (int) ($this->experience_years ?? $this->years_experience ?? 5),

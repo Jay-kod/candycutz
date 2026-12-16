@@ -11,7 +11,10 @@ FROM dunglas/frankenphp:1-php8.5
 RUN install-php-extensions pdo_mysql pdo_pgsql bcmath intl zip gd opcache pcntl
 WORKDIR /app
 COPY --from=vendor /app /app
-RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+RUN mkdir -p /app/docker/seed-storage \
+ && if [ -d /app/storage/app/public ]; then cp -rn /app/storage/app/public/. /app/docker/seed-storage/ 2>/dev/null || true; fi \
+ && if [ -d /app/public/storage ] && [ ! -L /app/public/storage ]; then cp -rn /app/public/storage/. /app/docker/seed-storage/ 2>/dev/null || true; fi \
+ && mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
  && chown -R www-data:www-data storage bootstrap/cache
 COPY docker/start.sh /start.sh
 RUN chmod +x /start.sh

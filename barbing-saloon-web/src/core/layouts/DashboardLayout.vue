@@ -174,7 +174,7 @@ const groupedNavItems = computed(() => {
       'Manage Cookies Page',
       'Account Deletion Page'
     ],
-    'Integrations & Comms': ['Notifications', 'Integrations', 'Google Authentication', 'Resend Email Setup', 'API Directory'],
+    'Integrations & Comms': ['Notifications', 'Integrations', 'Google Authentication', 'Brevo Email Setup', 'Resend Email Setup', 'API Directory'],
     'Governance & System': ['Working Hours', 'Feature Flags', 'Demo Login', 'Verifications', 'Consent Log', 'System Logs', 'Health Checker', 'System Errors', 'Backup & Restore'],
   };
 
@@ -182,7 +182,7 @@ const groupedNavItems = computed(() => {
     'Overview': ['Dashboard', 'Users', 'Audit Logs'],
     'Platform Operations': ['Appointments', 'No-Shows', 'Refunds & Policy', 'Walk-In Queue', 'Customers', 'Barbers', 'Services'],
     'Content Management': ['Gallery', 'Testimonials', 'Blog'],
-    'System Governance': ['Feature Flags', 'Working Hours', 'Integrations', 'Resend Email Setup', 'API Directory', 'Verifications', 'System Logs', 'Health Checker', 'System Errors', 'Backup & Restore'],
+    'System Governance': ['Feature Flags', 'Working Hours', 'Integrations', 'Brevo Email Setup', 'Resend Email Setup', 'API Directory', 'Verifications', 'System Logs', 'Health Checker', 'System Errors', 'Backup & Restore'],
     'Analytics & Reports': ['Analytics', 'Reports'],
     'Configuration': ['Settings', 'Bank Details', 'Brand Identity'],
   };

@@ -24,7 +24,8 @@ use App\Domain\Identity\Actions\UpdateCustomer;
 use App\Domain\Identity\Actions\UpdateCustomerStatus;
 use App\Domain\Identity\Actions\UpdateHoliday;
 use App\Domain\Identity\Actions\UpdateWorkingHour;
-use App\Domain\Notification\Services\ResendMailConfigurator;
+use App\Domain\Notification\Mail\BrevoApiTransport;
+use App\Domain\Notification\Services\BrevoMailConfigurator;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\System\Actions\GetDashboardStats;
@@ -322,9 +323,165 @@ class AdminApiController
         return ApiResponse::success($action->execute($request->query('range', '7d')), 'Analytics loaded');
     }
 
+    public function testBrevoConnection(Request $request): JsonResponse
+    {
+        $throttleKey = 'admin-brevo-connection-test:'.($request->user() ? $request->user()->id : $request->ip());
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return ApiResponse::error(
+                "Brevo connection test rate limit reached. Please wait {$seconds} seconds before testing again.",
+                ['retry_after' => $seconds],
+                429,
+                'TOO_MANY_REQUESTS'
+            );
+        }
+        RateLimiter::hit($throttleKey, 60);
+
+        BrevoMailConfigurator::hydrate(true, true);
+        $brevoKey = trim((string) (config('mail.mailers.brevo.key') ?: config('services.brevo.key')));
+        $smtpFallback = BrevoApiTransport::createSmtpFallback(
+            (string) config('mail.mailers.smtp.host', ''),
+            (int) config('mail.mailers.smtp.port', 587),
+            (string) config('mail.mailers.smtp.username', ''),
+            (string) config('mail.mailers.smtp.password', ''),
+        );
+        $smtpFallbackConfigured = $smtpFallback !== null;
+
+        if ($brevoKey === '' && ! $smtpFallbackConfigured) {
+            return ApiResponse::error(
+                'No Brevo API key or SMTP relay credentials are configured. Save credentials before testing.',
+                [],
+                422,
+                'BREVO_NOT_CONFIGURED'
+            );
+        }
+
+        if ($brevoKey !== '') {
+            $baseUrl = rtrim((string) config('services.brevo.base_url', 'https://api.brevo.com/v3'), '/');
+
+            try {
+                $accountResponse = Http::withHeaders([
+                    'api-key' => $brevoKey,
+                    'Accept' => 'application/json',
+                ])
+                    ->timeout(10)
+                    ->get("{$baseUrl}/account");
+            } catch (\Throwable $exception) {
+                Log::warning('Brevo API connection test could not reach Brevo', [
+                    'exception' => $exception->getMessage(),
+                ]);
+
+                return ApiResponse::error(
+                    'Could not reach the Brevo API. Check the backend outbound connection and try again.',
+                    ['smtp_fallback_configured' => $smtpFallbackConfigured],
+                    422,
+                    'BREVO_CONNECTION_FAILED'
+                );
+            }
+
+            if (! $accountResponse->successful()) {
+                $providerMessage = $accountResponse->json('message');
+                $providerMessage = is_string($providerMessage) && trim($providerMessage) !== ''
+                    ? trim($providerMessage)
+                    : 'Brevo rejected the API key.';
+
+                return ApiResponse::error(
+                    'Brevo API connection failed: '.$providerMessage,
+                    [
+                        'provider_status' => $accountResponse->status(),
+                        'smtp_fallback_configured' => $smtpFallbackConfigured,
+                    ],
+                    422,
+                    'BREVO_CONNECTION_FAILED'
+                );
+            }
+
+            $senderSummaries = [];
+            try {
+                $sendersResponse = Http::withHeaders([
+                    'api-key' => $brevoKey,
+                    'Accept' => 'application/json',
+                ])
+                    ->timeout(10)
+                    ->get("{$baseUrl}/senders");
+
+                if ($sendersResponse->successful()) {
+                    $senders = $sendersResponse->json('senders', []);
+                    if (is_array($senders)) {
+                        foreach ($senders as $sender) {
+                            if (! is_array($sender)) {
+                                continue;
+                            }
+                            $senderSummaries[] = [
+                                'name' => (string) ($sender['email'] ?? $sender['name'] ?? ''),
+                                'status' => ! empty($sender['active']) ? 'verified' : 'inactive',
+                            ];
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                // Non-fatal if sender list lookup fails while account auth succeeds
+            }
+
+            $verifiedSenderEmails = array_values(array_map(
+                static fn (array $sender): string => strtolower($sender['name']),
+                array_filter(
+                    $senderSummaries,
+                    static fn (array $sender): bool => $sender['status'] === 'verified' && $sender['name'] !== ''
+                )
+            ));
+            $configuredSender = strtolower(trim((string) config('mail.from.address', '')));
+            $senderVerified = $configuredSender !== '' && in_array($configuredSender, $verifiedSenderEmails, true);
+
+            return ApiResponse::success([
+                'connected' => true,
+                'provider' => 'brevo_api',
+                'account_email' => (string) ($accountResponse->json('email') ?? ''),
+                'configured_sender' => $configuredSender,
+                'sender_verified' => $senderVerified,
+                'smtp_fallback_configured' => $smtpFallbackConfigured,
+                'domain_count' => count($senderSummaries),
+                'verified_domain_count' => count($verifiedSenderEmails),
+                'domains' => $senderSummaries,
+            ], $configuredSender !== '' && ! $senderVerified
+                ? "Brevo API connected, but From Sender Email ({$configuredSender}) is not verified in Brevo."
+                : 'Brevo API connection successful. No email was sent.');
+        }
+
+        try {
+            $smtpFallback->start();
+            $smtpFallback->stop();
+        } catch (\Throwable $exception) {
+            return ApiResponse::error(
+                'Brevo SMTP fallback connection failed: '.$exception->getMessage(),
+                ['provider' => 'brevo_smtp', 'smtp_fallback_configured' => true],
+                422,
+                'BREVO_SMTP_CONNECTION_FAILED'
+            );
+        }
+
+        return ApiResponse::success([
+            'connected' => true,
+            'provider' => 'brevo_smtp',
+            'smtp_fallback_configured' => true,
+            'domain_count' => 0,
+            'verified_domain_count' => 0,
+            'domains' => [],
+        ], 'Brevo SMTP relay connection successful. No email was sent.');
+    }
+
     public function testResendConnection(Request $request): JsonResponse
     {
-        $throttleKey = 'admin-resend-connection-test:'.($request->user()?->id ?? $request->ip());
+        BrevoMailConfigurator::hydrate();
+        $resendKey = trim((string) (config('mail.mailers.resend.key') ?: config('services.resend.key')));
+        $brevoKey = trim((string) (config('mail.mailers.brevo.key') ?: config('services.brevo.key')));
+
+        if ($brevoKey !== '' || ($resendKey === '' && BrevoMailConfigurator::hasSmtpFallbackConfigured())) {
+            return $this->testBrevoConnection($request);
+        }
+
+        $throttleKey = 'admin-resend-connection-test:'.($request->user() ? $request->user()->id : $request->ip());
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
 
@@ -337,14 +494,12 @@ class AdminApiController
         }
         RateLimiter::hit($throttleKey, 60);
 
-        ResendMailConfigurator::hydrate();
-        $resendKey = trim((string) (config('mail.mailers.resend.key') ?: config('services.resend.key')));
         if ($resendKey === '') {
             return ApiResponse::error(
-                'No Resend API key is configured. Save a key before testing the connection.',
+                'No Brevo or Resend API key is configured. Save a key before testing the connection.',
                 [],
                 422,
-                'RESEND_NOT_CONFIGURED'
+                'MAIL_NOT_CONFIGURED'
             );
         }
 
@@ -412,7 +567,7 @@ class AdminApiController
         $to = (string) $request->validate(['to' => ['required', 'email']])['to'];
 
         // Guard against rapid duplicate test dispatches (respect Resend rate limits)
-        $throttleKey = 'admin-test-email:'.($request->user()?->id ?? $request->ip());
+        $throttleKey = 'admin-test-email:'.($request->user() ? $request->user()->id : $request->ip());
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
 
@@ -431,9 +586,9 @@ class AdminApiController
             $notification = Notification::create([
                 'recipient_id' => $admin->id,
                 'recipient_type' => 'user',
-                'type' => 'resend_connection_test',
+                'type' => 'brevo_connection_test',
                 'category' => 'account',
-                'title' => 'Resend Connection Test',
+                'title' => 'Brevo Connection Test',
                 'message' => "Test email dispatched to {$to}",
                 'data' => ['test_recipient' => $to],
                 'is_read' => true,
@@ -452,17 +607,22 @@ class AdminApiController
             ]);
         }
 
-        // Dynamically ensure Resend credentials from settings take effect for this dispatch
-        ResendMailConfigurator::hydrate(true);
+        BrevoMailConfigurator::hydrate(true, true);
 
         $activeMailer = (string) config('mail.default');
+        $brevoKey = trim((string) (config('mail.mailers.brevo.key') ?: config('services.brevo.key')));
         $resendKey = trim((string) (config('mail.mailers.resend.key') ?: config('services.resend.key')));
-        if ($resendKey === '' || $activeMailer !== 'resend' || config('mail.mailers.resend.transport') !== 'resend') {
-            $failureReason = 'Resend is not configured as the active mail transport. Check the saved API key and server mail configuration.';
+        $hasSmtp = BrevoMailConfigurator::hasSmtpFallbackConfigured();
+        $hasActiveTransport = ($activeMailer === 'brevo' && ($brevoKey !== '' || $hasSmtp))
+            || ($activeMailer === 'smtp' && $hasSmtp)
+            || ($activeMailer === 'resend' && $resendKey !== '');
+
+        if (! $hasActiveTransport) {
+            $failureReason = 'Email transport is not configured. Save your Brevo API key (or SMTP relay credentials) and verified sender address first.';
             if ($delivery) {
                 $delivery->update([
                     'status' => 'failed',
-                    'failure_code' => 'RESEND_NOT_CONFIGURED',
+                    'failure_code' => 'MAIL_NOT_CONFIGURED',
                     'failure_reason' => $failureReason,
                 ]);
             }
@@ -470,44 +630,61 @@ class AdminApiController
                 $notification->update(['message' => "Test email dispatch failed: {$failureReason}"]);
             }
 
-            Log::error('Resend test email rejected because Resend is not the active mail transport', [
+            Log::error('Admin test email rejected because no mail transport is configured', [
                 'active_mailer' => $activeMailer,
             ]);
 
-            return ApiResponse::error($failureReason, [], 503, 'RESEND_NOT_CONFIGURED');
+            return ApiResponse::error($failureReason, [], 503, 'MAIL_NOT_CONFIGURED');
         }
 
-        $fromAddress = (string) (config('mail.from.address') ?: 'onboarding@resend.dev');
+        $fromAddress = (string) (config('mail.from.address') ?: '');
         $fromName = (string) (config('mail.from.name') ?: 'CandyCutz Luxury Grooming');
         if (in_array(strtolower($fromName), ['candycutz', 'candycutz project', 'laravel'], true)) {
             $fromName = 'CandyCutz Luxury Grooming';
         }
 
+        $providerName = $activeMailer === 'resend' ? 'Resend' : 'Brevo';
+        $transportLabel = match (true) {
+            $activeMailer === 'brevo' && $brevoKey !== '' && $hasSmtp => 'Brevo API / HTTPS (+ SMTP Fallback)',
+            $activeMailer === 'brevo' && $brevoKey !== '' => 'Brevo API / HTTPS',
+            $activeMailer === 'resend' => 'Resend API / HTTPS',
+            default => 'Brevo SMTP Relay',
+        };
+
         $viewData = [
             'recipient' => $to,
             'fromAddress' => $fromAddress,
             'fromName' => $fromName,
+            'providerName' => $providerName,
+            'transportLabel' => $transportLabel,
             'dispatchedAt' => now()->format('M d, Y • g:i A T'),
             'environment' => app()->environment(),
-            'adminUrl' => rtrim((string) config('app.frontend_url', config('app.url', 'http://localhost:5173')), '/').'/admin/integrations/resend',
+            'adminUrl' => rtrim((string) config('app.frontend_url', config('app.url', 'http://localhost:5173')), '/').'/admin/brevo',
         ];
 
+        $providerMessageId = null;
         try {
-            Mail::send('mail.connection-test', $viewData, function ($message) use ($to, $fromAddress, $fromName) {
+            $sentMessage = Mail::send('mail.connection-test', $viewData, function ($message) use ($to, $fromAddress, $fromName, $providerName) {
                 $message->to($to)
                     ->from($fromAddress, $fromName)
-                    ->subject('CandyCutz — Resend Connection Test');
+                    ->subject("CandyCutz — {$providerName} Connection Test");
             });
+
+            $originalMessage = $sentMessage?->getSymfonySentMessage()?->getOriginalMessage();
+            $providerMessageId = $originalMessage instanceof \Symfony\Component\Mime\Message
+                ? $originalMessage->getHeaders()->get('X-Brevo-Message-Id')?->getBodyAsString()
+                : null;
 
             if ($delivery) {
                 $delivery->update([
                     'status' => 'delivered',
                     'delivered_at' => now(),
-                    'provider_reference' => 'resend-test-'.uniqid(),
+                    'provider_reference' => $providerMessageId ?: strtolower($providerName).'-test-'.uniqid(),
                 ]);
             }
         } catch (\Throwable $exception) {
-            Log::error('Resend test email failed', [
+            Log::error('Test email failed', [
+                'provider' => $providerName,
                 'recipient' => $to,
                 'error' => $exception->getMessage(),
             ]);
@@ -527,7 +704,7 @@ class AdminApiController
             }
 
             $rawMsg = $exception->getMessage();
-            $userMessage = $rawMsg ?: 'Unable to send test email. Please check your Resend API key and verified sending domain in your Resend dashboard.';
+            $userMessage = $rawMsg ?: "Unable to send test email. Please check your {$providerName} API key, SMTP settings, and verified sender email.";
             if ($notification) {
                 $notification->update(['message' => "Test email dispatch failed: {$userMessage}"]);
             }
@@ -542,6 +719,8 @@ class AdminApiController
 
         return ApiResponse::success([
             'sent_to' => $to,
+            'from_address' => $fromAddress,
+            'message_id' => $providerMessageId,
             'delivery_id' => $delivery?->id,
         ], 'Test email sent successfully');
     }

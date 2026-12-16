@@ -73,7 +73,13 @@
       <h3 class="text-xs uppercase tracking-widest text-[var(--color-text-muted)] font-bold mb-4">Service Provider</h3>
       <div class="flex items-center gap-4">
         <div class="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-[var(--color-accent)]/40">
-          <img v-if="primaryBarber.avatar || primaryBarber.avatar_url" :src="getFullImageUrl(primaryBarber.avatar || primaryBarber.avatar_url)" :alt="primaryBarber.name" class="h-full w-full object-cover" />
+          <img
+            v-if="(primaryBarber.avatar || primaryBarber.avatar_url) && !avatarFailed"
+            :src="getFullImageUrl(primaryBarber.avatar || primaryBarber.avatar_url)"
+            :alt="primaryBarber.name"
+            class="h-full w-full object-cover"
+            @error="avatarFailed = true"
+          />
           <div v-else class="h-full w-full bg-[var(--color-accent)]/10 flex items-center justify-center text-[var(--color-accent)] font-bold text-xl">
             {{ primaryBarber.name?.charAt(0) || 'B' }}
           </div>
@@ -93,10 +99,11 @@
 </template>
 
 <script setup>
+import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { formatNairaAmount } from '@/core/utils'
 
-defineProps({
+const props = defineProps({
   service: { type: Object, required: true },
   primaryBarber: { type: Object, default: null },
   otherBarbers: { type: Array, default: () => [] },
@@ -108,4 +115,12 @@ defineProps({
 })
 
 defineEmits(['book'])
+
+const avatarFailed = ref(false)
+watch(
+  () => props.primaryBarber?.avatar || props.primaryBarber?.avatar_url,
+  () => {
+    avatarFailed.value = false
+  }
+)
 </script>

@@ -152,8 +152,11 @@ export function usePaymentCheckout() {
 
       if (data.paystack) {
         paystackPublicKey.value = data.paystack.public_key || '';
-        if (data.paystack.default_gateway === 'paystack') {
+        const paystackReady = Boolean(data.paystack.configured ?? paystackPublicKey.value);
+        if (data.paystack.default_gateway === 'paystack' && paystackReady) {
           selectedChannel.value = 'card';
+        } else if (selectedChannel.value === 'card' && !paystackReady && enabledChannels.value.includes('bank_transfer')) {
+          selectedChannel.value = 'bank_transfer';
         }
       }
 
@@ -365,6 +368,16 @@ export function usePaymentCheckout() {
       }
     } catch (err) {
       submitting.value = false;
+      const errCode = err.response?.data?.error?.code || err.code;
+      if (errCode === 'PAYMENT_NOT_CONFIGURED') {
+        if (enabledChannels.value.includes('bank_transfer')) {
+          selectedChannel.value = 'bank_transfer';
+          toast.warning('Online card payment is temporarily unavailable. Switched to Bank Transfer.');
+          return;
+        }
+        toast.error('Online card payment is temporarily unavailable. Please use Bank Transfer.');
+        return;
+      }
       const msg = err.response?.data?.message || err.message || 'Could not initiate Paystack checkout.';
       toast.error(msg);
     }

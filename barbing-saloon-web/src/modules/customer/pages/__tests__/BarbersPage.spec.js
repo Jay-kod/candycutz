@@ -149,4 +149,28 @@ describe('Customer BarbersPage.vue', () => {
     expect(wrapper.text()).toContain('Marcus Vance');
     expect(wrapper.text()).not.toContain('Elena Rostova');
   });
+
+  it('falls back to barber initials when avatar image fails to load', async () => {
+    client.get.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: [
+          {
+            ...mockBarbers[0],
+            avatar_url: 'https://example.com/missing-avatar.jpg',
+          },
+        ],
+      },
+    });
+
+    const wrapper = mount(BarbersPage);
+    await flushPromises();
+
+    const img = wrapper.find('img[alt="Marcus Vance"]');
+    expect(img.exists()).toBe(true);
+    await img.trigger('error');
+
+    expect(wrapper.find('img[alt="Marcus Vance"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('MV');
+  });
 });

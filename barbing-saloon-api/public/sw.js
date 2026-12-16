@@ -1,6 +1,6 @@
-const CACHE_NAME_STATIC = 'candycutz-static-v8';
-const CACHE_NAME_API = 'candycutz-api-v8';
-const CACHE_NAME_MEDIA = 'candycutz-media-v8';
+const CACHE_NAME_STATIC = 'candycutz-static-v9';
+const CACHE_NAME_API = 'candycutz-api-v9';
+const CACHE_NAME_MEDIA = 'candycutz-media-v9';
 const MAX_MEDIA_ENTRIES = 120;
 
 const VALID_CACHES = [CACHE_NAME_STATIC, CACHE_NAME_API, CACHE_NAME_MEDIA];
@@ -118,7 +118,14 @@ self.addEventListener('fetch', (event) => {
 
         try {
           const response = await fetch(request);
-          if (response && response.ok && response.status === 200 && response.type !== 'error') {
+          const contentType = response?.headers?.get('content-type') || '';
+          if (
+            response &&
+            response.ok &&
+            response.status === 200 &&
+            response.type !== 'error' &&
+            !contentType.includes('text/html')
+          ) {
             await cache.put(request, response.clone());
             trimMediaCache(cache).catch(() => {});
           }

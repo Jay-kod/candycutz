@@ -125,5 +125,25 @@ it('uses the legacy global setting as the default until each role is configured'
     $this->getJson('/api/v1/settings')
         ->assertStatus(200)
         ->assertJsonPath('data.demo_login_customer_enabled', 'false')
-        ->assertJsonPath('data.demo_login_barber_enabled', 'false');
+        ->assertJsonPath('data.demo_login_barber_enabled', 'false')
+        ->assertJsonPath('data.demo_login_admin_enabled', 'false')
+        ->assertJsonPath('data.demo_login_super_admin_enabled', 'false');
+});
+
+it('exposes independent admin and super_admin demo-login settings to the public and admins', function () {
+    $admin = \App\Models\User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin, 'sanctum')
+        ->postJson('/api/v1/admin/settings', [
+            'settings' => [
+                'demo_login_admin_enabled' => 'false',
+                'demo_login_super_admin_enabled' => 'true',
+            ],
+        ])
+        ->assertStatus(200);
+
+    $this->getJson('/api/v1/settings')
+        ->assertStatus(200)
+        ->assertJsonPath('data.demo_login_admin_enabled', 'false')
+        ->assertJsonPath('data.demo_login_super_admin_enabled', 'true');
 });

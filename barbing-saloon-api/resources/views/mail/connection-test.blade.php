@@ -1,12 +1,12 @@
 @extends('mail.layouts.candycutz-luxury')
 
-@section('title', 'CandyCutz — Resend Connection Test')
+@section('title', 'CandyCutz — '.($providerName ?? 'Brevo').' Connection Test')
 
 @section('preheader', '✓ Connection verified • CandyCutz transactional email transport is fully operational.')
 
 @section('content')
     <div class="summary-pill pill-success" style="background-color: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 5px 16px; border-radius: 9999px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; display: inline-block; margin-bottom: 16px;">
-        ✓ Resend Connected &amp; Verified
+        ✓ {{ $providerName ?? 'Brevo' }} Connected &amp; Verified
     </div>
 
     <h2 class="headline" style="font-size: 20px; font-weight: 700; color: #FFFFFF; margin-top: 0; margin-bottom: 12px; line-height: 1.4;">
@@ -14,14 +14,14 @@
     </h2>
 
     <p class="body-text" style="color: #D1D5DB; font-size: 13px; line-height: 1.6; margin: 0 0 16px;">
-        Your CandyCutz Resend transactional email integration is operating cleanly and reliably. All appointment bookings, receipts, client reminders, and administrator alerts are configured for high-deliverability dispatch.
+        Your CandyCutz {{ $providerName ?? 'Brevo' }} transactional email integration is operating cleanly and reliably. All appointment bookings, receipts, client reminders, and administrator alerts are configured for high-deliverability dispatch.
     </p>
 
     <div class="details-box" style="background-color: #181822; border-radius: 10px; border-left: 4px solid #10B981; padding: 16px 18px; margin: 20px 0; border-top: 1px solid #232330; border-right: 1px solid #232330; border-bottom: 1px solid #232330;">
         <table class="details-table" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse;">
             <tr>
                 <td class="lbl" align="left" style="color: #9CA3AF; font-weight: 500; font-size: 12px; padding: 8px 0; border-bottom: 1px solid #232330;">Mail Transport</td>
-                <td class="val" align="right" style="color: #FFFFFF; font-weight: 600; font-size: 12px; padding: 8px 0; border-bottom: 1px solid #232330; font-family: monospace;">Resend API / HTTPS</td>
+                <td class="val" align="right" style="color: #FFFFFF; font-weight: 600; font-size: 12px; padding: 8px 0; border-bottom: 1px solid #232330; font-family: monospace;">{{ $transportLabel ?? 'Brevo API / HTTPS' }}</td>
             </tr>
             <tr>
                 <td class="lbl" align="left" style="color: #9CA3AF; font-weight: 500; font-size: 12px; padding: 8px 0; border-bottom: 1px solid #232330;">Channel Status</td>

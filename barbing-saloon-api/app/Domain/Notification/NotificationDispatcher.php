@@ -1410,7 +1410,8 @@ class NotificationDispatcher
             actionUrl: '/customer/dashboard',
             priority: 'normal',
             idempotencyKey: hash('sha256', "account_created:{$user->id}"),
-            channels: ['in_app', 'push', 'email']
+            // The dedicated WelcomeCustomer mailable already sends the welcome email.
+            channels: ['in_app', 'push']
         );
     }
 

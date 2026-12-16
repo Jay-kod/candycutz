@@ -7,11 +7,6 @@
     hero-heading-bottom="Craft in every detail."
     :hero-description="`Access your ${brandName} chair schedule, upcoming appointments, and daily performance.`"
   >
-    <DemoAccountSwitcher
-      :visible="demoLoginEnabled"
-      @fill="fillDemoAccount"
-    />
-
     <AuthLoginForm
       v-model:email="email"
       v-model:password="password"
@@ -36,16 +31,12 @@ import { useBrandIdentity } from '@/shared/composables/useBrandIdentity';
 import { useRouter } from 'vue-router';
 import { object, string } from 'yup';
 import { useAuth } from '../composables/useAuth';
-import { useDemoLoginVisibility } from '../composables/useDemoLoginVisibility';
 import { applyAuthFieldErrors } from '../utils/authErrorMapper';
-import { DEMO_ACCOUNTS } from '../constants/demoAccounts';
 import AuthPortalShell from '../components/AuthPortalShell.vue';
-import DemoAccountSwitcher from '../components/DemoAccountSwitcher.vue';
 import AuthLoginForm from '../components/AuthLoginForm.vue';
 import SocialAuthButtons from '../components/SocialAuthButtons.vue';
 
 const { brandName } = useBrandIdentity();
-const { demoLoginEnabled } = useDemoLoginVisibility('barber');
 
 const router = useRouter();
 const { login, redirectAfterLogin } = useAuth();
@@ -69,14 +60,6 @@ function clearFieldError(field) {
   errors[field] = '';
   generalError.value = '';
 }
-
-const fillDemoAccount = () => {
-  email.value = DEMO_ACCOUNTS.barber.email;
-  password.value = DEMO_ACCOUNTS.barber.password;
-  generalError.value = '';
-  errors.email = '';
-  errors.password = '';
-};
 
 async function submitForm() {
   loading.value = true;

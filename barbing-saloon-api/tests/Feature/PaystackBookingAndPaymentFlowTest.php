@@ -405,8 +405,8 @@ it('ensures availability engine ignores expired drafts and prevents false adjace
     $barber = Barber::factory()->create(['branch_id' => $branch->id, 'status' => 'active', 'is_available' => true]);
     $customer = User::factory()->create(['role' => UserRole::customer]);
 
-    // Working hours 08:00 to 19:00 on day of week
-    $targetDate = Carbon::parse('2026-12-01'); // Tuesday (dayOfWeek 2)
+    // Working hours 08:00 to 19:00 on day of week (always a future Tuesday)
+    $targetDate = now()->next(Carbon::TUESDAY);
     WorkingHour::updateOrCreate(
         ['barber_id' => $barber->id, 'day_of_week' => $targetDate->dayOfWeek],
         ['open_time' => '08:00:00', 'close_time' => '19:00:00', 'is_closed' => false]

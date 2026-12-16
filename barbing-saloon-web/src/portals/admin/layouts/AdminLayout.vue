@@ -93,7 +93,7 @@ const navItems = [
   { name: 'Notifications', to: '/admin/notifications', icon: BellAlertIcon },
   { name: 'Integrations', to: '/admin/integrations', icon: KeyIcon },
   { name: 'Google Authentication', to: '/admin/google-auth', icon: IdentificationIcon },
-  { name: 'Resend Email Setup', to: '/admin/resend', icon: EnvelopeIcon, badge: 'API' },
+  { name: 'Brevo Email Setup', to: '/admin/brevo', icon: EnvelopeIcon, badge: 'API' },
   { name: 'API Directory', to: '/admin/api', icon: CodeBracketIcon },
 
   // Governance & System

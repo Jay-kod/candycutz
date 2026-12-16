@@ -49,6 +49,9 @@ describe('getStorageUrl', () => {
     expect(getStorageUrl('/storage/services/cut.webp')).toBe(`${API_ROOT}/storage/services/cut.webp`);
     expect(getStorageUrl('storage/services/cut.webp')).toBe(`${API_ROOT}/storage/services/cut.webp`);
     expect(getStorageUrl('services/cut.webp')).toBe(`${API_ROOT}/storage/services/cut.webp`);
+    expect(getStorageUrl('   ')).toBe('');
+    expect(getStorageUrl('uploads\\settings\\hero.jpg')).toBe(`${API_ROOT}/storage/uploads/settings/hero.jpg`);
+    expect(getStorageUrl('http://localhost:8000/uploads/settings/hero.jpg')).toBe(`${API_ROOT}/storage/uploads/settings/hero.jpg`);
   });
 });
 
