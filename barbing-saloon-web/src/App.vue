@@ -29,10 +29,43 @@ const CookieConsentBanner = defineAsyncComponent(() => import('@/shared/componen
 const CookiePreferencesModal = defineAsyncComponent(() => import('@/shared/components/CookiePreferencesModal.vue'));
 import { useBrandIdentity } from '@/shared/composables/useBrandIdentity';
 import { useConnectionStatus } from '@/core/composables/useConnectionStatus';
+import { usePublicContentStore } from '@/core/stores/publicContent.store';
 
 let revealObserver = null;
+let revealRafId = null;
+const pendingRevealNodes = new Set();
 const { loadBrandIdentity } = useBrandIdentity();
 const { checkHealth } = useConnectionStatus();
+
+function applyRevealDelays(root) {
+  if (!root || root.nodeType !== 1) return;
+  if (root.hasAttribute?.('data-reveal')) {
+    const delay = root.dataset.revealDelay;
+    if (delay && !root.style.getPropertyValue('--reveal-delay')) {
+      root.style.setProperty('--reveal-delay', `${delay}ms`);
+    }
+  }
+  root.querySelectorAll?.('[data-reveal]').forEach((el) => {
+    const delay = el.dataset.revealDelay;
+    if (delay && !el.style.getPropertyValue('--reveal-delay')) {
+      el.style.setProperty('--reveal-delay', `${delay}ms`);
+    }
+  });
+}
+
+function flushRevealNodes() {
+  revealRafId = null;
+  pendingRevealNodes.forEach((node) => applyRevealDelays(node));
+  pendingRevealNodes.clear();
+}
+
+function shouldBackgroundPrefetch() {
+  if (typeof navigator === 'undefined') return false;
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (conn?.saveData) return false;
+  if (conn?.effectiveType && ['slow-2g', '2g'].includes(conn.effectiveType)) return false;
+  return true;
+}
 
 onMounted(() => {
   const scheduleIdle = (callback, timeout) => {
@@ -42,22 +75,53 @@ onMounted(() => {
     }
     window.setTimeout(callback, timeout);
   };
+
   scheduleIdle(loadBrandIdentity, 1200);
-  scheduleIdle(checkHealth, 2500);
-  const mapDelays = () => {
-    document.querySelectorAll('[data-reveal]').forEach((el) => {
-      const delay = el.dataset.revealDelay;
-      if (delay && !el.style.getPropertyValue('--reveal-delay')) {
-        el.style.setProperty('--reveal-delay', `${delay}ms`);
+  scheduleIdle(checkHealth, 3000);
+
+  // Smart background warming: once initial paint finishes and main thread is idle,
+  // prefetch core public catalogue data & common route bundles without blocking FCP/LCP.
+  if (!import.meta.env.VITEST && shouldBackgroundPrefetch()) {
+    scheduleIdle(() => {
+      const publicStore = usePublicContentStore();
+      if (!publicStore.services.length) {
+        publicStore.getServices(false).catch(() => {});
       }
-    });
-  };
-  mapDelays();
-  revealObserver = new MutationObserver(mapDelays);
+      if (!publicStore.categories.length) {
+        publicStore.getCategories(false).catch(() => {});
+      }
+      // Warm high-traffic route chunks in the background
+      Promise.allSettled([
+        import('./modules/public/pages/ServicesPage.vue'),
+        import('./modules/public/pages/GalleryPage.vue'),
+        import('./modules/public/pages/AboutPage.vue'),
+        import('./modules/auth/pages/LoginPage.vue'),
+      ]).catch(() => {});
+    }, 2400);
+  }
+
+  applyRevealDelays(document.body);
+  revealObserver = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node.nodeType === 1) {
+          pendingRevealNodes.add(node);
+        }
+      }
+    }
+    if (pendingRevealNodes.size > 0 && revealRafId === null) {
+      revealRafId = window.requestAnimationFrame(flushRevealNodes);
+    }
+  });
   revealObserver.observe(document.body, { childList: true, subtree: true });
 });
 
 onUnmounted(() => {
   revealObserver?.disconnect();
+  if (revealRafId !== null) {
+    window.cancelAnimationFrame(revealRafId);
+    revealRafId = null;
+  }
+  pendingRevealNodes.clear();
 });
 </script>

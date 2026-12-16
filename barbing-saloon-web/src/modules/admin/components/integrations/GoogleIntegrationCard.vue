@@ -39,7 +39,16 @@
             class="w-full bg-theme-surface-subtle border border-theme-border rounded-xl px-4 py-3 text-xs text-theme-text placeholder:text-theme-muted/60 focus:border-cyan-500/50 focus:bg-theme-surface-subtle focus:ring-2 focus:ring-cyan-500/15 outline-none transition-all font-mono"
             placeholder="1234567890-abcdef.apps.googleusercontent.com" 
           />
-          <p class="text-[11px] text-theme-muted">From Google Cloud Console: APIs &amp; Services → Credentials → OAuth 2.0 Client ID (Web).</p>
+          <p class="text-[11px] text-theme-muted">
+            Get this from
+            <a
+              href="https://console.cloud.google.com/apis/credentials"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-cyan-700 dark:text-cyan-300 underline underline-offset-2"
+            >Google Cloud Console → APIs &amp; Services → Credentials ↗</a>
+            (OAuth 2.0 Client ID → Web application).
+          </p>
         </div>
 
       </div>

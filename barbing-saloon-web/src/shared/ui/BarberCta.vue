@@ -13,7 +13,6 @@
       v-if="resolvedBackgroundImage"
       class="barber-cta__photo"
       :style="{
-        backgroundImage: `url('${resolvedBackgroundImage}')`,
         ...(resolvedPhotoOpacity !== undefined ? { opacity: resolvedPhotoOpacity } : {}),
         ...(heroPhotoParallaxStyle || {}),
       }"

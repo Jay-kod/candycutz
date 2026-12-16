@@ -35,7 +35,7 @@
     />
 
     <!-- About Us Teaser -->
-    <section class="about-teaser-section bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] py-16 md:py-24 border-y border-[var(--color-border-subtle)] transition-colors duration-300 overflow-hidden">
+    <section class="about-teaser-section below-fold-section bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] py-16 md:py-24 border-y border-[var(--color-border-subtle)] transition-colors duration-300 overflow-hidden">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid gap-12 lg:grid-cols-2 lg:items-center">
           <div data-reveal="left">
@@ -71,15 +71,17 @@
     </section>
 
     <!-- Customer Testimonials (Horizontal Infinite Marquee) -->
-    <TestimonialsMarquee
-      :testimonials="testimonials"
-      :loading="testimonialsLoading"
-      :speed="testimonialsFlowSpeed"
-      :direction="testimonialsFlowDirection"
-    />
+    <div class="below-fold-section">
+      <TestimonialsMarquee
+        :testimonials="testimonials"
+        :loading="testimonialsLoading"
+        :speed="testimonialsFlowSpeed"
+        :direction="testimonialsFlowDirection"
+      />
+    </div>
 
     <!-- Customer Portal Teaser Section (Orbit Constellation Design) -->
-    <div id="services">
+    <div id="services" class="below-fold-section">
     <PortalCtaSection
       :eyebrow="portalTitle"
       :title="portalSubtitle"
@@ -263,10 +265,25 @@ watch(
   }
 );
 
+let lastVisibilityRefreshAt = 0;
+
+const scheduleBackground = (task, timeout = 500) => {
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    window.requestIdleCallback(task, { timeout });
+    return;
+  }
+  setTimeout(task, 60);
+};
+
 const refreshHomeWhenVisible = () => {
   if (document.visibilityState === 'visible') {
+    const now = Date.now();
+    if (now - lastVisibilityRefreshAt < 30000) {
+      return;
+    }
+    lastVisibilityRefreshAt = now;
     fetchSettings(true);
-    fetchTestimonials(true);
+    scheduleBackground(() => fetchTestimonials(false), 600);
   }
 };
 
@@ -282,15 +299,24 @@ onMounted(() => {
   if (publicStore.settings) {
     applySettings(publicStore.settings);
   }
+  if (publicStore.testimonials.length > 0) {
+    testimonials.value = publicStore.testimonials;
+    testimonialsLoading.value = false;
+  }
   fetchSettings(true);
-  fetchTestimonials(false);
+  // Defer below-the-fold testimonials fetch so settings and hero image get priority bandwidth
+  scheduleBackground(() => fetchTestimonials(false), 400);
   bindVisibilityListener();
   initScrollReveal();
 });
 
 onActivated(() => {
-  fetchSettings(true);
-  fetchTestimonials(true);
+  if (!publicStore.isSettingsFresh) {
+    fetchSettings(true);
+  }
+  if (!publicStore.isTestimonialsFresh) {
+    scheduleBackground(() => fetchTestimonials(false), 400);
+  }
   bindVisibilityListener();
   initScrollReveal();
 });
@@ -303,3 +329,10 @@ onUnmounted(() => {
   unbindVisibilityListener();
 });
 </script>
+
+<style scoped>
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+</style>

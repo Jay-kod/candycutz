@@ -106,6 +106,8 @@ export function useAdminApiDirectory() {
         { method: 'GET', path: '/api/v1/admin/feedback', auth: 'protected', description: 'Customer feedback and feature requests inbox' },
         { method: 'GET', path: '/api/v1/admin/settings', auth: 'protected', description: 'Salon settings, Brevo SMTP & OAuth keys' },
         { method: 'POST', path: '/api/v1/admin/settings', auth: 'protected', description: 'Persist system settings and credentials' },
+        { method: 'POST', path: '/api/v1/admin/google-auth/test', auth: 'protected', description: 'Verify Google OAuth Web Client ID and OpenID reachability' },
+        { method: 'POST', path: '/api/v1/admin/google-auth/users/{id}/unlink', auth: 'protected', description: 'Unlink Google OAuth provider from a customer account' },
         { method: 'POST', path: '/api/v1/admin/test-email', auth: 'protected', description: 'Dispatch test transactional email' },
         { method: 'GET', path: '/api/v1/admin/logs', auth: 'protected', description: 'Audit log stream with actor IDs and IP addresses' },
       ],

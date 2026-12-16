@@ -13,19 +13,37 @@ use Illuminate\Http\Request;
 
 class PublicApiController
 {
+    private function withPublicCache(JsonResponse $response, int $maxAge = 60, int $staleWhileRevalidate = 300): JsonResponse
+    {
+        return $response->header(
+            'Cache-Control',
+            "public, max-age={$maxAge}, stale-while-revalidate={$staleWhileRevalidate}"
+        );
+    }
+
     public function settings(SettingsService $settingsService): JsonResponse
     {
-        return ApiResponse::success($settingsService->publicSettings(), 'Public settings loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($settingsService->publicSettings(), 'Public settings loaded'),
+            maxAge: 15,
+            staleWhileRevalidate: 60
+        );
     }
 
     public function animations(AnimationSettingsService $service): JsonResponse
     {
-        return ApiResponse::success($service->getResolvedSettings(), 'Animation settings loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($service->getResolvedSettings(), 'Animation settings loaded'),
+            maxAge: 30,
+            staleWhileRevalidate: 120
+        );
     }
 
     public function services(CatalogueService $catalogueService): JsonResponse
     {
-        return ApiResponse::success($catalogueService->services(), 'Services loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($catalogueService->services(), 'Services loaded')
+        );
     }
 
     public function service(string $slug, CatalogueService $catalogueService): JsonResponse
@@ -36,17 +54,23 @@ class PublicApiController
             return ApiResponse::error('Forbidden', [], 403);
         }
 
-        return ApiResponse::success($service, 'Service loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($service, 'Service loaded')
+        );
     }
 
     public function serviceCategories(CatalogueService $catalogueService): JsonResponse
     {
-        return ApiResponse::success($catalogueService->serviceCategories(), 'Service categories loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($catalogueService->serviceCategories(), 'Service categories loaded')
+        );
     }
 
     public function barbers(CatalogueService $catalogueService): JsonResponse
     {
-        return ApiResponse::success($catalogueService->barbers(), 'Barbers loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($catalogueService->barbers(), 'Barbers loaded')
+        );
     }
 
     public function barber(int $id, CatalogueService $catalogueService): JsonResponse
@@ -57,22 +81,30 @@ class PublicApiController
             return ApiResponse::error('Forbidden', [], 403);
         }
 
-        return ApiResponse::success($barber, 'Barber loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($barber, 'Barber loaded')
+        );
     }
 
     public function gallery(Request $request, ContentService $contentService): JsonResponse
     {
-        return ApiResponse::success($contentService->gallery($request->string('category')->toString() ?: null), 'Gallery loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($contentService->gallery($request->string('category')->toString() ?: null), 'Gallery loaded')
+        );
     }
 
     public function testimonials(ContentService $contentService): JsonResponse
     {
-        return ApiResponse::success($contentService->testimonials(), 'Testimonials loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($contentService->testimonials(), 'Testimonials loaded')
+        );
     }
 
     public function blog(ContentService $contentService): JsonResponse
     {
-        return ApiResponse::success($contentService->blogPosts(), 'Blog loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($contentService->blogPosts(), 'Blog loaded')
+        );
     }
 
     public function blogPost(string $slug, ContentService $contentService): JsonResponse
@@ -83,12 +115,16 @@ class PublicApiController
             return ApiResponse::error('Forbidden', [], 403);
         }
 
-        return ApiResponse::success($post, 'Blog post loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($post, 'Blog post loaded')
+        );
     }
 
     public function workingHours(CatalogueService $catalogueService): JsonResponse
     {
-        return ApiResponse::success($catalogueService->workingHours(), 'Working hours loaded');
+        return $this->withPublicCache(
+            ApiResponse::success($catalogueService->workingHours(), 'Working hours loaded')
+        );
     }
 
     public function availableSlots(Request $request, CatalogueService $catalogueService): JsonResponse

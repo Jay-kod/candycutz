@@ -1,7 +1,15 @@
-const CACHE_NAME_STATIC = 'candycutz-static-v9';
-const CACHE_NAME_API = 'candycutz-api-v9';
-const CACHE_NAME_MEDIA = 'candycutz-media-v9';
-const MAX_MEDIA_ENTRIES = 120;
+const CACHE_NAME_STATIC = 'candycutz-static-v10';
+const CACHE_NAME_API = 'candycutz-api-v10';
+const CACHE_NAME_MEDIA = 'candycutz-media-v10';
+const MAX_MEDIA_ENTRIES = 160;
+
+const TRUSTED_API_ORIGINS = [
+  'https://candycutz-api-production.up.railway.app',
+];
+
+function isSupportedOrigin(origin) {
+  return origin === self.location.origin || TRUSTED_API_ORIGINS.includes(origin);
+}
 
 const VALID_CACHES = [CACHE_NAME_STATIC, CACHE_NAME_API, CACHE_NAME_MEDIA];
 
@@ -62,10 +70,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) {
+  if (!isSupportedOrigin(url.origin)) {
     return;
   }
 
+  const isSameOrigin = url.origin === self.location.origin;
   const isAuthorized = request.headers.has('Authorization');
 
   // 1a. Live Shop Location & Site Settings: Network-First with cache fallback so admin updates appear immediately
@@ -138,8 +147,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static JS/CSS/Fonts: Cache-First (never cache sw.js itself)
+  // 3. Static JS/CSS/Fonts on app origin: Cache-First (never cache sw.js itself)
   if (
+    isSameOrigin &&
     url.pathname !== '/sw.js' &&
     (url.pathname.startsWith('/assets/') || /\.(js|css|woff2?)$/i.test(url.pathname))
   ) {
@@ -170,7 +180,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 4. Page Navigation: Network-first with offline SPA shell fallback
-  if (request.mode === 'navigate') {
+  if (isSameOrigin && request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then(async (networkResponse) => {
