@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { getStorageUrl, getThumbnailUrl, API_ROOT } from '../url';
+import { getStorageUrl, getThumbnailUrl, API_ROOT, resolveApiRoot } from '../url';
 
 describe('API URL configuration', () => {
-  it('uses the current origin when no API base URL is configured', () => {
-    if (!import.meta.env.VITE_API_BASE_URL) {
-      expect(API_ROOT).toBe(window.location.origin);
-    }
+  it('uses the current origin when no API base URL is configured on localhost', () => {
+    expect(resolveApiRoot('', { hostname: 'localhost', origin: 'http://localhost:5173' })).toBe('http://localhost:5173');
+  });
+
+  it('always resolves the Railway production web host to the Railway production API host', () => {
+    expect(
+      resolveApiRoot('/api', {
+        hostname: 'candycutz-web-production.up.railway.app',
+        origin: 'https://candycutz-web-production.up.railway.app',
+      })
+    ).toBe('https://candycutz-api-production.up.railway.app');
   });
 });
 

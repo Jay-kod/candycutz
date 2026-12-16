@@ -1,6 +1,6 @@
-const CACHE_NAME_STATIC = 'candycutz-static-v10';
-const CACHE_NAME_API = 'candycutz-api-v10';
-const CACHE_NAME_MEDIA = 'candycutz-media-v10';
+const CACHE_NAME_STATIC = 'candycutz-static-v11';
+const CACHE_NAME_API = 'candycutz-api-v11';
+const CACHE_NAME_MEDIA = 'candycutz-media-v11';
 const MAX_MEDIA_ENTRIES = 160;
 
 const TRUSTED_API_ORIGINS = [

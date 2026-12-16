@@ -6,13 +6,24 @@
 
 const rawApiUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
-function resolveApiRoot() {
-  if (rawApiUrl.startsWith('http://') || rawApiUrl.startsWith('https://')) {
-    return rawApiUrl.replace(/\/(api\/v1|api|v1)$/i, '');
+const PRODUCTION_API_HOSTS = Object.freeze({
+  'candycutz-web-production.up.railway.app': 'https://candycutz-api-production.up.railway.app',
+});
+
+export function resolveApiRoot(configuredUrl = rawApiUrl, loc = typeof window !== 'undefined' ? window.location : null) {
+  const normalized = String(configuredUrl || '').trim().replace(/\/+$/, '');
+  if (normalized.startsWith('http://') || normalized.startsWith('https://')) {
+    return normalized.replace(/\/(api\/v1|api|v1)$/i, '');
   }
 
-  if (typeof window !== 'undefined') {
-    return window.location.origin;
+  if (loc) {
+    const mappedHost = PRODUCTION_API_HOSTS[String(loc.hostname || '').toLowerCase()];
+    if (mappedHost) {
+      return mappedHost;
+    }
+    if (loc.origin) {
+      return loc.origin;
+    }
   }
 
   return 'http://localhost:8000';
