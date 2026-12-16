@@ -12,38 +12,13 @@ use App\Http\Controllers\Api\V1\ServiceCategoryRequestApiController;
 use App\Http\Controllers\Api\V1\ServiceZoneApiController;
 use App\Http\Controllers\Api\V1\ShopLocationApiController;
 use App\Http\Controllers\Api\V1\TestimonialApiController;
+use App\Http\Middleware\PublicCacheHeaders;
 use Illuminate\Support\Facades\Route;
 
 // Public Endpoints
 Route::get('/settings', [PublicApiController::class, 'settings']);
 Route::get('/animations', [PublicApiController::class, 'animations']);
-Route::get('/services', [ServiceApiController::class, 'index']);
-Route::get('/service-categories', [ServiceApiController::class, 'categories']);
-Route::get('/services/{idOrSlug}', [ServiceApiController::class, 'show']);
-Route::get('/barbers', [BarberApiController::class, 'index']);
-Route::get('/barbers/{id}', [BarberApiController::class, 'show'])->whereNumber('id');
-Route::get('/service-zones', [ServiceZoneApiController::class, 'index']);
-Route::get('/gallery', [GalleryApiController::class, 'index']);
-Route::get('/gallery-categories', [GalleryCategoryApiController::class, 'index']);
-Route::get('/gallery/{id}', [GalleryApiController::class, 'show'])->whereNumber('id');
-Route::get('/testimonials', [TestimonialApiController::class, 'index']);
-Route::get('/blog', [BlogApiController::class, 'index']);
-Route::get('/blog/{slug}', [BlogApiController::class, 'show']);
-Route::get('/working-hours', [PublicApiController::class, 'workingHours']);
-Route::get('/available-slots', [PublicApiController::class, 'availableSlots']);
-Route::post('/contact', [PublicApiController::class, 'contact']);
-Route::get('/feature-flags', [FeatureFlagApiController::class, 'publicIndex']);
-Route::post('/app/crashes', [AppTelemetryApiController::class, 'reportCrash']);
-Route::get('/shop/location', [ShopLocationApiController::class, 'show']);
-Route::get('/shop/directions', [ShopLocationApiController::class, 'directions']);
-Route::get('/shop/geocode', [ShopLocationApiController::class, 'geocode']);
-Route::get('/shop/reverse-geocode', [ShopLocationApiController::class, 'reverseGeocode']);
-Route::get('/branches/{id}/location', [ShopLocationApiController::class, 'show']);
-
-// Public Aliases (/api/v1/public/*) for seamless backward compatibility
-Route::prefix('public')->group(function () {
-    Route::get('/settings', [PublicApiController::class, 'settings']);
-    Route::get('/animations', [PublicApiController::class, 'animations']);
+Route::middleware(PublicCacheHeaders::class.':60,300')->group(function () {
     Route::get('/services', [ServiceApiController::class, 'index']);
     Route::get('/service-categories', [ServiceApiController::class, 'categories']);
     Route::get('/services/{idOrSlug}', [ServiceApiController::class, 'show']);
@@ -57,9 +32,39 @@ Route::prefix('public')->group(function () {
     Route::get('/blog', [BlogApiController::class, 'index']);
     Route::get('/blog/{slug}', [BlogApiController::class, 'show']);
     Route::get('/working-hours', [PublicApiController::class, 'workingHours']);
+    Route::get('/feature-flags', [FeatureFlagApiController::class, 'publicIndex']);
+});
+Route::get('/available-slots', [PublicApiController::class, 'availableSlots']);
+Route::post('/contact', [PublicApiController::class, 'contact']);
+Route::post('/app/crashes', [AppTelemetryApiController::class, 'reportCrash']);
+Route::get('/shop/location', [ShopLocationApiController::class, 'show']);
+Route::get('/shop/directions', [ShopLocationApiController::class, 'directions']);
+Route::get('/shop/geocode', [ShopLocationApiController::class, 'geocode']);
+Route::get('/shop/reverse-geocode', [ShopLocationApiController::class, 'reverseGeocode']);
+Route::get('/branches/{id}/location', [ShopLocationApiController::class, 'show']);
+
+// Public Aliases (/api/v1/public/*) for seamless backward compatibility
+Route::prefix('public')->group(function () {
+    Route::get('/settings', [PublicApiController::class, 'settings']);
+    Route::get('/animations', [PublicApiController::class, 'animations']);
+    Route::middleware(PublicCacheHeaders::class.':60,300')->group(function () {
+        Route::get('/services', [ServiceApiController::class, 'index']);
+        Route::get('/service-categories', [ServiceApiController::class, 'categories']);
+        Route::get('/services/{idOrSlug}', [ServiceApiController::class, 'show']);
+        Route::get('/barbers', [BarberApiController::class, 'index']);
+        Route::get('/barbers/{id}', [BarberApiController::class, 'show'])->whereNumber('id');
+        Route::get('/service-zones', [ServiceZoneApiController::class, 'index']);
+        Route::get('/gallery', [GalleryApiController::class, 'index']);
+        Route::get('/gallery-categories', [GalleryCategoryApiController::class, 'index']);
+        Route::get('/gallery/{id}', [GalleryApiController::class, 'show'])->whereNumber('id');
+        Route::get('/testimonials', [TestimonialApiController::class, 'index']);
+        Route::get('/blog', [BlogApiController::class, 'index']);
+        Route::get('/blog/{slug}', [BlogApiController::class, 'show']);
+        Route::get('/working-hours', [PublicApiController::class, 'workingHours']);
+        Route::get('/feature-flags', [FeatureFlagApiController::class, 'publicIndex']);
+    });
     Route::get('/available-slots', [PublicApiController::class, 'availableSlots']);
     Route::post('/contact', [PublicApiController::class, 'contact']);
-    Route::get('/feature-flags', [FeatureFlagApiController::class, 'publicIndex']);
 });
 
 Route::middleware('auth:sanctum')->group(function () {
