@@ -239,7 +239,11 @@
           </div>
         </form>
 
-        <SocialAuthButtons label="or sign up with" button-text="Sign up with Google" />
+        <SocialAuthButtons
+          label="or sign up with"
+          button-text="Sign up with Google"
+          :user-data="{ name: name.trim(), phone: phone.trim() }"
+        />
 
         <p class="mt-6 text-center text-xs text-theme-muted">
           Already have an account?

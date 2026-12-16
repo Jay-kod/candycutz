@@ -16,7 +16,7 @@
 
     <button
       type="button"
-      @click="googleSignIn"
+      @click="handleGoogleClick"
       :disabled="socialBusy"
       data-testid="google-signin-btn"
       :aria-label="socialBusy ? 'Connecting to Google...' : displayButtonText"
@@ -64,10 +64,21 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  userData: {
+    type: Object,
+    default: () => ({}),
+  },
 });
 
 const { googleEnabled, socialBusy, socialError, googleSignIn } = useSocialAuth();
 const isGoogleVisible = computed(() => (googleEnabled ? googleEnabled.value !== false : true));
+const handleGoogleClick = () => {
+  if (props.userData && Object.keys(props.userData).length > 0) {
+    googleSignIn(props.userData);
+  } else {
+    googleSignIn();
+  }
+};
 const displayButtonText = computed(() => {
   if (props.buttonText) {
     return props.buttonText;

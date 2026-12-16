@@ -72,6 +72,8 @@ class AuthApiController
             return ApiResponse::success([
                 'user' => new AuthUserResource($payload['user']),
                 'token' => $payload['token'],
+                'is_new_user' => (bool) ($payload['is_new_user'] ?? false),
+                'needs_phone' => (bool) ($payload['needs_phone'] ?? false),
             ], 'Social login successful');
         } catch (RuntimeException $e) {
             return ApiResponse::error($e->getMessage(), [], 400, 'SOCIAL_LOGIN_FAILED');

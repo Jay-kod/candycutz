@@ -86,7 +86,8 @@ describe('useSocialAuth composable', () => {
     expect(window.google.accounts.oauth2.initTokenClient).toHaveBeenCalledWith(
       expect.objectContaining({
         client_id: '123456-test.apps.googleusercontent.com',
-        scope: 'openid email profile',
+        scope: expect.stringContaining('user.phonenumbers.read'),
+        include_granted_scopes: true,
       })
     );
     expect(requestAccessToken).toHaveBeenCalledWith({ prompt: 'select_account' });
@@ -97,6 +98,52 @@ describe('useSocialAuth composable', () => {
     });
     expect(mockPush).toHaveBeenCalledWith('/customer/dashboard');
     expect(socialError.value).toBe('');
+    wrapper.unmount();
+  });
+
+  it('forwards Register form fallback user_data and routes new accounts without phone to profile completion', async () => {
+    mockSettings.mockResolvedValue({
+      data: {
+        data: {
+          google_auth_enabled: 'true',
+          google_request_extended_profile: 'true',
+          google_client_id: '123456-test.apps.googleusercontent.com',
+        },
+      },
+    });
+    mockSocialLogin.mockResolvedValue({
+      token: 'sanctum-token',
+      is_new_user: true,
+      needs_phone: true,
+    });
+
+    window.google = {
+      accounts: {
+        oauth2: {
+          initTokenClient: vi.fn((config) => ({
+            requestAccessToken: () => config.callback({ access_token: 'ya29.token' }),
+          })),
+        },
+      },
+    };
+
+    const { googleSignIn, wrapper } = mountComposable();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    await googleSignIn({ name: 'Ada Barber', phone: '+2348012345678' });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(mockSocialLogin).toHaveBeenCalledWith({
+      provider: 'google',
+      access_token: 'ya29.token',
+      user_data: { name: 'Ada Barber', phone: '+2348012345678' },
+    });
+    expect(mockPush).toHaveBeenCalledWith({
+      path: '/customer/dashboard/profile',
+      query: { complete: 'phone' },
+    });
     wrapper.unmount();
   });
 

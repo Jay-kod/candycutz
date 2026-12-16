@@ -5,6 +5,8 @@ import { useAuth } from './useAuth';
 
 const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
 const APPLE_SCRIPT = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
+const GOOGLE_BASE_SCOPES = 'openid email profile';
+const GOOGLE_EXTENDED_SCOPES = 'openid email profile https://www.googleapis.com/auth/user.phonenumbers.read https://www.googleapis.com/auth/user.addresses.read';
 
 /** @type {any} */
 const win = typeof window !== 'undefined' ? window : {};
@@ -15,6 +17,7 @@ export function useSocialAuth() {
 
   const googleClientId = ref('');
   const googleEnabled = ref(true);
+  const googleExtendedProfile = ref(true);
   const appleClientId = ref('');
   const googleScriptLoaded = ref(false);
   const appleScriptLoaded = ref(false);
@@ -74,6 +77,10 @@ export function useSocialAuth() {
       googleEnabled.value = rawEnabled === undefined || rawEnabled === null
         ? true
         : String(rawEnabled).toLowerCase() !== 'false' && rawEnabled !== false && rawEnabled !== '0';
+      const rawExtended = s.google_request_extended_profile ?? s.social?.google_request_extended_profile;
+      googleExtendedProfile.value = rawExtended === undefined || rawExtended === null
+        ? true
+        : String(rawExtended).toLowerCase() !== 'false' && rawExtended !== false && rawExtended !== '0';
       googleClientId.value = googleEnabled.value
         ? String(s.google_client_id || s.social?.google_client_id || '').trim()
         : '';
@@ -130,7 +137,17 @@ export function useSocialAuth() {
     });
   }
 
-  async function googleSignIn() {
+  function sanitizeUserData(raw) {
+    if (!raw || typeof raw !== 'object') return {};
+    const clean = {};
+    if (typeof raw.name === 'string' && raw.name.trim()) clean.name = raw.name.trim();
+    if (typeof raw.phone === 'string' && raw.phone.trim()) clean.phone = raw.phone.trim();
+    if (typeof raw.bio === 'string' && raw.bio.trim()) clean.bio = raw.bio.trim();
+    return clean;
+  }
+
+  async function googleSignIn(extraUserData = {}) {
+    const userData = sanitizeUserData(extraUserData);
     socialError.value = '';
     if (!googleClientId.value) {
       await loadConfig();
@@ -153,9 +170,11 @@ export function useSocialAuth() {
     try {
       // Primary flow: OAuth 2.0 Account Chooser popup (reliable across desktop, mobile, Safari, Firefox, and Incognito)
       if (win.google?.accounts?.oauth2?.initTokenClient) {
+        const requestedScope = googleExtendedProfile.value ? GOOGLE_EXTENDED_SCOPES : GOOGLE_BASE_SCOPES;
         const tokenClient = win.google.accounts.oauth2.initTokenClient({
           client_id: googleClientId.value,
-          scope: 'openid email profile',
+          scope: requestedScope,
+          include_granted_scopes: true,
           callback: (response) => {
             if (response?.error) {
               if (response.error !== 'access_denied') {
@@ -169,7 +188,7 @@ export function useSocialAuth() {
               socialBusy.value = false;
               return;
             }
-            handleCredential({ access_token: response.access_token }, 'google');
+            handleCredential({ access_token: response.access_token }, 'google', userData);
           },
           error_callback: (err) => {
             if (err?.type === 'popup_failed_to_open') {
@@ -187,7 +206,7 @@ export function useSocialAuth() {
       // Fallback flow: Google Identity Services ID token prompt
       win.google.accounts.id.initialize({
         client_id: googleClientId.value,
-        callback: (response) => handleCredential({ id_token: response.credential }, 'google'),
+        callback: (response) => handleCredential({ id_token: response.credential }, 'google', userData),
         ux_mode: 'popup',
         auto_select: false,
       });
@@ -243,15 +262,20 @@ export function useSocialAuth() {
     socialError.value = `${provider} sign-in isn't configured yet. Add your ${provider} Web Client ID in Admin → Google Authentication.`;
   }
 
-  async function handleCredential(tokenPayload, provider) {
+  async function handleCredential(tokenPayload, provider, userData = {}) {
     socialBusy.value = true;
     socialError.value = '';
     try {
       const payload = typeof tokenPayload === 'string'
-        ? { provider, id_token: tokenPayload, user_data: {} }
-        : { provider, ...tokenPayload, user_data: {} };
-      await socialLogin(payload);
-      await router.push(redirectAfterLogin('/customer/dashboard'));
+        ? { provider, id_token: tokenPayload, user_data: userData }
+        : { provider, ...tokenPayload, user_data: userData };
+      const authResult = await socialLogin(payload);
+      const destination = redirectAfterLogin('/customer/dashboard');
+      if (authResult?.is_new_user && authResult?.needs_phone && destination === '/customer/dashboard') {
+        await router.push({ path: '/customer/dashboard/profile', query: { complete: 'phone' } });
+      } else {
+        await router.push(destination);
+      }
     } catch (error) {
       socialError.value = extractErrorMessage(
         error,

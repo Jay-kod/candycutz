@@ -108,6 +108,15 @@
                 <li><strong class="text-theme-text">Public delivery:</strong> Served to Login &amp; Register pages via <code class="font-mono">GET /api/v1/settings</code> only while Google sign-in is enabled.</li>
                 <li><strong class="text-theme-text">Verification:</strong> Backend verifies every Google token with Google's <code class="font-mono">tokeninfo</code> endpoint, enforces strict Client ID audience matching, and issues a normal Sanctum session token.</li>
               </ul>
+              <a
+                href="https://console.cloud.google.com/apis/library/people.googleapis.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors sm:col-span-2"
+              >
+                <span>Enable Google People API (for Phone &amp; Address import)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </div>
 
@@ -129,6 +138,28 @@
               <span
                 class="absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform"
                 :class="googleAuthEnabled ? 'left-6' : 'left-1'"
+              ></span>
+            </button>
+          </div>
+
+          <div class="mt-5 flex items-center justify-between rounded-xl border border-theme-border bg-theme-bg px-4 py-3">
+            <div>
+              <p class="text-sm font-bold text-theme-text">Import phone number &amp; address (Google People API)</p>
+              <p class="mt-1 text-xs text-theme-muted">
+                {{ googleRequestExtendedProfile ? 'Requests full name, mobile number, bio, and address during Google sign-up (requires Google People API enabled in Google Cloud).' : 'Requests basic Google profile only (full name, email, and profile picture).' }}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="googleRequestExtendedProfile"
+              class="relative h-7 w-12 shrink-0 rounded-full border transition-colors"
+              :class="googleRequestExtendedProfile ? 'border-green-500/40 bg-green-500' : 'border-theme-border bg-theme-surface'"
+              @click="googleRequestExtendedProfile = !googleRequestExtendedProfile"
+            >
+              <span
+                class="absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform"
+                :class="googleRequestExtendedProfile ? 'left-6' : 'left-1'"
               ></span>
             </button>
           </div>
@@ -173,6 +204,15 @@
                   Tested {{ testResult.tested_at }}
                 </p>
               </div>
+              <a
+                href="https://console.cloud.google.com/apis/library/people.googleapis.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors sm:col-span-2"
+              >
+                <span>Enable Google People API (for Phone &amp; Address import)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </div>
         </section>
@@ -222,6 +262,15 @@
                 <span>Google APIs Library</span>
                 <span aria-hidden="true">↗</span>
               </a>
+              <a
+                href="https://console.cloud.google.com/apis/library/people.googleapis.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors sm:col-span-2"
+              >
+                <span>Enable Google People API (for Phone &amp; Address import)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </div>
 
@@ -264,6 +313,15 @@
                   Copy
                 </button>
               </div>
+              <a
+                href="https://console.cloud.google.com/apis/library/people.googleapis.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors sm:col-span-2"
+              >
+                <span>Enable Google People API (for Phone &amp; Address import)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </div>
 
@@ -338,6 +396,15 @@
                   — {{ customer.is_email_verified ? 'verified' : 'unverified' }}
                 </span>
               </p>
+              <a
+                href="https://console.cloud.google.com/apis/library/people.googleapis.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors sm:col-span-2"
+              >
+                <span>Enable Google People API (for Phone &amp; Address import)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </div>
         </div>
@@ -450,6 +517,7 @@ const testing = ref(false);
 const googleClientId = ref('');
 const extraGoogleClientIds = ref('');
 const googleAuthEnabled = ref(true);
+const googleRequestExtendedProfile = ref(true);
 const customers = ref([]);
 const activeFilter = ref('all');
 const testResult = ref(null);
@@ -623,6 +691,7 @@ async function loadPage() {
       .filter((id) => id && id !== primaryId);
     extraGoogleClientIds.value = allIds.join(', ');
     googleAuthEnabled.value = String(settings.google_auth_enabled ?? 'true').toLowerCase() === 'true';
+    googleRequestExtendedProfile.value = String(settings.google_request_extended_profile ?? 'true').toLowerCase() !== 'false';
     customers.value = customersResponse.data?.data || [];
   } catch (error) {
     toast.error(extractApiError(error, 'Failed to load Google authentication data'));
@@ -759,6 +828,7 @@ async function saveConnection() {
         google_client_id: clientId,
         google_client_ids: combinedIds.join(','),
         google_auth_enabled: googleAuthEnabled.value ? 'true' : 'false',
+        google_request_extended_profile: googleRequestExtendedProfile.value ? 'true' : 'false',
       },
     });
     toast.success(

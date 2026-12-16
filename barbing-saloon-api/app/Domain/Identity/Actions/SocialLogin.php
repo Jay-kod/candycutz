@@ -9,6 +9,7 @@ use App\Domain\Identity\Services\UsernameIdentityService;
 use App\Domain\Shared\Enums\UserRole;
 use App\Domain\Shared\Traits\HasAuditLog;
 use App\Events\UserRegistered;
+use App\Models\Address;
 use App\Models\Setting;
 use App\Models\User;
 use Exception;
@@ -32,7 +33,7 @@ class SocialLogin
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{user: User, token: string}
+     * @return array{user: User, token: string, is_new_user: bool, needs_phone: bool}
      */
     public function execute(array $data): array
     {
@@ -65,16 +66,33 @@ class SocialLogin
         $givenName = trim((string) ($claims['given_name'] ?? ''));
         $familyName = trim((string) ($claims['family_name'] ?? ''));
         $fallbackName = trim($givenName.' '.$familyName);
+        $userData = is_array($data['user_data'] ?? null) ? $data['user_data'] : [];
         $name = trim((string) (
-            $data['user_data']['name']
-            ?? $claims['name']
+            $claims['name']
+            ?? $fallbackName
             ?? ''
         ));
         if ($name === '') {
+            $name = trim((string) ($userData['name'] ?? ''));
+        }
+        if ($name === '') {
             $name = $fallbackName !== '' ? $fallbackName : 'VIP Customer';
         }
-        $avatar = trim((string) ($claims['picture'] ?? ''));
-        $phone = trim((string) ($claims['phone_number'] ?? ''));
+        $avatar = $this->normalizeGoogleAvatarUrl(trim((string) ($claims['picture'] ?? '')));
+        $phone = $this->normalizePhoneValue(trim((string) (
+            $claims['phone_number']
+            ?? $userData['phone']
+            ?? ''
+        )));
+        $bio = trim((string) (
+            $claims['bio']
+            ?? $userData['bio']
+            ?? ''
+        ));
+        if (mb_strlen($bio) > 500) {
+            $bio = mb_substr($bio, 0, 500);
+        }
+        $addressData = is_array($claims['address_data'] ?? null) ? $claims['address_data'] : null;
 
         if (empty($providerId)) {
             throw new RuntimeException('Invalid token: missing subject identifier.');
@@ -90,6 +108,8 @@ class SocialLogin
                 $name,
                 $avatar,
                 $phone,
+                $bio,
+                $addressData,
                 &$createdUser
             ): User {
                 $user = User::where('provider_id', $providerId)
@@ -116,14 +136,16 @@ class SocialLogin
 
                 if (! $user) {
                     $baseForUsername = $email !== '' ? explode('@', $email)[0] : $name;
-                    $username = $this->usernameService->generateUniqueUsername($baseForUsername);
+                    $generatedHandle = ltrim($this->usernameService->generateUniqueUsername($baseForUsername), '@');
+                    $username = '@'.$generatedHandle;
 
                     $user = new User([
                         'name' => $name,
                         'real_name' => $name,
                         'username' => $username,
-                        'email' => $email !== '' ? $email : "{$username}@social.candycutz.com",
-                        'phone' => $phone,
+                        'email' => $email !== '' ? $email : "{$generatedHandle}@social.candycutz.com",
+                        'phone' => $phone !== '' ? $phone : null,
+                        'bio' => $bio !== '' ? $bio : null,
                         'password' => Hash::make(Str::random(32)),
                         'avatar' => $avatar !== '' ? $avatar : null,
                         'auth_provider' => $provider,
@@ -139,6 +161,8 @@ class SocialLogin
                     $this->logAction('auth.social_register', $user, [], [
                         'provider' => $provider,
                         'email' => $user->email,
+                        'has_phone' => $phone !== '',
+                        'has_address' => $addressData !== null,
                     ]);
                 } else {
                     $updates = [
@@ -146,18 +170,38 @@ class SocialLogin
                         'provider_id' => $providerId,
                     ];
 
-                    if ($name !== 'VIP Customer') {
+                    if ($name !== 'VIP Customer' && (empty($user->name) || $user->name === 'VIP Customer')) {
                         $updates['name'] = $name;
                         $updates['real_name'] = $name;
+                    } elseif ($name !== 'VIP Customer' && empty($user->real_name)) {
+                        $updates['real_name'] = $name;
                     }
-                    if ($avatar !== '') {
+                    if ($avatar !== '' && empty($user->avatar)) {
                         $updates['avatar'] = $avatar;
                     }
                     if ($phone !== '' && empty($user->phone)) {
                         $updates['phone'] = $phone;
                     }
+                    if ($bio !== '' && empty($user->bio)) {
+                        $updates['bio'] = $bio;
+                    }
 
                     $user->update($updates);
+                }
+
+                if ($addressData !== null && ! $user->addresses()->exists()) {
+                    $street = trim((string) ($addressData['street'] ?? ''));
+                    if ($street !== '') {
+                        Address::create([
+                            'user_id' => $user->id,
+                            'title' => trim((string) ($addressData['title'] ?? 'Home')) ?: 'Home',
+                            'street' => mb_substr($street, 0, 255),
+                            'city' => trim((string) ($addressData['city'] ?? '')) ?: null,
+                            'state' => trim((string) ($addressData['state'] ?? '')) ?: null,
+                            'postal_code' => trim((string) ($addressData['postal_code'] ?? '')) ?: null,
+                            'is_default' => true,
+                        ]);
+                    }
                 }
 
                 return $user;
@@ -211,6 +255,8 @@ class SocialLogin
         return [
             'user' => $user->loadMissing('barber'),
             'token' => $token,
+            'is_new_user' => $createdUser,
+            'needs_phone' => trim((string) ($user->phone ?? '')) === '',
         ];
     }
 
@@ -376,6 +422,12 @@ class SocialLogin
                 throw new RuntimeException('Google profile response is missing a subject identifier.');
             }
 
+            // Best-effort enrichment via Google People API (full name, mobile phone, bio, address, high-res photo)
+            $peopleClaims = $this->fetchGooglePeopleProfile($accessToken);
+            if ($peopleClaims !== []) {
+                $claims = array_merge($claims, array_filter($peopleClaims, fn ($v): bool => $v !== null && $v !== ''));
+            }
+
             return $claims;
         } catch (RuntimeException $e) {
             throw $e;
@@ -384,6 +436,129 @@ class SocialLogin
         }
 
         throw new RuntimeException('Could not verify Google credentials. Please try signing in with email.');
+    }
+
+    /**
+     * Best-effort fetch of extended profile fields (full name, phone number, address, bio, photo)
+     * from Google People API. Never fails authentication if People API is disabled or scopes were declined.
+     *
+     * @return array<string, mixed>
+     */
+    protected function fetchGooglePeopleProfile(string $accessToken): array
+    {
+        try {
+            $response = Http::timeout(3)
+                ->withToken($accessToken)
+                ->get('https://people.googleapis.com/v1/people/me', [
+                    'personFields' => 'names,phoneNumbers,addresses,biographies,photos',
+                ]);
+
+            if (! $response->successful()) {
+                return [];
+            }
+
+            $person = $response->json();
+            if (! is_array($person)) {
+                return [];
+            }
+
+            $enriched = [];
+
+            // 1. Full name (prefer primary displayName)
+            $names = is_array($person['names'] ?? null) ? $person['names'] : [];
+            $primaryName = collect($names)->first(fn ($n) => is_array($n) && (($n['metadata']['primary'] ?? false) === true))
+                ?? ($names[0] ?? null);
+            if (is_array($primaryName)) {
+                $displayName = trim((string) ($primaryName['displayName'] ?? ''));
+                $given = trim((string) ($primaryName['givenName'] ?? ''));
+                $family = trim((string) ($primaryName['familyName'] ?? ''));
+                if ($displayName !== '') {
+                    $enriched['name'] = $displayName;
+                }
+                if ($given !== '') {
+                    $enriched['given_name'] = $given;
+                }
+                if ($family !== '') {
+                    $enriched['family_name'] = $family;
+                }
+            }
+
+            // 2. Mobile / primary phone number
+            $phones = is_array($person['phoneNumbers'] ?? null) ? $person['phoneNumbers'] : [];
+            $selectedPhone = collect($phones)->first(
+                fn ($p) => is_array($p) && strtolower((string) ($p['type'] ?? '')) === 'mobile'
+            )
+                ?? collect($phones)->first(fn ($p) => is_array($p) && (($p['metadata']['primary'] ?? false) === true))
+                ?? ($phones[0] ?? null);
+            if (is_array($selectedPhone)) {
+                $rawPhone = trim((string) ($selectedPhone['canonicalForm'] ?? $selectedPhone['value'] ?? ''));
+                if ($rawPhone !== '') {
+                    $enriched['phone_number'] = $rawPhone;
+                }
+            }
+
+            // 3. Bio / About
+            $bios = is_array($person['biographies'] ?? null) ? $person['biographies'] : [];
+            $primaryBio = collect($bios)->first(fn ($b) => is_array($b) && (($b['metadata']['primary'] ?? false) === true))
+                ?? ($bios[0] ?? null);
+            if (is_array($primaryBio)) {
+                $bioText = trim((string) ($primaryBio['value'] ?? ''));
+                if ($bioText !== '') {
+                    $enriched['bio'] = $bioText;
+                }
+            }
+
+            // 4. High-res profile photo
+            $photos = is_array($person['photos'] ?? null) ? $person['photos'] : [];
+            $primaryPhoto = collect($photos)->first(fn ($ph) => is_array($ph) && (($ph['metadata']['primary'] ?? false) === true) && empty($ph['default']))
+                ?? collect($photos)->first(fn ($ph) => is_array($ph) && empty($ph['default']));
+            if (is_array($primaryPhoto) && ! empty($primaryPhoto['url'])) {
+                $enriched['picture'] = trim((string) $primaryPhoto['url']);
+            }
+
+            // 5. Primary street address
+            $addresses = is_array($person['addresses'] ?? null) ? $person['addresses'] : [];
+            $primaryAddress = collect($addresses)->first(fn ($a) => is_array($a) && (($a['metadata']['primary'] ?? false) === true))
+                ?? ($addresses[0] ?? null);
+            if (is_array($primaryAddress)) {
+                $street = trim((string) ($primaryAddress['streetAddress'] ?? $primaryAddress['formattedValue'] ?? ''));
+                if ($street !== '') {
+                    $enriched['address_data'] = [
+                        'title' => trim((string) ($primaryAddress['formattedType'] ?? $primaryAddress['type'] ?? 'Home')) ?: 'Home',
+                        'street' => $street,
+                        'city' => trim((string) ($primaryAddress['city'] ?? '')),
+                        'state' => trim((string) ($primaryAddress['region'] ?? '')),
+                        'postal_code' => trim((string) ($primaryAddress['postalCode'] ?? '')),
+                    ];
+                }
+            }
+
+            return $enriched;
+        } catch (Exception $e) {
+            Log::info('Google People API enrichment skipped: '.$e->getMessage());
+
+            return [];
+        }
+    }
+
+    private function normalizePhoneValue(string $raw): string
+    {
+        $cleaned = preg_replace('/[^\d+]/', '', $raw) ?? '';
+        if ($cleaned === '' || strlen(ltrim($cleaned, '+')) < 7 || strlen(ltrim($cleaned, '+')) > 18) {
+            return '';
+        }
+
+        return $cleaned;
+    }
+
+    private function normalizeGoogleAvatarUrl(string $url): string
+    {
+        if ($url === '') {
+            return '';
+        }
+
+        // Upgrade default 96px Google avatar thumbnails to 400px for sharp display
+        return (string) preg_replace('/=s\d+-c$/', '=s400-c', $url);
     }
 
     /**

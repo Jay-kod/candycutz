@@ -141,7 +141,7 @@ class Setting extends Model
             return 'social';
         }
 
-        if (in_array($key, ['google_auth_enabled', 'google_client_id', 'google_client_ids', 'apple_client_id'], true)) {
+        if (in_array($key, ['google_auth_enabled', 'google_client_id', 'google_client_ids', 'google_request_extended_profile', 'apple_client_id'], true)) {
             return 'social';
         }
 

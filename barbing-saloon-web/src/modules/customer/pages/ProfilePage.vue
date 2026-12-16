@@ -2,6 +2,25 @@
   <CustomerLayout>
     <section class="animate-fade-in space-y-4 sm:space-y-6 lg:space-y-8 pb-6 sm:pb-12">
       <!-- Profile Header Banner -->
+      <div
+        v-if="showCompletePhoneBanner"
+        class="flex flex-col gap-2 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:text-sm"
+      >
+        <div>
+          <p class="font-bold text-theme-text">Your Google account is connected!</p>
+          <p class="mt-0.5 text-theme-muted">
+            Google didn't share a mobile number for your account. Add your phone number below so we can send appointment updates.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 self-start rounded-lg border border-theme-border bg-theme-surface px-3 py-1.5 text-xs font-semibold text-theme-muted hover:text-theme-text sm:self-center"
+          @click="dismissPhoneBanner = true"
+        >
+          Dismiss
+        </button>
+      </div>
+
       <CustomerProfileHeader
         :avatar-preview="avatarPreview"
         :initials="initials"
@@ -46,6 +65,7 @@
 
 <script setup>
 import { onMounted, reactive, ref, computed } from 'vue';
+import { useRoute } from 'vue-router';
 import CustomerLayout from '@/portals/customer/layouts/CustomerLayout.vue';
 import { client } from '@/shared/api/client';
 import { useToast } from '../../../core/composables/useToast';
@@ -58,10 +78,15 @@ import CustomerProfileFormCard from '../components/profile/CustomerProfileFormCa
 import CustomerProfileActivityCard from '../components/profile/CustomerProfileActivityCard.vue';
 import { useTheme } from '@/core/composables/useTheme';
 
+const route = useRoute?.() || {};
 const toast = useToast();
 const authStore = useAuthStore();
 const { isDark } = useTheme();
 const form = reactive({ name: '', username: '@', email: '', phone: '', bio: '', avatar: null });
+const dismissPhoneBanner = ref(false);
+const showCompletePhoneBanner = computed(
+  () => !dismissPhoneBanner.value && route?.query?.complete === 'phone' && !String(form.phone || '').trim()
+);
 const status = ref('');
 const usernameError = ref('');
 const saving = ref(false);

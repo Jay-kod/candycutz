@@ -62,6 +62,11 @@ class SettingsService
                 FILTER_VALIDATE_BOOLEAN
             );
             $merged['google_auth_enabled'] = $googleEnabled ? 'true' : 'false';
+            $googleExtendedProfile = filter_var(
+                $merged['google_request_extended_profile'] ?? true,
+                FILTER_VALIDATE_BOOLEAN
+            );
+            $merged['google_request_extended_profile'] = $googleExtendedProfile ? 'true' : 'false';
             $envGoogleClientId = trim((string) config('services.google.client_id', ''));
             if (trim((string) ($merged['google_client_id'] ?? '')) === '' && $envGoogleClientId !== '') {
                 $merged['google_client_id'] = $envGoogleClientId;
@@ -143,6 +148,11 @@ class SettingsService
                 FILTER_VALIDATE_BOOLEAN
             );
             $merged['google_auth_enabled'] = $googleEnabled ? 'true' : 'false';
+            $googleExtendedProfile = filter_var(
+                $flat['google_request_extended_profile'] ?? true,
+                FILTER_VALIDATE_BOOLEAN
+            );
+            $merged['google_request_extended_profile'] = $googleExtendedProfile ? 'true' : 'false';
             if ($googleEnabled) {
                 $resolvedGoogleClientId = trim((string) ($flat['google_client_id'] ?? ''));
                 if ($resolvedGoogleClientId === '') {
