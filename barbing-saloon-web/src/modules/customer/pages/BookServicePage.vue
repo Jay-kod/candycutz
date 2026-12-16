@@ -341,6 +341,14 @@ async function submit() {
   if (!form.appointment_time) { toast.warning('Please select a time slot'); return }
   
   isSubmitting.value = true
+  const loadingToastId =
+    typeof toast.loading === 'function'
+      ? toast.loading({
+          category: 'booking',
+          message: 'Securing your chair with the barber...',
+          loadingLabel: 'Booking...',
+        })
+      : null
   try {
     let res
     try {
@@ -355,7 +363,16 @@ async function submit() {
     const data = res.data?.data || res.data || {}
     const apptId = data.id || data.appointment?.id
     clearBookingSession()
-    toast.success('Draft reservation created! Complete payment to confirm your seat.')
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'success',
+        category: 'booking',
+        title: 'Seat reserved!',
+        message: 'Complete payment within 15 minutes to confirm your appointment.',
+      })
+    } else {
+      toast.success('Draft reservation created! Complete payment to confirm your seat.')
+    }
     if (apptId) {
       router.push(`/customer/dashboard/payment/${apptId}`)
     } else {
@@ -364,7 +381,16 @@ async function submit() {
   } catch (err) {
     const errorCode = err.code || err.response?.data?.error?.code
     if (errorCode === 'EMAIL_NOT_VERIFIED') {
-      toast.warning('Please verify your email address before booking.')
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'warning',
+          category: 'email',
+          title: 'Verification needed',
+          message: 'Please verify your email address before booking an appointment.',
+        })
+      } else {
+        toast.warning('Please verify your email address before booking.')
+      }
       router.push({
         path: '/customer/dashboard/verify-email',
         query: { redirect: route.fullPath, reason: 'verification_required' },
@@ -377,7 +403,20 @@ async function submit() {
       (typeof err.response?.data?.error === 'string' ? err.response?.data?.error : null) ||
       err.message ||
       'Failed to create booking'
-    toast.error(errorMsg)
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'error',
+        category: 'booking',
+        title: 'Booking unavailable',
+        message: errorMsg,
+        retryLabel: 'Try again',
+        onRetry: () => {
+          submit()
+        },
+      })
+    } else {
+      toast.error(errorMsg)
+    }
   } finally {
     isSubmitting.value = false
   }

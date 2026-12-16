@@ -192,13 +192,48 @@ async function checkStatus() {
 async function sendVerificationCode() {
   if (sending.value || cooldownSeconds.value > 0) return;
   sending.value = true;
+  const loadingToastId =
+    typeof toast.loading === 'function'
+      ? toast.loading({
+          category: 'email',
+          message: `Sending your 6-digit verification code to ${displayEmail.value}...`,
+          loadingLabel: 'Sending...',
+        })
+      : null;
   try {
     const res = await client.post('/auth/email/verification-notification');
     codeSent.value = true;
     startCooldown(60);
-    toast.success(res.data?.message || 'Verification code dispatched to your email.');
+    const successMsg = res.data?.message || 'Verification code dispatched to your email.';
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'success',
+        category: 'email',
+        title: 'Code sent!',
+        message: successMsg,
+      });
+    } else {
+      toast.success(successMsg);
+    }
   } catch (error) {
-    toast.error(error?.response?.data?.message || error?.response?.data?.error?.message || 'Failed to send verification code. Please try again.');
+    const errMsg =
+      error?.response?.data?.message ||
+      error?.response?.data?.error?.message ||
+      'Failed to send verification code. Please try again.';
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'error',
+        category: 'email',
+        title: 'Email delivery issue',
+        message: errMsg,
+        retryLabel: 'Try again',
+        onRetry: () => {
+          sendVerificationCode();
+        },
+      });
+    } else {
+      toast.error(errMsg);
+    }
   } finally {
     sending.value = false;
   }

@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { inferConfirmCategory } from '../alerts/alertCatalog';
 
 const isOpen = ref(false);
 const message = ref('');
@@ -6,6 +7,7 @@ const title = ref('');
 const confirmButtonText = ref('Confirm');
 const cancelButtonText = ref('Cancel');
 const variant = ref('danger'); // 'danger' | 'warning' | 'info' | 'primary'
+const category = ref('general');
 const isResolved = ref(false);
 const isProcessing = ref(false);
 const resolutionType = ref('deleted'); // 'deleted' | 'saved' | 'cancelled' | 'confirmed'
@@ -29,6 +31,7 @@ export function useConfirm() {
       confirmButtonText.value = 'Confirm';
       cancelButtonText.value = 'Cancel';
       variant.value = 'danger';
+      category.value = inferConfirmCategory(title.value, message.value, 'danger');
       resolutionType.value = 'deleted';
       resolutionTitle.value = '';
       resolutionMessage.value = '';
@@ -41,6 +44,8 @@ export function useConfirm() {
       confirmButtonText.value = options.confirmText || options.confirmButtonText || 'Confirm';
       cancelButtonText.value = options.cancelText || options.cancelButtonText || 'Cancel';
       variant.value = options.variant || options.type || (options.destructive ? 'danger' : 'primary');
+      category.value =
+        options.category || inferConfirmCategory(title.value, message.value, variant.value);
       resolutionType.value =
         options.resolutionType ||
         (variant.value === 'danger' || options.destructive ? 'deleted' : 'saved');
@@ -124,6 +129,7 @@ export function useConfirm() {
     confirmButtonText,
     cancelButtonText,
     variant,
+    category,
     isResolved,
     isProcessing,
     resolutionType,

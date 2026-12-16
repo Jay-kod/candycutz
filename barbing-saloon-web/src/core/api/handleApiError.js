@@ -109,7 +109,20 @@ export function handleApiError(err, { silent = false, fieldForm = null, onRetry 
 
   // 4. Retryable action
   if (action === 'retry') {
-    toast.error(message || 'Operation failed. Please try again.');
+    const retryMessage =
+      message || 'Please ensure you are connected to the internet and try again.';
+    if (typeof onRetry === 'function' && typeof toast.show === 'function') {
+      toast.show({
+        type: 'error',
+        category: 'network',
+        title: 'There is a problem',
+        message: retryMessage,
+        retryLabel: 'Try again',
+        onRetry,
+      });
+      return;
+    }
+    toast.error(retryMessage);
     if (typeof onRetry === 'function') {
       onRetry();
     }

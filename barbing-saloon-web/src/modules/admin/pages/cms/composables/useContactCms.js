@@ -274,6 +274,14 @@ export function useContactCms() {
     heroHeight.value = normalizedHeight;
 
     saving.value = true;
+    const loadingToastId =
+      typeof toast.loading === 'function'
+        ? toast.loading({
+            category: 'location',
+            message: 'Publishing shop location and contact updates...',
+            loadingLabel: 'Publishing...',
+          })
+        : null;
     try {
       const formData = new FormData();
       Object.entries(content.value).forEach(([key, value]) => {
@@ -323,7 +331,26 @@ export function useContactCms() {
       }
 
       if (hadRawIframe && !extractedMapSrc.value) {
-        toast.error('Map embed URL was invalid and could not be saved. Please paste a valid Google Maps embed snippet or URL.');
+        if (loadingToastId && typeof toast.update === 'function') {
+          toast.update(loadingToastId, {
+            type: 'warning',
+            category: 'location',
+            title: 'Invalid map link',
+            message: 'Map embed URL was invalid and could not be saved. Please paste a valid Google Maps embed snippet or URL.',
+          });
+        } else {
+          toast.error('Map embed URL was invalid and could not be saved. Please paste a valid Google Maps embed snippet or URL.');
+        }
+      } else if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'success',
+          category: 'location',
+          title: 'Changes are live!',
+          message: 'Contact settings and shop location have been published.',
+          actionLabel: 'View live',
+          actionHref: '/contact',
+          actionExternal: true,
+        });
       } else {
         toast.success('Contact settings and shop location updated successfully!');
       }
@@ -336,7 +363,21 @@ export function useContactCms() {
 
       await syncResolvedSnapshot();
     } catch (error) {
-      toast.error(error?.response?.data?.message || 'Failed to save changes. Please try again.');
+      const errorMsg = error?.response?.data?.message || 'Please ensure you are connected to the internet and try again.';
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'error',
+          category: 'network',
+          title: 'There is a problem',
+          message: errorMsg,
+          retryLabel: 'Try again',
+          onRetry: () => {
+            saveContent(imageInputRef);
+          },
+        });
+      } else {
+        toast.error(error?.response?.data?.message || 'Failed to save changes. Please try again.');
+      }
     } finally {
       saving.value = false;
     }

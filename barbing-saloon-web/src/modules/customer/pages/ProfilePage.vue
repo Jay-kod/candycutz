@@ -423,10 +423,28 @@ async function submit() {
   if (removeAvatarRequested.value) payload.append('remove_avatar', '1');
   else if (form.avatar instanceof File) payload.append('avatar', form.avatar);
 
+  const loadingToastId =
+    typeof toast.loading === 'function'
+      ? toast.loading({
+          category: 'profile',
+          message: 'Updating your profile details...',
+          loadingLabel: 'Saving...',
+        })
+      : null;
+
   try {
     const response = await client.post('/customer/profile', payload);
     status.value = response.data?.message || 'Profile updated successfully!';
-    toast.success('Profile updated');
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'success',
+        category: 'profile',
+        title: 'Profile updated',
+        message: 'Your personal details have been saved successfully.',
+      });
+    } else {
+      toast.success('Profile updated');
+    }
     form.avatar = null;
     removeAvatarRequested.value = false;
     await loadProfile();
@@ -440,7 +458,21 @@ async function submit() {
     if (fieldUsernameError) {
       usernameError.value = fieldUsernameError;
     }
-    toast.error(fieldUsernameError || extractApiError(error, 'Failed to update profile'));
+    const errMsg = fieldUsernameError || extractApiError(error, 'Failed to update profile');
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'error',
+        category: 'profile',
+        title: 'Could not save',
+        message: errMsg,
+        retryLabel: 'Try again',
+        onRetry: () => {
+          submit();
+        },
+      });
+    } else {
+      toast.error(errMsg);
+    }
   } finally {
     saving.value = false;
   }

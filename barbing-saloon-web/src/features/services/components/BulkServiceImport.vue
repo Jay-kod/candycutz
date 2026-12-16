@@ -243,6 +243,14 @@ async function importServices() {
 
   saving.value = true;
   errorMessage.value = '';
+  const loadingToastId =
+    typeof toast.loading === 'function'
+      ? toast.loading({
+          category: 'upload',
+          message: `Importing ${readyRows.value.length} grooming services...`,
+          loadingLabel: 'Importing...',
+        })
+      : null;
   try {
     const services = readyRows.value.map(row => ({
       name: row.name.trim(),
@@ -253,12 +261,34 @@ async function importServices() {
       is_active: row.isActive
     }));
     await catalogueApi.bulkCreateServices({ services });
-    toast.success(`${services.length} services imported successfully.`);
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'success',
+        category: 'upload',
+        title: 'Services imported!',
+        message: `${services.length} services have been added to your live catalogue.`,
+      });
+    } else {
+      toast.success(`${services.length} services imported successfully.`);
+    }
     isOpen.value = false;
     emit('imported');
   } catch (error) {
     errorMessage.value = importErrorMessage(error);
-    toast.error(errorMessage.value);
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'error',
+        category: 'upload',
+        title: 'Import failed',
+        message: errorMessage.value,
+        retryLabel: 'Try again',
+        onRetry: () => {
+          importServices();
+        },
+      });
+    } else {
+      toast.error(errorMessage.value);
+    }
   } finally {
     saving.value = false;
   }

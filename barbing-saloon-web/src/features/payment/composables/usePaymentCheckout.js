@@ -257,6 +257,14 @@ export function usePaymentCheckout() {
 
   const verifyPaymentOnBackend = async (finalRef) => {
     submitting.value = true;
+    const loadingToastId =
+      typeof toast.loading === 'function'
+        ? toast.loading({
+            category: 'payment',
+            message: 'Verifying your payment with CandyCutz...',
+            loadingLabel: 'Verifying...',
+          })
+        : null;
     try {
       const response = await client.get(`/customer/payments/${finalRef}`);
       const data = response.data?.data || response.data || {};
@@ -264,13 +272,44 @@ export function usePaymentCheckout() {
       if (data.status === 'successful' || data.appointment?.payment_status === 'paid') {
         paymentResult.value = data;
         success.value = true;
-        toast.success('Payment verified successfully! Your chair is booked.');
+        if (loadingToastId && typeof toast.update === 'function') {
+          toast.update(loadingToastId, {
+            type: 'success',
+            category: 'payment',
+            title: 'Booking confirmed!',
+            message: 'Payment verified successfully. Your chair is locked in.',
+            actionLabel: 'View bookings',
+            actionRoute: '/customer/dashboard/bookings',
+          });
+        } else {
+          toast.success('Payment verified successfully! Your chair is booked.');
+        }
+      } else if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'warning',
+          category: 'payment',
+          title: 'Verification pending',
+          message: `Payment status is ${data.status || 'pending'}. Refreshing...`,
+        });
       } else {
         toast.warning(`Payment status is ${data.status || 'pending'}. Refreshing...`);
       }
     } catch (err) {
       console.error('Payment verification failed:', err);
-      toast.error('Payment verification check failed. Please check your bookings.');
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'error',
+          category: 'payment',
+          title: 'Verification issue',
+          message: 'Payment verification check failed. Please ensure you are connected and try again.',
+          retryLabel: 'Try again',
+          onRetry: () => {
+            verifyPaymentOnBackend(finalRef);
+          },
+        });
+      } else {
+        toast.error('Payment verification check failed. Please check your bookings.');
+      }
     } finally {
       submitting.value = false;
     }
@@ -395,6 +434,14 @@ export function usePaymentCheckout() {
     }
 
     submitting.value = true;
+    const loadingToastId =
+      typeof toast.loading === 'function'
+        ? toast.loading({
+            category: 'payment',
+            message: 'Recording your transfer confirmation...',
+            loadingLabel: 'Confirming...',
+          })
+        : null;
     try {
       const payload = {
         appointment_id: appointment.value?.id || null,
@@ -410,10 +457,35 @@ export function usePaymentCheckout() {
 
       paymentResult.value = data;
       success.value = true;
-      toast.success('Payment recorded and confirmed in database!');
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'success',
+          category: 'payment',
+          title: 'Transfer submitted!',
+          message: 'Your payment confirmation has been recorded and sent for verification.',
+          actionLabel: 'View bookings',
+          actionRoute: '/customer/dashboard/bookings',
+        });
+      } else {
+        toast.success('Payment recorded and confirmed in database!');
+      }
     } catch (err) {
       console.error('Payment submission failed:', err);
-      toast.error(err.response?.data?.message || 'Failed to submit payment confirmation.');
+      const msg = err.response?.data?.message || 'Failed to submit payment confirmation.';
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'error',
+          category: 'payment',
+          title: 'There is a problem',
+          message: msg,
+          retryLabel: 'Try again',
+          onRetry: () => {
+            submitPayment();
+          },
+        });
+      } else {
+        toast.error(msg);
+      }
     } finally {
       submitting.value = false;
     }

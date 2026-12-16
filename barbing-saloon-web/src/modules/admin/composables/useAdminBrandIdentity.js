@@ -93,6 +93,14 @@ export function useAdminBrandIdentity() {
     }
 
     saving.value = true;
+    const loadingToastId =
+      typeof toast.loading === 'function'
+        ? toast.loading({
+            category: 'publish',
+            message: 'Publishing shop identity updates...',
+            loadingLabel: 'Publishing...',
+          })
+        : null;
     try {
       const name = `${first}${form.separator === 'space' ? ' ' : ''}${second}`;
       const formData = new FormData();
@@ -124,11 +132,36 @@ export function useAdminBrandIdentity() {
         brand_tagline: form.tagline.trim(),
       });
 
-      toast.success('Shop name and branding saved.');
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'success',
+          category: 'publish',
+          title: 'We are live!',
+          message: 'Shop name and branding updates are now live across CandyCutz.',
+          actionLabel: 'View live',
+          actionHref: '/',
+          actionExternal: true,
+        });
+      } else {
+        toast.success('Shop name and branding saved.');
+      }
       return true;
     } catch (err) {
       console.error('Failed to save shop identity settings:', err);
-      toast.error('Could not save shop identity settings.');
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'error',
+          category: 'network',
+          title: 'There is a problem',
+          message: 'Could not save shop identity settings. Check your connection and try again.',
+          retryLabel: 'Try again',
+          onRetry: () => {
+            save();
+          },
+        });
+      } else {
+        toast.error('Could not save shop identity settings.');
+      }
       return false;
     } finally {
       saving.value = false;

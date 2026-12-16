@@ -331,6 +331,14 @@ async function sendTestEmail(recipientEmail) {
 
   testing.value = true;
   testResult.value = null;
+  const loadingToastId =
+    typeof toast.loading === 'function'
+      ? toast.loading({
+          category: 'email',
+          message: `Dispatching test email to ${recipientEmail}...`,
+          loadingLabel: 'Sending...',
+        })
+      : null;
 
   try {
     const res = await client.post('/admin/test-email', {
@@ -342,7 +350,16 @@ async function sendTestEmail(recipientEmail) {
       message: res.data?.message || 'The mail transport accepted the test dispatch.',
       data: res.data?.data
     };
-    toast.success(`Test dispatch accepted for ${recipientEmail}. Check the recipient inbox and Brevo logs.`);
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'success',
+        category: 'email',
+        title: 'Email dispatched!',
+        message: `Test dispatch accepted for ${recipientEmail}. Check the recipient inbox and Brevo logs.`,
+      });
+    } else {
+      toast.success(`Test dispatch accepted for ${recipientEmail}. Check the recipient inbox and Brevo logs.`);
+    }
     await loadDeliveries();
   } catch (error) {
     const errorMsg = apiErrorMessage(error, 'Test dispatch failed. Check your Brevo API key, SMTP credentials, and verified sender.');
@@ -354,7 +371,20 @@ async function sendTestEmail(recipientEmail) {
       httpStatus: error.response?.status,
       details: error.response?.data?.error?.details
     };
-    toast.error(errorMsg);
+    if (loadingToastId && typeof toast.update === 'function') {
+      toast.update(loadingToastId, {
+        type: 'error',
+        category: 'email',
+        title: 'Email delivery issue',
+        message: errorMsg,
+        retryLabel: 'Try again',
+        onRetry: () => {
+          sendTestEmail(recipientEmail);
+        },
+      });
+    } else {
+      toast.error(errorMsg);
+    }
   } finally {
     testing.value = false;
   }

@@ -45,6 +45,14 @@ export function useAdminBackups() {
   // ── Create Backup ──
   const createBackup = async () => {
     creating.value = true
+    const loadingToastId =
+      typeof toast.loading === 'function'
+        ? toast.loading({
+            category: 'backup',
+            message: 'Generating encrypted database snapshot...',
+            loadingLabel: 'Backing up...',
+          })
+        : null
     try {
       const res = await client.post('/admin/system/backups', {})
       const data = res.data?.data || res.data || {}
@@ -63,7 +71,16 @@ export function useAdminBackups() {
       ]
       totalCount.value = Math.max(totalCount.value, backups.value.length)
 
-      toast.success(`Database snapshot created: ${data.filename}`)
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'success',
+          category: 'backup',
+          title: 'Backup complete',
+          message: `Database snapshot created: ${data.filename}`,
+        })
+      } else {
+        toast.success(`Database snapshot created: ${data.filename}`)
+      }
       showCreateModal.value = false
       await fetchBackups(true)
     } catch (err) {
@@ -72,7 +89,20 @@ export function useAdminBackups() {
         || responseData?.error?.message
         || (err.request ? 'Could not reach the backup service. Check the API connection and try again.' : err.message)
         || 'Snapshot generation failed'
-      toast.error(msg)
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'error',
+          category: 'backup',
+          title: 'Backup failed',
+          message: msg,
+          retryLabel: 'Try again',
+          onRetry: () => {
+            createBackup()
+          },
+        })
+      } else {
+        toast.error(msg)
+      }
       console.error('Create backup error:', err)
     } finally {
       creating.value = false

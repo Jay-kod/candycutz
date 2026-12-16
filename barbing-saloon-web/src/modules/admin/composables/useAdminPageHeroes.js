@@ -189,6 +189,28 @@ export function useAdminPageHeroes() {
     form.opacity = clampedOpacity;
 
     saving.value = true;
+    const liveRoutes = {
+      home: '/',
+      about: '/about',
+      services: '/services',
+      gallery: '/gallery',
+      contact: '/contact',
+      privacy: '/privacy',
+      terms: '/terms',
+      legal: '/legal',
+      security: '/security',
+      cookies: '/cookies',
+      account_deletion: '/account-deletion',
+    };
+    const livePath = liveRoutes[selectedPage.value] || '/';
+    const loadingToastId =
+      typeof toast.loading === 'function'
+        ? toast.loading({
+            category: 'publish',
+            message: `Publishing ${currentPage.value.label} hero updates...`,
+            loadingLabel: 'Publishing...',
+          })
+        : null;
     try {
       const trimmedTitle = form.title.trim();
       const trimmedSubtitle = form.subtitle.trim();
@@ -228,12 +250,39 @@ export function useAdminPageHeroes() {
         usePublicContentStore().clearSettingsCache();
       }
       loadSelectedPage();
-      toast.success(`${currentPage.value.label} hero saved.`);
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'success',
+          category: 'publish',
+          title: 'We are live!',
+          message: `The ${currentPage.value.label} hero changes have been published and are now live.`,
+          actionLabel: 'View live',
+          actionHref: livePath,
+          actionExternal: true,
+        });
+      } else {
+        toast.success(`${currentPage.value.label} hero saved.`);
+      }
       return true;
     } catch (err) {
       console.error(`Failed to save ${currentPage.value.label} hero:`, err);
-      const message = err?.response?.data?.message || `Could not save the ${currentPage.value.label} hero.`;
-      toast.error(message);
+      const message =
+        err?.response?.data?.message ||
+        `Could not publish the ${currentPage.value.label} hero. Please check your connection and try again.`;
+      if (loadingToastId && typeof toast.update === 'function') {
+        toast.update(loadingToastId, {
+          type: 'error',
+          category: 'network',
+          title: 'There is a problem',
+          message,
+          retryLabel: 'Try again',
+          onRetry: () => {
+            save();
+          },
+        });
+      } else {
+        toast.error(message);
+      }
       return false;
     } finally {
       saving.value = false;
