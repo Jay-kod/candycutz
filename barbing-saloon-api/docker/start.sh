@@ -1,11 +1,19 @@
 #!/bin/sh
 set -e
-# Render provides $PORT. Locally it defaults to 10000.
+# Render/Railway provides $PORT. Locally it defaults to 10000.
 export SERVER_NAME=":${PORT:-10000}"
+
+# Scale FrankenPHP PHP thread pool above the default 2*CPU (4 threads) so concurrent
+# requests, uploads, and SSE streams do not starve bookings/auth/payments under load.
+if [ -z "${FRANKENPHP_CONFIG:-}" ]; then
+  export FRANKENPHP_CONFIG="num_threads ${FRANKENPHP_NUM_THREADS:-16}
+max_threads ${FRANKENPHP_MAX_THREADS:-32}"
+fi
 
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+php artisan event:cache
 
 mkdir -p /app/storage/app/public /app/storage/app/private /app/storage/app/receipts /app/storage/app/backups
 # One-time migration for directories that previously lived at the volume root (/app/storage/app/public)
@@ -42,7 +50,7 @@ fi
 if [ "${RUN_QUEUE_WORKER:-true}" = "true" ]; then
   (
     while true; do
-      php artisan queue:work --sleep=3 --tries=3 --timeout=90 --max-time=3600 --memory=192 || true
+      php artisan queue:work --sleep=3 --tries=3 --backoff=10 --timeout=90 --max-jobs=500 --max-time=3600 --memory=192 || true
       sleep 2
     done
   ) &

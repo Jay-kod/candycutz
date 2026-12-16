@@ -249,43 +249,49 @@ class InputSanitizer
             return null;
         }
 
-        return Cache::remember(
-            'google_maps.embed_pin.'.sha1($clean),
-            86400,
-            function () use ($clean, $cid): ?array {
-                try {
-                    $resp = Http::timeout(4)
-                        ->withHeaders([
-                            'Referer' => rtrim((string) config('app.frontend_url', config('app.url', 'https://candycutz.com')), '/').'/',
-                        ])
-                        ->get($clean);
+        $cacheKey = 'google_maps.embed_pin.'.sha1($clean);
+        $cached = Cache::get($cacheKey);
+        if ($cached === 'none') {
+            return null;
+        }
+        if (is_array($cached) && isset($cached['lat'], $cached['lng'])) {
+            return $cached;
+        }
 
-                    if (! $resp->successful()) {
-                        return null;
-                    }
+        try {
+            $resp = Http::timeout(4)
+                ->withHeaders([
+                    'Referer' => rtrim((string) config('app.frontend_url', config('app.url', 'https://candycutz.com')), '/').'/',
+                ])
+                ->get($clean);
 
-                    $body = $resp->body();
-                    $escapedCid = preg_quote($cid, '/');
-                    // Google Maps embed payload places [[[dist, lng, lat], [0,0,0], null, fov], null, 1, [["<cid>", ...
-                    $pattern = '/\[\[\[\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\],\[0,0,0\],null,\d+(?:\.\d+)?\],null,\d+,\[\["'.$escapedCid.'"/i';
-                    if (preg_match($pattern, $body, $m) === 1) {
-                        $lng = round((float) $m[1], 6);
-                        $lat = round((float) $m[2], 6);
-                        if ($lat >= -90 && $lat <= 90 && $lng >= -180 && $lng <= 180) {
-                            return [
-                                'lat' => $lat,
-                                'lng' => $lng,
-                                'precise' => true,
-                            ];
-                        }
+            if ($resp->successful()) {
+                $body = $resp->body();
+                $escapedCid = preg_quote($cid, '/');
+                // Google Maps embed payload places [[[dist, lng, lat], [0,0,0], null, fov], null, 1, [["<cid>", ...
+                $pattern = '/\[\[\[\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\],\[0,0,0\],null,\d+(?:\.\d+)?\],null,\d+,\[\["'.$escapedCid.'"/i';
+                if (preg_match($pattern, $body, $m) === 1) {
+                    $lng = round((float) $m[1], 6);
+                    $lat = round((float) $m[2], 6);
+                    if ($lat >= -90 && $lat <= 90 && $lng >= -180 && $lng <= 180) {
+                        $pin = [
+                            'lat' => $lat,
+                            'lng' => $lng,
+                            'precise' => true,
+                        ];
+                        Cache::put($cacheKey, $pin, 86400);
+
+                        return $pin;
                     }
-                } catch (\Throwable) {
-                    return null;
                 }
-
-                return null;
             }
-        );
+        } catch (\Throwable) {
+            // Fall through to short negative cache below so transient outages never stall requests
+        }
+
+        Cache::put($cacheKey, 'none', 600);
+
+        return null;
     }
 
     /**

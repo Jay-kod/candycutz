@@ -16,6 +16,7 @@ RUN mkdir -p /app/docker/seed-storage \
  && if [ -d /app/public/storage ] && [ ! -L /app/public/storage ]; then cp -rn /app/public/storage/. /app/docker/seed-storage/ 2>/dev/null || true; fi \
  && mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
  && chown -R www-data:www-data storage bootstrap/cache
+COPY docker/php-prod.ini /usr/local/etc/php/conf.d/99-candycutz-prod.ini
 COPY docker/start.sh /start.sh
 RUN chmod +x /start.sh
 CMD ["/start.sh"]

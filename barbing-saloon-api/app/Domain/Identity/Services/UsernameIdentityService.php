@@ -7,6 +7,7 @@ namespace App\Domain\Identity\Services;
 use App\Models\User;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Database\QueryException;
 
 class UsernameIdentityService
 {
@@ -109,13 +110,21 @@ class UsernameIdentityService
             }
         }
 
-        // 5. Apply update
+        // 5. Apply update (guard against concurrent unique-constraint race under heavy load)
         $user->username = ($requireAtPrefix || $hasAt) ? '@'.$handle : $handle;
         if ($user->status === 'username_pending') {
             $user->status = 'active';
         }
         $user->last_username_change_at = now();
-        $user->save();
+        try {
+            $user->save();
+        } catch (QueryException $e) {
+            if ($e->getCode() === '23000' || str_contains($e->getMessage(), 'Duplicate') || str_contains($e->getMessage(), 'UNIQUE')) {
+                throw new Exception('This username is already taken. Please choose another.');
+            }
+
+            throw $e;
+        }
 
         return $user;
     }

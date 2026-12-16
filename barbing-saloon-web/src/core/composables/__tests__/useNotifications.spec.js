@@ -170,6 +170,68 @@ describe('useNotifications composable', () => {
       vi.useRealTimers()
     }
   })
+
+  it('aborts active SSE stream when tab becomes hidden and resumes when visible', async () => {
+    vi.useFakeTimers()
+    api.get.mockResolvedValue({ data: { data: { count: 0 } } })
+
+    const signals = []
+    const fetchMock = vi.fn().mockImplementation((_url, options) => {
+      signals.push(options.signal)
+      return new Promise((_resolve, reject) => {
+        options.signal.addEventListener('abort', () => {
+          const err = new Error('Aborted')
+          err.name = 'AbortError'
+          reject(err)
+        })
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const originalHidden = Object.getOwnPropertyDescriptor(document, 'hidden')
+    let isHidden = false
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      get: () => isHidden,
+    })
+
+    const { startPolling, stopPolling } = useNotifications()
+
+    try {
+      startPolling()
+      await Promise.resolve()
+
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(signals[0].aborted).toBe(false)
+
+      // Hide tab: active SSE stream must be aborted immediately and must not reconnect while hidden.
+      isHidden = true
+      document.dispatchEvent(new Event('visibilitychange'))
+      await Promise.resolve()
+
+      expect(signals[0].aborted).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(15000)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+
+      // Return to tab: SSE stream reconnects.
+      isHidden = false
+      document.dispatchEvent(new Event('visibilitychange'))
+      await Promise.resolve()
+
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      stopPolling()
+      resetNotifications()
+      if (originalHidden) {
+        Object.defineProperty(document, 'hidden', originalHidden)
+      } else {
+        delete document.hidden
+      }
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('notificationUtils mapping', () => {

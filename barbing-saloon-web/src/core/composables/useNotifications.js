@@ -29,6 +29,14 @@ function handleVisibilityChange() {
       clearInterval(pollTimer)
       pollTimer = null
     }
+    if (sseAbortController) {
+      sseAbortController.abort()
+      sseAbortController = null
+    }
+    if (sseReconnectTimer) {
+      clearTimeout(sseReconnectTimer)
+      sseReconnectTimer = null
+    }
   } else {
     if (subscriberCount > 0) {
       useNotifications().fetchUnreadCount()
@@ -320,6 +328,7 @@ export function useNotifications() {
    */
   const connectStream = () => {
     if (typeof window === 'undefined' || typeof fetch === 'undefined') return
+    if (typeof document !== 'undefined' && document.hidden) return
     const token = getTabToken()
     if (!token) return
 
@@ -417,13 +426,14 @@ export function useNotifications() {
         }
       })
       .finally(() => {
-        if (subscriberCount > 0 && !signal.aborted && !sseAuthBlocked) {
+        const isHidden = typeof document !== 'undefined' && document.hidden
+        if (subscriberCount > 0 && !signal.aborted && !sseAuthBlocked && !isHidden) {
           if (sseReconnectTimer) clearTimeout(sseReconnectTimer)
           const retryDelayMs = sseFailureCount > 0
             ? Math.min(30000, 2000 * (2 ** Math.min(sseFailureCount, 4)))
             : 2000
           sseReconnectTimer = setTimeout(() => {
-            if (subscriberCount > 0 && !signal.aborted && !sseAuthBlocked) {
+            if (subscriberCount > 0 && !signal.aborted && !sseAuthBlocked && !(typeof document !== 'undefined' && document.hidden)) {
               connectStream()
             }
           }, retryDelayMs)

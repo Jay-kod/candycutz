@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -194,52 +195,79 @@ class NotificationApiController
         $initialCursor = $parsedCursor !== false && $parsedCursor >= 0 ? $parsedCursor : null;
         // The PHP built-in server is single-worker, so it cannot hold an SSE connection open.
         $singlePoll = PHP_SAPI === 'cli-server' || app()->runningUnitTests();
+        $sseSlotKey = null;
 
-        $response = new StreamedResponse(function () use ($userId, $initialCursor, $singlePoll) {
-            $user = User::find($userId);
-            if (! $user) {
-                return;
-            }
-
-            if (ob_get_level() > 0 && ! $singlePoll) {
-                ob_end_clean();
-            }
-
-            $lastId = $initialCursor ?? ((int) (Notification::max('id') ?? 0));
-            @set_time_limit(35);
-            $startTime = time();
-
-            while ($singlePoll || time() - $startTime < 25) {
-                if (connection_aborted()) {
+        // Cap concurrent long-lived SSE streams so core API threads can never be starved under heavy usage.
+        if (! $singlePoll) {
+            $maxConcurrentSse = max(1, (int) env('SSE_MAX_CONCURRENT', 8));
+            for ($slot = 0; $slot < $maxConcurrentSse; $slot++) {
+                $candidateKey = "notifications:sse:slot:{$slot}";
+                if (Cache::add($candidateKey, $userId, 20)) {
+                    $sseSlotKey = $candidateKey;
                     break;
                 }
+            }
 
-                $query = $this->getScopedQuery($user);
-                if ($lastId > 0) {
-                    $query->where('id', '>', $lastId);
+            if ($sseSlotKey === null) {
+                $singlePoll = true;
+            }
+        }
+
+        $response = new StreamedResponse(function () use ($userId, $initialCursor, $singlePoll, $sseSlotKey) {
+            try {
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_write_close();
                 }
 
-                $newNotifications = $query->orderBy('id', 'asc')->get();
+                $user = User::find($userId);
+                if (! $user) {
+                    return;
+                }
 
-                if ($newNotifications->isNotEmpty()) {
-                    $lastId = (int) $newNotifications->last()->id;
+                if (ob_get_level() > 0 && ! $singlePoll) {
+                    ob_end_clean();
+                }
 
-                    echo "id: {$lastId}\n";
-                    echo "event: notification\n";
-                    echo 'data: '.json_encode(NotificationResource::collection($newNotifications)->resolve())."\n\n";
+                $lastId = $initialCursor ?? ((int) (Notification::max('id') ?? 0));
+                @set_time_limit(25);
+                $startTime = time();
+
+                while ($singlePoll || time() - $startTime < 15) {
+                    if (connection_aborted()) {
+                        break;
+                    }
+
+                    $query = $this->getScopedQuery($user);
+                    if ($lastId > 0) {
+                        $query->where('id', '>', $lastId);
+                    }
+
+                    $newNotifications = $query->orderBy('id', 'asc')->get();
+
+                    if ($newNotifications->isNotEmpty()) {
+                        $lastId = (int) $newNotifications->last()->id;
+
+                        echo "id: {$lastId}\n";
+                        echo "event: notification\n";
+                        echo 'data: '.json_encode(NotificationResource::collection($newNotifications)->resolve())."\n\n";
+                        flush();
+                    } elseif ($singlePoll) {
+                        echo "id: {$lastId}\n";
+                    }
+
+                    echo ": ping\n\n";
                     flush();
-                } elseif ($singlePoll) {
-                    echo "id: {$lastId}\n";
+
+                    if ($singlePoll) {
+                        break;
+                    }
+
+                    sleep(3);
                 }
-
-                echo ": ping\n\n";
-                flush();
-
-                if ($singlePoll) {
-                    break;
+            } finally {
+                if ($sseSlotKey !== null) {
+                    Cache::forget($sseSlotKey);
                 }
-
-                sleep(2);
             }
         });
 
