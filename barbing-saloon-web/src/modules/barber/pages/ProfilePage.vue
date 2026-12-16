@@ -17,6 +17,24 @@
           />
 
           <div class="lg:sticky lg:top-8 space-y-6">
+            <!-- Display & Appearance Theme Toggle -->
+            <div
+              data-test="barber-profile-theme-card"
+              class="rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] p-4 sm:p-5 shadow-sm"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                    Display &amp; Appearance
+                  </h3>
+                  <p class="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                    {{ isDark ? 'Dark appearance' : 'Light appearance' }}
+                  </p>
+                </div>
+                <ThemeToggleSwitch />
+              </div>
+            </div>
+
             <EmailVerificationCard :email="form.email" />
 
             <BarberSpecialtiesCard
@@ -38,11 +56,15 @@
 import BarberLayout from '@/portals/barber/layouts/BarberLayout.vue';
 import EmailVerificationCard from '@/shared/components/EmailVerificationCard.vue';
 import UserProfileCookiePreferencesCard from '@/shared/components/UserProfileCookiePreferencesCard.vue';
+import ThemeToggleSwitch from '@/components/ThemeToggleSwitch.vue';
+import { useTheme } from '@/core/composables/useTheme';
 import { useBarberProfile } from '../composables/useBarberProfile';
 import ProfileHeader from '../components/profile/ProfileHeader.vue';
 import ProfilePersonalCard from '../components/profile/ProfilePersonalCard.vue';
 import BarberSpecialtiesCard from '../components/profile/BarberSpecialtiesCard.vue';
 import ProfileSkeleton from '../components/profile/ProfileSkeleton.vue';
+
+const { isDark } = useTheme();
 
 const {
   loading,

@@ -35,10 +35,20 @@
         <NotificationBell />
       </div>
 
-      <!-- Theme Toggle (available across all dashboards on mobile and desktop) -->
+      <!-- Admin / SuperAdmin Dashboard Header Theme Toggle (all screen sizes) -->
       <div
+        v-if="showHeaderThemeToggle"
         data-test="dashboard-theme-toggle"
         class="flex min-h-[44px] items-center pl-0.5"
+      >
+        <ThemeToggleSwitch />
+      </div>
+
+      <!-- Mobile Theme Toggle for Customer (IosTabBar already provides bottom Profile tab) -->
+      <div
+        v-else-if="showMobileThemeToggle"
+        data-test="mobile-theme-toggle"
+        class="flex md:hidden min-h-[44px] items-center pl-0.5"
       >
         <ThemeToggleSwitch />
       </div>
@@ -84,6 +94,7 @@ const props = defineProps({
   userName: { type: String, default: 'User' },
   profileRoute: { type: String, default: '' },
   showMobileThemeToggle: { type: Boolean, default: false },
+  showHeaderThemeToggle: { type: Boolean, default: false },
 });
 
 defineEmits(['toggleMobile', 'toggleCollapse']);

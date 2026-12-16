@@ -34,6 +34,7 @@
         :user-name="authStore.user?.name || 'User'"
         :profile-route="profileRoute"
         :show-mobile-theme-toggle="useMobileHeaderThemeToggle"
+        :show-header-theme-toggle="showHeaderThemeToggle"
         @toggle-mobile="isMobileSidebarOpen = true"
         @toggle-collapse="isSidebarCollapsed = !isSidebarCollapsed"
       />
@@ -103,9 +104,13 @@ const resolvedMobileTabs = computed(() => {
 });
 
 const useMobileHeaderThemeToggle = computed(() => {
-  const isCustomerOrBarber = props.theme === 'customer' || props.theme === 'barber';
+  const isCustomer = props.theme === 'customer';
   const hasBottomProfileTab = resolvedMobileTabs.value.some((tab) => tab.name === 'Profile');
-  return isCustomerOrBarber && hasBottomProfileTab;
+  return isCustomer && hasBottomProfileTab;
+});
+
+const showHeaderThemeToggle = computed(() => {
+  return props.theme === 'admin' || props.theme === 'superadmin';
 });
 
 const { isDark } = useTheme();
