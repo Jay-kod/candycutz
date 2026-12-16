@@ -118,7 +118,7 @@ describe('Customer ProfilePage.vue', () => {
     });
   });
 
-  it('loads and renders profile details, verification card, cookie preferences, and recent activity', async () => {
+  it('loads and renders profile summary card without duplicate form, showing saved values and Edit toggle', async () => {
     const wrapper = mount(ProfilePage, {
       global: {
         stubs: {
@@ -131,20 +131,30 @@ describe('Customer ProfilePage.vue', () => {
     expect(wrapper.text()).toContain('Profile');
     expect(wrapper.text()).toContain('Personal Information');
     expect(wrapper.text()).toContain('Member since 2026-01-15');
+    expect(wrapper.text()).toContain('@damilola_c');
     expect(wrapper.text()).toContain('Female');
+    expect(wrapper.text()).toContain('+2348012345678');
+    expect(wrapper.text()).toContain('Low skin fade with crisp lineup.');
     expect(wrapper.text()).toContain('3 visits');
-    expect(wrapper.text()).toContain('Personal Details');
     expect(wrapper.text()).toContain('Email Verification & Security');
     expect(wrapper.text()).toContain('Cookie & Tracking Preferences');
     expect(wrapper.text()).toContain('Executive Skin Fade');
     expect(wrapper.text()).toContain('Signed in');
     expect(wrapper.text()).toContain('Password changed');
+
+    // Old duplicate Personal Details form is hidden until Edit is clicked
+    expect(wrapper.find('#profile-name').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="customer-profile-avatar"]').classes()).toContain('h-32');
+
+    // Clicking Edit opens the inline form populated with existing saved details
+    await wrapper.find('[data-testid="profile-summary-edit-btn"]').trigger('click');
+    await flushPromises();
     expect(wrapper.find('#profile-name').element.value).toBe('Damilola Client');
     expect(wrapper.find('#profile-username').element.value).toBe('@damilola_c');
     expect(wrapper.find('#profile-bio').element.value).toBe('Low skin fade with crisp lineup.');
   });
 
-  it('submits updated profile form details cleanly with @username and gender', async () => {
+  it('submits updated profile form details cleanly with @username and gender and closes editor', async () => {
     const wrapper = mount(ProfilePage, {
       global: {
         stubs: {
@@ -152,6 +162,9 @@ describe('Customer ProfilePage.vue', () => {
         },
       },
     });
+    await flushPromises();
+
+    await wrapper.find('[data-testid="profile-summary-edit-btn"]').trigger('click');
     await flushPromises();
 
     await wrapper.find('#profile-name').setValue('Damilola Updated');
@@ -165,9 +178,11 @@ describe('Customer ProfilePage.vue', () => {
     expect(submittedFormData.get('username')).toBe('@damilola_vip');
     expect(submittedFormData.get('gender')).toBe('male');
     expect(mockToastSuccess).toHaveBeenCalledWith('Profile updated');
+    // Returns cleanly to summary view after saving
+    expect(wrapper.find('#profile-name').exists()).toBe(false);
   });
 
-  it('keeps @ in the username field by default when no username is set and prevents removing it', async () => {
+  it('shows Not set yet for missing fields and keeps @ in username input by default when editing', async () => {
     client.get.mockImplementation((url) => {
       if (url === '/customer/profile') {
         return Promise.resolve({
@@ -178,7 +193,8 @@ describe('Customer ProfilePage.vue', () => {
                 name: 'Fresh Client',
                 username: null,
                 email: 'fresh@example.com',
-                phone: '+2348012345678',
+                phone: '',
+                gender: null,
                 bio: '',
                 avatar_url: null,
               },
@@ -193,6 +209,12 @@ describe('Customer ProfilePage.vue', () => {
     const wrapper = mount(ProfilePage, {
       global: { stubs: { 'router-link': true } },
     });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Fresh Client');
+    expect(wrapper.text()).toContain('Not set yet');
+
+    await wrapper.find('[data-testid="profile-summary-edit-btn"]').trigger('click');
     await flushPromises();
 
     const input = wrapper.find('#profile-username');
@@ -213,6 +235,9 @@ describe('Customer ProfilePage.vue', () => {
         },
       },
     });
+    await flushPromises();
+
+    await wrapper.find('[data-testid="profile-summary-edit-btn"]').trigger('click');
     await flushPromises();
 
     await wrapper.find('#profile-username').setValue('@ab');

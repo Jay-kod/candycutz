@@ -1,14 +1,25 @@
 <template>
   <form
-    class="rounded-xl md:rounded-3xl border border-[var(--color-border)] md:border-slate-200 md:dark:border-white/[0.08] bg-[var(--color-bg-secondary)] md:bg-white md:dark:bg-[#12161C] p-4 sm:p-6 lg:p-8 shadow-none md:shadow-xl"
+    class="rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-tertiary)]/40 dark:bg-white/[0.03] p-4 sm:p-5"
     @submit.prevent="$emit('submit')"
   >
-    <h2
-      class="font-display text-lg sm:text-xl text-slate-900 dark:text-white pb-3.5 sm:pb-4 border-b border-[var(--color-border)] md:border-slate-100 md:dark:border-white/[0.06] flex items-center gap-2"
+    <div
+      class="flex items-center justify-between gap-2 pb-3.5 border-b border-[var(--color-border-subtle)] dark:border-white/[0.06]"
     >
-      <UserCircleIcon class="w-5 h-5 text-[var(--color-accent)] shrink-0" />
-      <span>Personal Details</span>
-    </h2>
+      <h2 class="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <UserCircleIcon class="w-5 h-5 text-[var(--color-accent)] shrink-0" />
+        <span>Edit Personal Information</span>
+      </h2>
+      <button
+        type="button"
+        data-testid="profile-edit-cancel-btn"
+        :disabled="saving"
+        class="rounded-lg border border-[var(--color-border)] dark:border-white/10 px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-slate-900 dark:hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+        @click="$emit('cancel')"
+      >
+        Cancel
+      </button>
+    </div>
 
     <!-- Avatar Preview Row -->
     <div
@@ -228,13 +239,23 @@
       </div>
     </div>
 
-    <button
-      type="submit"
-      :disabled="saving"
-      class="mt-5 sm:mt-6 w-full min-h-[44px] rounded-lg md:rounded-xl bg-[var(--color-accent)] py-3 text-sm md:text-xs font-bold text-white shadow-sm md:shadow-lg md:shadow-[var(--color-accent)]/20 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
-    >
-      {{ saving ? 'Saving Profile...' : 'Save Profile Changes' }}
-    </button>
+    <div class="mt-5 sm:mt-6 flex flex-col-reverse gap-2.5 sm:flex-row">
+      <button
+        type="button"
+        :disabled="saving"
+        class="w-full sm:w-auto sm:min-w-[110px] min-h-[44px] rounded-lg md:rounded-xl border border-[var(--color-border)] dark:border-white/10 bg-[var(--color-bg-secondary)] dark:bg-white/[0.04] px-4 py-2.5 text-sm md:text-xs font-semibold text-slate-700 dark:text-white/80 transition-colors hover:bg-black/5 dark:hover:bg-white/[0.08] disabled:opacity-50 cursor-pointer"
+        @click="$emit('cancel')"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        :disabled="saving"
+        class="flex-1 min-h-[44px] rounded-lg md:rounded-xl bg-[var(--color-accent)] py-3 text-sm md:text-xs font-bold text-white shadow-sm md:shadow-lg md:shadow-[var(--color-accent)]/20 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+      >
+        {{ saving ? 'Saving Profile...' : 'Save Profile Changes' }}
+      </button>
+    </div>
     <p
       v-if="status"
       class="mt-3 text-center text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 py-2 px-3 rounded-lg border border-emerald-500/20"
@@ -259,7 +280,7 @@ defineProps({
   usernameError: { type: String, default: '' },
 });
 
-const emit = defineEmits(['submit', 'pick-avatar', 'remove-avatar', 'avatar-error', 'update:field']);
+const emit = defineEmits(['submit', 'cancel', 'pick-avatar', 'remove-avatar', 'avatar-error', 'update:field']);
 
 const genderOptions = [
   { value: 'male', label: 'Male' },

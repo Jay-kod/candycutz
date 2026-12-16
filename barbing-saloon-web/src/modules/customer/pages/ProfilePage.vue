@@ -12,15 +12,25 @@
             Google didn't share a mobile number for your account. Add your phone number below so we can send appointment updates.
           </p>
         </div>
-        <button
-          type="button"
-          class="shrink-0 self-start rounded-lg border border-theme-border bg-theme-surface px-3 py-1.5 text-xs font-semibold text-theme-muted hover:text-theme-text sm:self-center"
-          @click="dismissPhoneBanner = true"
-        >
-          Dismiss
-        </button>
+        <div class="flex items-center gap-2 self-start sm:self-center">
+          <button
+            type="button"
+            class="shrink-0 rounded-lg bg-[var(--color-accent)] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
+            @click="startEditing('phone')"
+          >
+            Add Phone
+          </button>
+          <button
+            type="button"
+            class="shrink-0 rounded-lg border border-theme-border bg-theme-surface px-3 py-1.5 text-xs font-semibold text-theme-muted hover:text-theme-text cursor-pointer"
+            @click="dismissPhoneBanner = true"
+          >
+            Dismiss
+          </button>
+        </div>
       </div>
 
+      <!-- Unified Profile Header + Personal Information / In-Place Edit Form -->
       <CustomerProfileHeader
         :avatar-preview="avatarPreview"
         :initials="initials"
@@ -29,55 +39,59 @@
         :username="form.username"
         :phone="form.phone"
         :gender="form.gender"
+        :bio="form.bio"
         :member-since="memberSince"
         :is-email-verified="isEmailVerified"
         :total-bookings="totalBookings"
         :uploading="saving"
+        :is-editing="isEditing"
         @pick-avatar="openAvatarPicker"
         @avatar-error="avatarPreview = null"
-        @edit="scrollToEditForm"
+        @edit="startEditing()"
         @open-settings="scrollToPreferences"
-      />
+      >
+        <template #editor>
+          <div ref="editFormRef">
+            <CustomerProfileFormCard
+              :form="form"
+              :avatar-preview="avatarPreview"
+              :saving="saving"
+              :status="status"
+              :is-email-verified="isEmailVerified"
+              :can-change-username="canChangeUsername"
+              :can-change-email="canChangeEmail"
+              :username-change-countdown="usernameChangeCountdown"
+              :username-error="usernameError"
+              @submit="submit"
+              @cancel="cancelEditing"
+              @pick-avatar="openAvatarPicker"
+              @remove-avatar="removeAvatar"
+              @avatar-error="avatarPreview = null"
+              @update:field="updateFormField"
+            />
+          </div>
+        </template>
+      </CustomerProfileHeader>
       <input ref="avatarInput" type="file" accept="image/*" @change="handleFile" class="hidden" />
 
-      <div class="grid gap-4 sm:gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <!-- Personal Info Form -->
-        <div ref="editFormRef">
-          <CustomerProfileFormCard
-            :form="form"
-            :avatar-preview="avatarPreview"
-            :saving="saving"
-            :status="status"
-            :is-email-verified="isEmailVerified"
-            :can-change-username="canChangeUsername"
-            :can-change-email="canChangeEmail"
-            :username-change-countdown="usernameChangeCountdown"
-            :username-error="usernameError"
-            @submit="submit"
-            @pick-avatar="openAvatarPicker"
-            @remove-avatar="removeAvatar"
-            @avatar-error="avatarPreview = null"
-            @update:field="updateFormField"
-          />
-        </div>
-
-        <!-- Right Column: Verification, Privacy & Activity -->
-        <div ref="preferencesRef" class="space-y-4 sm:space-y-6">
+      <!-- Structured Lower Grid: Verification & Privacy on Left, Recent Activity on Right -->
+      <div ref="preferencesRef" class="grid gap-4 sm:gap-6 lg:grid-cols-2 items-start">
+        <div class="space-y-4 sm:space-y-6">
           <EmailVerificationCard :email="form.email" />
           <UserProfileCookiePreferencesCard />
-          <CustomerProfileActivityCard
-            :is-dark="isDark"
-            :latest-bookings="history.appointments || []"
-            :security-activities="history.account_activities || []"
-          />
         </div>
+        <CustomerProfileActivityCard
+          :is-dark="isDark"
+          :latest-bookings="history.appointments || []"
+          :security-activities="history.account_activities || []"
+        />
       </div>
     </section>
   </CustomerLayout>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref, computed } from 'vue';
+import { nextTick, onMounted, reactive, ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import CustomerLayout from '@/portals/customer/layouts/CustomerLayout.vue';
 import { client } from '@/shared/api/client';
@@ -97,15 +111,17 @@ const toast = useToast();
 const authStore = useAuthStore();
 const { isDark } = useTheme();
 const cachedUser = authStore.user || {};
+const cachedPhone = String(cachedUser.phone || '').trim();
 const form = reactive({
   name: cachedUser.name || '',
   username: formatUsernameForDisplay(cachedUser.username),
   email: cachedUser.email || '',
-  phone: cachedUser.phone || '',
+  phone: cachedPhone && cachedPhone.toUpperCase() !== 'N/A' ? cachedPhone : '',
   gender: cachedUser.gender || '',
   bio: '',
   avatar: null,
 });
+const isEditing = ref(false);
 const dismissPhoneBanner = ref(false);
 const showCompletePhoneBanner = computed(
   () => !dismissPhoneBanner.value && route?.query?.complete === 'phone' && !String(form.phone || '').trim()
@@ -131,11 +147,29 @@ const totalBookings = computed(() => {
   return Array.isArray(history.value?.appointments) ? history.value.appointments.length : 0;
 });
 
-const scrollToEditForm = () => {
-  editFormRef.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  window.setTimeout(() => {
-    editFormRef.value?.querySelector?.('#profile-name')?.focus?.({ preventScroll: true });
-  }, 250);
+const startEditing = async (focusField = 'name') => {
+  usernameError.value = '';
+  status.value = '';
+  isEditing.value = true;
+  await nextTick();
+  const selector = focusField === 'phone' ? '#profile-phone' : '#profile-name';
+  editFormRef.value?.querySelector?.(selector)?.focus?.({ preventScroll: false });
+};
+
+const cancelEditing = () => {
+  const profile = originalProfile.value || {};
+  const savedPhone = String(profile.phone || '').trim();
+  form.name = profile.name || '';
+  form.username = formatUsernameForDisplay(profile.username);
+  form.email = profile.email || '';
+  form.phone = savedPhone && savedPhone.toUpperCase() !== 'N/A' ? savedPhone : '';
+  form.gender = profile.gender || '';
+  form.bio = profile.bio || '';
+  form.avatar = null;
+  removeAvatarRequested.value = false;
+  usernameError.value = '';
+  status.value = '';
+  isEditing.value = false;
 };
 
 const scrollToPreferences = () => {
@@ -298,6 +332,7 @@ async function submit() {
     removeAvatarRequested.value = false;
     await loadProfile();
     await authStore.fetchUser();
+    isEditing.value = false;
   } catch (error) {
     const fieldUsernameError =
       error.response?.data?.errors?.username?.[0] ||
@@ -317,10 +352,11 @@ async function loadProfile() {
     const response = await client.get('/customer/profile');
     const profile = response.data?.data?.profile?.data ?? response.data?.data?.profile ?? {};
     originalProfile.value = profile;
+    const loadedPhone = String(profile.phone || '').trim();
     form.name = profile.name || '';
     form.username = formatUsernameForDisplay(profile.username);
     form.email = profile.email || '';
-    form.phone = profile.phone || '';
+    form.phone = loadedPhone && loadedPhone.toUpperCase() !== 'N/A' ? loadedPhone : '';
     form.gender = profile.gender || '';
     form.bio = profile.bio || '';
     history.value = response.data?.data?.history || {};
