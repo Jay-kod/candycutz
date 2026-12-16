@@ -139,4 +139,28 @@ describe('useContactCms', () => {
     expect(postedFormData.get('settings[page_hero_contact_height]')).toBe('120');
     expect(cms.heroHeight.value).toBe(120);
   });
+
+  it('preserves explicit shop coordinates when pasting a viewport-only Google Maps embed iframe', async () => {
+    mockApi.get.mockResolvedValueOnce({
+      data: {
+        data: {
+          contact_address: 'Angwan Kare, BCG, Keffi',
+          contact_map_iframe: '',
+          latitude: '8.854541',
+          longitude: '7.915391',
+        },
+      },
+    });
+
+    const cms = useContactCms();
+    await cms.fetchContent();
+
+    // Google embed pb URL only carries the camera-shifted viewport center (!2d7.912816!3d8.854541)
+    cms.content.value.contact_map_iframe =
+      'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3747.2!2d7.912816474778706!3d8.854541291200023!2m3!1f0!2f0!3f0!3m3!1m2!1s0x1051e54bcfbf10c1%3A0x27584741dd53f8e5!2sCandycutz';
+    await nextTick();
+
+    expect(cms.content.value.latitude).toBe('8.854541');
+    expect(cms.content.value.longitude).toBe('7.915391');
+  });
 });

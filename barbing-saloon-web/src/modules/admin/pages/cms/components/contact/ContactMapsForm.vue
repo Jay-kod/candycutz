@@ -105,7 +105,7 @@
         >
           <p class="text-[11px] text-amber-800 dark:text-amber-200">{{ lockDiagnostic.message }}</p>
           <button
-            v-if="embedCoords"
+            v-if="embedCoords && (embedCoords.precise || !hasValidCoords)"
             type="button"
             class="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-black hover:bg-amber-400 cursor-pointer"
             @click="syncCoordsFromEmbed"

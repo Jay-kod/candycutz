@@ -224,6 +224,71 @@ class InputSanitizer
     }
 
     /**
+     * Resolve the true place pin from a Google Maps embed iframe when the embed URL only contains
+     * a viewport-shifted camera center (!2d<lng>!3d<lat>) and a place CID (!1s0x...:0x...).
+     *
+     * @return array{lat: float, lng: float, precise: bool}|null
+     */
+    public static function resolveGoogleMapsEmbedPin(?string $embedUrl): ?array
+    {
+        $clean = self::cleanGoogleMapsEmbed($embedUrl);
+        if ($clean === '' || ! str_starts_with($clean, 'https://www.google.com/maps/embed')) {
+            return null;
+        }
+
+        if (app()->runningUnitTests()) {
+            return null;
+        }
+
+        $cid = null;
+        if (preg_match('/!1s(0x[0-9a-f]+(?::|%3A)0x[0-9a-f]+)/i', $clean, $cidMatch) === 1) {
+            $cid = str_ireplace('%3A', ':', $cidMatch[1]);
+        }
+
+        if ($cid === null) {
+            return null;
+        }
+
+        return Cache::remember(
+            'google_maps.embed_pin.'.sha1($clean),
+            86400,
+            function () use ($clean, $cid): ?array {
+                try {
+                    $resp = Http::timeout(4)
+                        ->withHeaders([
+                            'Referer' => rtrim((string) config('app.frontend_url', config('app.url', 'https://candycutz.com')), '/').'/',
+                        ])
+                        ->get($clean);
+
+                    if (! $resp->successful()) {
+                        return null;
+                    }
+
+                    $body = $resp->body();
+                    $escapedCid = preg_quote($cid, '/');
+                    // Google Maps embed payload places [[[dist, lng, lat], [0,0,0], null, fov], null, 1, [["<cid>", ...
+                    $pattern = '/\[\[\[\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\],\[0,0,0\],null,\d+(?:\.\d+)?\],null,\d+,\[\["'.$escapedCid.'"/i';
+                    if (preg_match($pattern, $body, $m) === 1) {
+                        $lng = round((float) $m[1], 6);
+                        $lat = round((float) $m[2], 6);
+                        if ($lat >= -90 && $lat <= 90 && $lng >= -180 && $lng <= 180) {
+                            return [
+                                'lat' => $lat,
+                                'lng' => $lng,
+                                'precise' => true,
+                            ];
+                        }
+                    }
+                } catch (\Throwable) {
+                    return null;
+                }
+
+                return null;
+            }
+        );
+    }
+
+    /**
      * Resolve the authoritative shop pin from Contact Page map inputs, preferring exact place markers
      * from a share link/embed over viewport-shifted iframe camera coordinates.
      *
@@ -241,6 +306,11 @@ class InputSanitizer
 
         if ($iframeLoc !== null && $iframeLoc['precise']) {
             return $iframeLoc;
+        }
+
+        $embedPin = self::resolveGoogleMapsEmbedPin($mapIframe);
+        if ($embedPin !== null) {
+            return $embedPin;
         }
 
         return $linkLoc ?? $iframeLoc;

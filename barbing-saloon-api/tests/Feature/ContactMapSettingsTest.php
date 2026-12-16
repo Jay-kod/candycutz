@@ -127,3 +127,35 @@ it('prefers the exact place pin from a google maps short link over an iframe cam
     expect($shopRes->json('data.longitude'))->toBe(7.915391);
     expect($shopRes->json('data.location_lock.verified'))->toBeTrue();
 });
+
+it('does not overwrite explicit admin shop coordinates with a viewport-only iframe camera center', function (): void {
+    $admin = User::factory()->admin()->create();
+    $branch = Branch::factory()->create([
+        'name' => 'CandyCutz',
+        'latitude' => 8.854541,
+        'longitude' => 7.915391,
+        'is_active' => true,
+    ]);
+    Setting::updateOrCreate(['key' => 'latitude'], ['value' => '8.854541', 'group' => 'contact']);
+    Setting::updateOrCreate(['key' => 'longitude'], ['value' => '7.915391', 'group' => 'contact']);
+
+    $viewportOnlyIframe = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3747.2!2d7.912816474778706!3d8.854541291200023!2m3!1f0!2f0!3f0!3m3!1m2!1s0x1051e54bcfbf10c1%3A0x27584741dd53f8e5!2sCandycutz';
+
+    $this->actingAs($admin)
+        ->postJson('/api/v1/admin/settings', [
+            'settings' => [
+                'contact_map_iframe' => $viewportOnlyIframe,
+                'latitude' => '8.854541',
+                'longitude' => '7.915391',
+            ],
+        ])
+        ->assertOk();
+
+    $branch->refresh();
+    expect((float) $branch->latitude)->toBe(8.854541);
+    expect((float) $branch->longitude)->toBe(7.915391);
+
+    $shopRes = $this->getJson('/api/v1/shop/location')->assertOk();
+    expect($shopRes->json('data.latitude'))->toBe(8.854541);
+    expect($shopRes->json('data.longitude'))->toBe(7.915391);
+});

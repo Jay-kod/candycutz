@@ -130,7 +130,7 @@ export function useContactCms() {
 
   watch(
     () => [content.value.contact_map_iframe, content.value.contact_map_link],
-    ([iframeVal, linkVal], [prevIframe, prevLink]) => {
+    ([iframeVal, linkVal]) => {
       if (loading.value) return;
       const linkLoc = extractGoogleMapsLocation(linkVal);
       const iframeLoc = extractGoogleMapsLocation(iframeVal);
@@ -138,8 +138,7 @@ export function useContactCms() {
       if (!preferred) return;
 
       const hasCoords = Boolean(String(content.value.latitude || '').trim() && String(content.value.longitude || '').trim());
-      const mapChanged = iframeVal !== prevIframe || linkVal !== prevLink;
-      if (!hasCoords || preferred.precise || (mapChanged && !resolvedShop.value?.location_lock?.verified)) {
+      if (!hasCoords || preferred.precise) {
         content.value.latitude = preferred.latitude;
         content.value.longitude = preferred.longitude;
       }

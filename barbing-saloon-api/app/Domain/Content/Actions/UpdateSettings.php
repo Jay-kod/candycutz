@@ -132,10 +132,11 @@ class UpdateSettings
             && abs($lat - $iframeViewportLoc['lat']) < 0.00001
             && abs($lng - $iframeViewportLoc['lng']) < 0.00001;
 
+        $authoritativeIsPrecise = (bool) ($authoritativePin['precise'] ?? false);
         if (
             ! $hasExplicitCoords
-            || ($coordsUnchangedFromStored && $mapInputsChanged)
-            || ($storedMatchesViewportOnly && ($authoritativePin['precise'] ?? false))
+            || ($authoritativeIsPrecise && $coordsUnchangedFromStored && $mapInputsChanged)
+            || ($authoritativeIsPrecise && $storedMatchesViewportOnly)
         ) {
             if ($authoritativePin !== null) {
                 $lat = $authoritativePin['lat'];
