@@ -144,8 +144,20 @@ describe('Customer ProfilePage.vue', () => {
 
     // Old duplicate Personal Details form is hidden until Edit is clicked
     expect(wrapper.find('#profile-name').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="customer-profile-avatar"]').classes()).toContain('h-36');
+    expect(wrapper.find('[data-testid="customer-profile-avatar"]').classes()).toContain('h-44');
     expect(wrapper.find('[data-testid="customer-profile-avatar"]').classes()).toContain('rounded-3xl');
+
+    // Email & Privacy cards start collapsed as dropdowns and expand on click
+    expect(wrapper.find('[data-testid="profile-email-panel"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="profile-privacy-panel"]').exists()).toBe(false);
+
+    await wrapper.find('[data-testid="toggle-email-card-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="profile-email-panel"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="toggle-privacy-card-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="profile-privacy-panel"]').exists()).toBe(true);
 
     // Clicking Edit opens the inline form populated with existing saved details
     await wrapper.find('[data-testid="profile-summary-edit-btn"]').trigger('click');

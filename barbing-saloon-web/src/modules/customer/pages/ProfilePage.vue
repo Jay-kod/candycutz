@@ -74,12 +74,103 @@
       </CustomerProfileHeader>
       <input ref="avatarInput" type="file" accept="image/*" @change="handleFile" class="hidden" />
 
-      <!-- Structured Lower Grid: Verification & Privacy on Left, Recent Activity on Right -->
+      <!-- Structured Lower Grid: Collapsible Email & Privacy Dropdowns on Left, Recent Activity on Right -->
       <div ref="preferencesRef" class="grid gap-4 sm:gap-6 lg:grid-cols-2 items-start">
-        <div class="space-y-4 sm:space-y-6">
-          <EmailVerificationCard :email="form.email" />
-          <UserProfileCookiePreferencesCard />
+        <div class="space-y-3 sm:space-y-4">
+          <!-- Email Verification & Security Dropdown -->
+          <div class="overflow-hidden rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] shadow-sm">
+            <button
+              type="button"
+              data-testid="toggle-email-card-btn"
+              :aria-expanded="openPanels.email"
+              aria-controls="profile-email-panel"
+              class="flex w-full min-h-[60px] items-center justify-between gap-3 px-4 py-3.5 sm:px-5 text-left transition-colors hover:bg-[var(--color-bg-tertiary)]/50 dark:hover:bg-white/[0.03] cursor-pointer"
+              @click="openPanels.email = !openPanels.email"
+            >
+              <div class="flex min-w-0 items-center gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/10 text-[var(--color-accent)]">
+                  <EnvelopeIcon class="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-bold text-slate-900 dark:text-white text-left-forced">
+                    Email Verification &amp; Security
+                  </p>
+                  <p class="mt-0.5 truncate text-xs text-[var(--color-text-secondary)] text-left-forced">
+                    {{ form.email || 'Not set yet' }}
+                  </p>
+                </div>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <span
+                  class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                  :class="isEmailVerified
+                    ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    : 'border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400'"
+                >
+                  {{ isEmailVerified ? 'Verified' : 'Unverified' }}
+                </span>
+                <ChevronDownIcon
+                  class="h-4.5 w-4.5 text-[var(--color-text-muted)] transition-transform duration-200"
+                  :class="{ 'rotate-180': openPanels.email }"
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+            <div
+              v-if="openPanels.email"
+              id="profile-email-panel"
+              data-testid="profile-email-panel"
+              class="border-t border-[var(--color-border-subtle)] dark:border-white/[0.06] p-3 sm:p-4"
+            >
+              <EmailVerificationCard :email="form.email" />
+            </div>
+          </div>
+
+          <!-- Cookie & Tracking Privacy Preferences Dropdown -->
+          <div class="overflow-hidden rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] shadow-sm">
+            <button
+              type="button"
+              data-testid="toggle-privacy-card-btn"
+              :aria-expanded="openPanels.privacy"
+              aria-controls="profile-privacy-panel"
+              class="flex w-full min-h-[60px] items-center justify-between gap-3 px-4 py-3.5 sm:px-5 text-left transition-colors hover:bg-[var(--color-bg-tertiary)]/50 dark:hover:bg-white/[0.03] cursor-pointer"
+              @click="openPanels.privacy = !openPanels.privacy"
+            >
+              <div class="flex min-w-0 items-center gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                  <ShieldCheckIcon class="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-bold text-slate-900 dark:text-white text-left-forced">
+                    Cookie &amp; Tracking Preferences
+                  </p>
+                  <p class="mt-0.5 truncate text-xs text-[var(--color-text-secondary)] text-left-forced">
+                    Manage privacy, analytics &amp; cookie consent
+                  </p>
+                </div>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <span class="rounded-full border border-[var(--color-border)] dark:border-white/10 bg-[var(--color-bg-tertiary)]/70 dark:bg-white/[0.04] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                  Privacy
+                </span>
+                <ChevronDownIcon
+                  class="h-4.5 w-4.5 text-[var(--color-text-muted)] transition-transform duration-200"
+                  :class="{ 'rotate-180': openPanels.privacy }"
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+            <div
+              v-if="openPanels.privacy"
+              id="profile-privacy-panel"
+              data-testid="profile-privacy-panel"
+              class="border-t border-[var(--color-border-subtle)] dark:border-white/[0.06] p-3 sm:p-4"
+            >
+              <UserProfileCookiePreferencesCard />
+            </div>
+          </div>
         </div>
+
         <CustomerProfileActivityCard
           :is-dark="isDark"
           :latest-bookings="history.appointments || []"
@@ -99,6 +190,7 @@ import { useToast } from '../../../core/composables/useToast';
 import { useAuthStore } from '../../auth/store/auth.store';
 import { getStorageUrl } from '@/core/utils/url';
 import { compressImageFile } from '@/shared/utils/compressImage';
+import { ChevronDownIcon, EnvelopeIcon, ShieldCheckIcon } from '@heroicons/vue/24/outline';
 import EmailVerificationCard from '@/shared/components/EmailVerificationCard.vue';
 import UserProfileCookiePreferencesCard from '@/shared/components/UserProfileCookiePreferencesCard.vue';
 import CustomerProfileHeader from '../components/profile/CustomerProfileHeader.vue';
@@ -122,6 +214,10 @@ const form = reactive({
   avatar: null,
 });
 const isEditing = ref(false);
+const openPanels = reactive({
+  email: false,
+  privacy: false,
+});
 const dismissPhoneBanner = ref(false);
 const showCompletePhoneBanner = computed(
   () => !dismissPhoneBanner.value && route?.query?.complete === 'phone' && !String(form.phone || '').trim()
@@ -173,6 +269,9 @@ const cancelEditing = () => {
 };
 
 const scrollToPreferences = () => {
+  if (!isEmailVerified.value) {
+    openPanels.email = true;
+  }
   preferencesRef.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 };
 

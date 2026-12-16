@@ -37,7 +37,7 @@
         >
           <div
             data-testid="customer-profile-avatar"
-            class="h-36 w-36 sm:h-44 sm:w-44 md:h-48 md:w-48 rounded-3xl ring-[3.5px] ring-[var(--color-accent)] shadow-[0_0_36px_rgba(230,118,0,0.28)] overflow-hidden bg-slate-100 dark:bg-[#191B22] transition-transform duration-200 group-hover:scale-[1.02]"
+            class="h-44 w-44 sm:h-52 sm:w-52 md:h-56 md:w-56 rounded-3xl ring-4 ring-[var(--color-accent)] shadow-[0_0_40px_rgba(230,118,0,0.3)] overflow-hidden bg-slate-100 dark:bg-[#191B22] transition-transform duration-200 group-hover:scale-[1.02]"
           >
             <img
               v-if="avatarPreview"
@@ -49,7 +49,7 @@
               @error="$emit('avatar-error')"
             />
             <div v-else class="flex h-full w-full items-center justify-center bg-[var(--color-accent)]/12">
-              <span class="font-display text-4xl sm:text-5xl font-bold text-[var(--color-accent)]">
+              <span class="font-display text-5xl sm:text-6xl font-bold text-[var(--color-accent)]">
                 {{ initials }}
               </span>
             </div>
@@ -57,7 +57,7 @@
 
           <!-- Anchored Camera Action Button -->
           <span
-            class="absolute -bottom-2 -right-2 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl border-2 border-[var(--color-accent)] bg-slate-900 dark:bg-[#14151B] text-white shadow-lg transition-transform duration-200 group-hover:scale-105"
+            class="absolute -bottom-2.5 -right-2.5 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl border-2 border-[var(--color-accent)] bg-slate-900 dark:bg-[#14151B] text-white shadow-lg transition-transform duration-200 group-hover:scale-105"
           >
             <svg
               v-if="uploading"
