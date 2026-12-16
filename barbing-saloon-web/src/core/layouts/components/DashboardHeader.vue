@@ -29,22 +29,21 @@
       </h2>
     </div>
 
-    <div class="flex items-center gap-1 xs:gap-1.5 sm:gap-4 shrink-0">
+    <div class="flex items-center gap-1 xs:gap-1.5 sm:gap-3 shrink-0">
       <div class="flex items-center gap-1 xs:gap-2">
         <!-- Notification Bell -->
         <NotificationBell />
       </div>
 
-      <!-- Mobile Theme Toggle for Customer/Barber (IosTabBar already provides bottom Profile tab) -->
+      <!-- Theme Toggle (available across all dashboards on mobile and desktop) -->
       <div
-        v-if="showMobileThemeToggle"
-        data-test="mobile-theme-toggle"
-        class="flex md:hidden min-h-[44px] items-center pl-0.5"
+        data-test="dashboard-theme-toggle"
+        class="flex min-h-[44px] items-center pl-0.5"
       >
         <ThemeToggleSwitch />
       </div>
 
-      <!-- User Profile Action (always visible on md+, hidden on mobile when replaced by theme toggle) -->
+      <!-- User Profile Action (always visible on md+, hidden on mobile when replaced by bottom tab bar) -->
       <button
         type="button"
         @click="openProfile"

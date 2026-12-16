@@ -65,13 +65,13 @@ describe('DashboardHeader.vue', () => {
     expect(heading.classes()).not.toContain('max-w-[70px]');
     expect(heading.classes()).not.toContain('xs:max-w-[88px]');
 
-    expect(wrapper.find('[data-test="mobile-theme-toggle"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="dashboard-theme-toggle"]').exists()).toBe(true);
     const profileBtn = wrapper.find('button[aria-label="Open profile settings"]');
     expect(profileBtn.classes()).toContain('flex');
     expect(profileBtn.classes()).not.toContain('hidden');
   });
 
-  it('replaces mobile top-right profile avatar with interactive ThemeToggleSwitch while preserving desktop profile pill when showMobileThemeToggle is true', async () => {
+  it('shows interactive ThemeToggleSwitch across mobile and desktop while hiding redundant mobile profile avatar when showMobileThemeToggle is true', async () => {
     const wrapper = mount(DashboardHeader, {
       props: {
         currentRouteName: 'Customer Dashboard',
@@ -83,9 +83,9 @@ describe('DashboardHeader.vue', () => {
       },
     });
 
-    const toggleWrap = wrapper.find('[data-test="mobile-theme-toggle"]');
+    const toggleWrap = wrapper.find('[data-test="dashboard-theme-toggle"]');
     expect(toggleWrap.exists()).toBe(true);
-    expect(toggleWrap.classes()).toContain('md:hidden');
+    expect(toggleWrap.classes()).not.toContain('md:hidden');
 
     const profileBtn = wrapper.find('button[aria-label="Open profile settings"]');
     expect(profileBtn.classes()).toContain('hidden');
@@ -98,19 +98,19 @@ describe('DashboardHeader.vue', () => {
     expect(isDark.value).toBe(!before);
   });
 
-  it('enables mobile header ThemeToggleSwitch on Customer and Barber portals while keeping Admin unchanged', () => {
+  it('renders ThemeToggleSwitch on Customer, Barber, and Admin dashboards', () => {
     const stubs = { DashboardSidebar: true, IosTabBar: true, ConnectionActionNotice: true };
 
     const customerWrapper = mount(CustomerLayout, { global: { stubs } });
     expect(customerWrapper.findComponent(DashboardHeader).props('showMobileThemeToggle')).toBe(true);
-    expect(customerWrapper.find('[data-test="mobile-theme-toggle"]').exists()).toBe(true);
+    expect(customerWrapper.find('[data-test="dashboard-theme-toggle"]').exists()).toBe(true);
 
     const barberWrapper = mount(BarberLayout, { global: { stubs } });
     expect(barberWrapper.findComponent(DashboardHeader).props('showMobileThemeToggle')).toBe(true);
-    expect(barberWrapper.find('[data-test="mobile-theme-toggle"]').exists()).toBe(true);
+    expect(barberWrapper.find('[data-test="dashboard-theme-toggle"]').exists()).toBe(true);
 
     const adminWrapper = mount(AdminLayout, { global: { stubs } });
     expect(adminWrapper.findComponent(DashboardHeader).props('showMobileThemeToggle')).toBe(false);
-    expect(adminWrapper.find('[data-test="mobile-theme-toggle"]').exists()).toBe(false);
+    expect(adminWrapper.find('[data-test="dashboard-theme-toggle"]').exists()).toBe(true);
   });
 });
