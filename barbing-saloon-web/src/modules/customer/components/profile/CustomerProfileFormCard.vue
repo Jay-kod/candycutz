@@ -120,6 +120,39 @@
       </div>
 
       <div class="space-y-1.5">
+        <span
+          id="profile-gender-label"
+          class="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]"
+        >
+          Gender
+        </span>
+        <div
+          role="radiogroup"
+          aria-labelledby="profile-gender-label"
+          class="grid grid-cols-3 gap-2"
+        >
+          <button
+            v-for="option in genderOptions"
+            :key="option.value"
+            type="button"
+            role="radio"
+            :aria-checked="form.gender === option.value"
+            :data-testid="`gender-option-${option.value}`"
+            class="min-h-[44px] rounded-lg md:rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+            :class="form.gender === option.value
+              ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/15 text-[var(--color-accent)] shadow-sm'
+              : 'border-[var(--color-border)] md:border-slate-200 md:dark:border-white/[0.08] bg-[var(--color-bg-primary)] md:bg-slate-50 md:dark:bg-white/[0.04] text-slate-700 dark:text-white/75 hover:border-[var(--color-accent)]/40'"
+            @click="$emit('update:field', { key: 'gender', value: form.gender === option.value ? '' : option.value })"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+        <p class="text-[11px] sm:text-[10px] text-[var(--color-text-secondary)] text-left-forced">
+          Helps our barbers tailor grooming, cuts, and styling to you.
+        </p>
+      </div>
+
+      <div class="space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label
             for="profile-email"
@@ -227,6 +260,12 @@ defineProps({
 });
 
 const emit = defineEmits(['submit', 'pick-avatar', 'remove-avatar', 'avatar-error', 'update:field']);
+
+const genderOptions = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
+];
 
 const handleUsernameInput = (event) => {
   const raw = String(event.target.value ?? '');

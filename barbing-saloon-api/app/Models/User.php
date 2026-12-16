@@ -19,6 +19,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $email
  * @property string|null $username
  * @property string|null $phone
+ * @property string|null $gender
  * @property string|null $avatar
  * @property string|null $cover_image
  * @property string|null $status
@@ -58,6 +59,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'avatar',
         'cover_image',
         'phone',
+        'gender',
         'bio',
         'auth_provider',
         'provider_id',

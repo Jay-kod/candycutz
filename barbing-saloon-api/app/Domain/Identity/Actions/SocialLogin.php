@@ -84,6 +84,11 @@ class SocialLogin
             ?? $userData['phone']
             ?? ''
         )));
+        $gender = $this->normalizeGenderValue((string) (
+            $claims['gender']
+            ?? $userData['gender']
+            ?? ''
+        ));
         $bio = trim((string) (
             $claims['bio']
             ?? $userData['bio']
@@ -108,6 +113,7 @@ class SocialLogin
                 $name,
                 $avatar,
                 $phone,
+                $gender,
                 $bio,
                 $addressData,
                 &$createdUser
@@ -145,6 +151,7 @@ class SocialLogin
                         'username' => $username,
                         'email' => $email !== '' ? $email : "{$generatedHandle}@social.candycutz.com",
                         'phone' => $phone !== '' ? $phone : null,
+                        'gender' => $gender !== '' ? $gender : null,
                         'bio' => $bio !== '' ? $bio : null,
                         'password' => Hash::make(Str::random(32)),
                         'avatar' => $avatar !== '' ? $avatar : null,
@@ -181,6 +188,9 @@ class SocialLogin
                     }
                     if ($phone !== '' && empty($user->phone)) {
                         $updates['phone'] = $phone;
+                    }
+                    if ($gender !== '' && empty($user->gender)) {
+                        $updates['gender'] = $gender;
                     }
                     if ($bio !== '' && empty($user->bio)) {
                         $updates['bio'] = $bio;
@@ -450,7 +460,7 @@ class SocialLogin
             $response = Http::timeout(3)
                 ->withToken($accessToken)
                 ->get('https://people.googleapis.com/v1/people/me', [
-                    'personFields' => 'names,phoneNumbers,addresses,biographies,photos',
+                    'personFields' => 'names,phoneNumbers,addresses,biographies,photos,genders',
                 ]);
 
             if (! $response->successful()) {
@@ -516,7 +526,18 @@ class SocialLogin
                 $enriched['picture'] = trim((string) $primaryPhoto['url']);
             }
 
-            // 5. Primary street address
+            // 5. Primary gender (if shared)
+            $genders = is_array($person['genders'] ?? null) ? $person['genders'] : [];
+            $primaryGender = collect($genders)->first(fn ($g) => is_array($g) && (($g['metadata']['primary'] ?? false) === true))
+                ?? ($genders[0] ?? null);
+            if (is_array($primaryGender)) {
+                $mappedGender = $this->normalizeGenderValue((string) ($primaryGender['value'] ?? ''));
+                if ($mappedGender !== '') {
+                    $enriched['gender'] = $mappedGender;
+                }
+            }
+
+            // 6. Primary street address
             $addresses = is_array($person['addresses'] ?? null) ? $person['addresses'] : [];
             $primaryAddress = collect($addresses)->first(fn ($a) => is_array($a) && (($a['metadata']['primary'] ?? false) === true))
                 ?? ($addresses[0] ?? null);
@@ -539,6 +560,19 @@ class SocialLogin
 
             return [];
         }
+    }
+
+    private function normalizeGenderValue(string $raw): string
+    {
+        $val = strtolower(trim($raw));
+        if (in_array($val, ['male', 'female', 'prefer_not_to_say'], true)) {
+            return $val;
+        }
+        if ($val === 'unspecified' || $val === 'other') {
+            return 'prefer_not_to_say';
+        }
+
+        return '';
     }
 
     private function normalizePhoneValue(string $raw): string

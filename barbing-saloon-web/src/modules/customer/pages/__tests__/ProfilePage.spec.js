@@ -68,8 +68,11 @@ describe('Customer ProfilePage.vue', () => {
                 username: 'damilola_c',
                 email: 'damilola@example.com',
                 phone: '+2348012345678',
+                gender: 'female',
                 bio: 'Low skin fade with crisp lineup.',
                 avatar_url: null,
+                created_at: '2026-01-15T10:00:00Z',
+                appointments_count: 3,
               },
               history: {
                 appointments: [
@@ -125,7 +128,11 @@ describe('Customer ProfilePage.vue', () => {
     });
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Account Settings');
+    expect(wrapper.text()).toContain('Profile');
+    expect(wrapper.text()).toContain('Personal Information');
+    expect(wrapper.text()).toContain('Member since 2026-01-15');
+    expect(wrapper.text()).toContain('Female');
+    expect(wrapper.text()).toContain('3 visits');
     expect(wrapper.text()).toContain('Personal Details');
     expect(wrapper.text()).toContain('Email Verification & Security');
     expect(wrapper.text()).toContain('Cookie & Tracking Preferences');
@@ -137,7 +144,7 @@ describe('Customer ProfilePage.vue', () => {
     expect(wrapper.find('#profile-bio').element.value).toBe('Low skin fade with crisp lineup.');
   });
 
-  it('submits updated profile form details cleanly with @username', async () => {
+  it('submits updated profile form details cleanly with @username and gender', async () => {
     const wrapper = mount(ProfilePage, {
       global: {
         stubs: {
@@ -149,12 +156,14 @@ describe('Customer ProfilePage.vue', () => {
 
     await wrapper.find('#profile-name').setValue('Damilola Updated');
     await wrapper.find('#profile-username').setValue('@damilola_vip');
+    await wrapper.find('[data-testid="gender-option-male"]').trigger('click');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
     expect(client.post).toHaveBeenCalledWith('/customer/profile', expect.any(FormData));
     const submittedFormData = client.post.mock.calls[0][1];
     expect(submittedFormData.get('username')).toBe('@damilola_vip');
+    expect(submittedFormData.get('gender')).toBe('male');
     expect(mockToastSuccess).toHaveBeenCalledWith('Profile updated');
   });
 

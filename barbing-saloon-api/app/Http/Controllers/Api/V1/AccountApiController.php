@@ -44,16 +44,22 @@ class AccountApiController
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'phone' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', 'string', 'in:male,female,prefer_not_to_say'],
             'bio' => ['nullable', 'string', 'max:1000'],
             'username' => ['nullable', 'string', 'max:31'],
             'avatar' => ['nullable', 'image', 'max:5120'],
             'remove_avatar' => ['nullable', 'boolean'],
         ]);
 
+        if (array_key_exists('gender', $validated)) {
+            $trimmedGender = trim((string) ($validated['gender'] ?? ''));
+            $validated['gender'] = $trimmedGender !== '' ? $trimmedGender : null;
+        }
+
         $removeAvatar = $request->boolean('remove_avatar') || $request->input('remove_avatar') === '1' || $request->input('remove_avatar') === 'true';
         $rawAvatarPath = null;
         $changedFields = [];
-        foreach (['name', 'email', 'phone', 'bio'] as $field) {
+        foreach (['name', 'email', 'phone', 'gender', 'bio'] as $field) {
             if (array_key_exists($field, $validated) && (string) $user->{$field} !== (string) $validated[$field]) {
                 $changedFields[] = $field;
             }

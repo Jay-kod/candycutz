@@ -35,6 +35,10 @@ class AuthUserResource extends JsonResource
             'cover_image' => $coverImageUrl,
             'cover_image_url' => $coverImageUrl,
             'phone' => $this->phone,
+            'gender' => $this->gender,
+            'created_at' => $this->created_at instanceof CarbonInterface
+                ? $this->created_at->toIso8601String()
+                : ($this->created_at ? (string) $this->created_at : null),
             'status' => $this->status ?? 'active',
             'is_active' => (bool) $this->is_active,
             'email_verified_at' => $this->email_verified_at instanceof CarbonInterface

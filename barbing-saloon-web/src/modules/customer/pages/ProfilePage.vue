@@ -24,32 +24,45 @@
       <CustomerProfileHeader
         :avatar-preview="avatarPreview"
         :initials="initials"
+        :name="form.name"
+        :email="form.email"
+        :username="form.username"
+        :phone="form.phone"
+        :gender="form.gender"
+        :member-since="memberSince"
+        :is-email-verified="isEmailVerified"
+        :total-bookings="totalBookings"
+        :uploading="saving"
         @pick-avatar="openAvatarPicker"
         @avatar-error="avatarPreview = null"
+        @edit="scrollToEditForm"
+        @open-settings="scrollToPreferences"
       />
       <input ref="avatarInput" type="file" accept="image/*" @change="handleFile" class="hidden" />
 
       <div class="grid gap-4 sm:gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <!-- Personal Info Form -->
-        <CustomerProfileFormCard
-          :form="form"
-          :avatar-preview="avatarPreview"
-          :saving="saving"
-          :status="status"
-          :is-email-verified="isEmailVerified"
-          :can-change-username="canChangeUsername"
-          :can-change-email="canChangeEmail"
-          :username-change-countdown="usernameChangeCountdown"
-          :username-error="usernameError"
-          @submit="submit"
-          @pick-avatar="openAvatarPicker"
-          @remove-avatar="removeAvatar"
-          @avatar-error="avatarPreview = null"
-          @update:field="updateFormField"
-        />
+        <div ref="editFormRef">
+          <CustomerProfileFormCard
+            :form="form"
+            :avatar-preview="avatarPreview"
+            :saving="saving"
+            :status="status"
+            :is-email-verified="isEmailVerified"
+            :can-change-username="canChangeUsername"
+            :can-change-email="canChangeEmail"
+            :username-change-countdown="usernameChangeCountdown"
+            :username-error="usernameError"
+            @submit="submit"
+            @pick-avatar="openAvatarPicker"
+            @remove-avatar="removeAvatar"
+            @avatar-error="avatarPreview = null"
+            @update:field="updateFormField"
+          />
+        </div>
 
         <!-- Right Column: Verification, Privacy & Activity -->
-        <div class="space-y-4 sm:space-y-6">
+        <div ref="preferencesRef" class="space-y-4 sm:space-y-6">
           <EmailVerificationCard :email="form.email" />
           <UserProfileCookiePreferencesCard />
           <CustomerProfileActivityCard
@@ -71,6 +84,7 @@ import { client } from '@/shared/api/client';
 import { useToast } from '../../../core/composables/useToast';
 import { useAuthStore } from '../../auth/store/auth.store';
 import { getStorageUrl } from '@/core/utils/url';
+import { compressImageFile } from '@/shared/utils/compressImage';
 import EmailVerificationCard from '@/shared/components/EmailVerificationCard.vue';
 import UserProfileCookiePreferencesCard from '@/shared/components/UserProfileCookiePreferencesCard.vue';
 import CustomerProfileHeader from '../components/profile/CustomerProfileHeader.vue';
@@ -82,7 +96,16 @@ const route = useRoute?.() || {};
 const toast = useToast();
 const authStore = useAuthStore();
 const { isDark } = useTheme();
-const form = reactive({ name: '', username: '@', email: '', phone: '', bio: '', avatar: null });
+const cachedUser = authStore.user || {};
+const form = reactive({
+  name: cachedUser.name || '',
+  username: formatUsernameForDisplay(cachedUser.username),
+  email: cachedUser.email || '',
+  phone: cachedUser.phone || '',
+  gender: cachedUser.gender || '',
+  bio: '',
+  avatar: null,
+});
 const dismissPhoneBanner = ref(false);
 const showCompletePhoneBanner = computed(
   () => !dismissPhoneBanner.value && route?.query?.complete === 'phone' && !String(form.phone || '').trim()
@@ -92,9 +115,32 @@ const usernameError = ref('');
 const saving = ref(false);
 const history = ref({});
 const originalProfile = ref({});
-const avatarPreview = ref(null);
+const initialAvatarUrl = cachedUser.avatar_url || cachedUser.avatar;
+const avatarPreview = ref(initialAvatarUrl ? getStorageUrl(initialAvatarUrl) : null);
 const avatarInput = ref(null);
+const editFormRef = ref(null);
+const preferencesRef = ref(null);
 const removeAvatarRequested = ref(false);
+
+const memberSince = computed(() => originalProfile.value.created_at || authStore.user?.created_at || '');
+
+const totalBookings = computed(() => {
+  if (typeof originalProfile.value.appointments_count === 'number') {
+    return originalProfile.value.appointments_count;
+  }
+  return Array.isArray(history.value?.appointments) ? history.value.appointments.length : 0;
+});
+
+const scrollToEditForm = () => {
+  editFormRef.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  window.setTimeout(() => {
+    editFormRef.value?.querySelector?.('#profile-name')?.focus?.({ preventScroll: true });
+  }, 250);
+};
+
+const scrollToPreferences = () => {
+  preferencesRef.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+};
 
 const openAvatarPicker = () => {
   avatarInput.value?.click();
@@ -166,15 +212,16 @@ async function handleFile(event) {
   }
 
   removeAvatarRequested.value = false;
-  form.avatar = file;
+  const compressedFile = await compressImageFile(file).catch(() => file);
+  form.avatar = compressedFile;
   const reader = new FileReader();
   reader.onload = (e) => {
     avatarPreview.value = e.target?.result || null;
   };
-  reader.readAsDataURL(file);
+  reader.readAsDataURL(compressedFile);
 
   const uploadData = new FormData();
-  uploadData.append('avatar', file);
+  uploadData.append('avatar', compressedFile);
   saving.value = true;
   try {
     const res = await client.post('/customer/avatar', uploadData);
@@ -236,6 +283,7 @@ async function submit() {
   const payload = new FormData();
   payload.append('name', form.name);
   payload.append('phone', form.phone || '');
+  payload.append('gender', form.gender || '');
   payload.append('username', usernameToSubmit);
   payload.append('email', form.email || '');
   payload.append('bio', form.bio || '');
@@ -273,6 +321,7 @@ async function loadProfile() {
     form.username = formatUsernameForDisplay(profile.username);
     form.email = profile.email || '';
     form.phone = profile.phone || '';
+    form.gender = profile.gender || '';
     form.bio = profile.bio || '';
     history.value = response.data?.data?.history || {};
     const avatarUrl = profile.avatar_url || profile.avatar;
