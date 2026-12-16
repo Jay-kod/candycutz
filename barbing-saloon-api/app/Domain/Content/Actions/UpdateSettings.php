@@ -52,12 +52,54 @@ class UpdateSettings
         }
 
         $this->syncHomeHeroHeight($savedFlat);
+        $this->syncGoogleAuthSettings($savedFlat);
         $this->syncShopLocationAndBranch($savedFlat, $previousCoords->all());
 
         app(SettingsService::class)->clearCache();
         Cache::forget('catalogue.shop_location');
         Cache::forget('mail:runtime_config');
         Cache::forget('mail:resend_runtime_config');
+    }
+
+    /**
+     * Normalize Google OAuth client IDs and keep google_client_ids synchronized
+     * when google_client_id is updated from either the Google Auth or Integrations page.
+     *
+     * @param  array<string, mixed>  $savedFlat
+     */
+    private function syncGoogleAuthSettings(array $savedFlat): void
+    {
+        $hasClientId = array_key_exists('google_client_id', $savedFlat);
+        $hasClientIds = array_key_exists('google_client_ids', $savedFlat);
+
+        if (! $hasClientId && ! $hasClientIds) {
+            return;
+        }
+
+        $primaryId = $hasClientId
+            ? trim((string) ($savedFlat['google_client_id'] ?? ''))
+            : trim((string) (Setting::where('key', 'google_client_id')->value('value') ?? ''));
+
+        if ($hasClientId) {
+            $this->persistSetting('google_client_id', $primaryId, 'social');
+        }
+
+        $rawList = $hasClientIds
+            ? (string) ($savedFlat['google_client_ids'] ?? '')
+            : (string) (Setting::where('key', 'google_client_ids')->value('value') ?? '');
+
+        $ids = array_values(array_filter(array_map('trim', explode(',', $rawList)), fn (string $id): bool => $id !== ''));
+
+        if ($primaryId !== '' && ! in_array($primaryId, $ids, true)) {
+            array_unshift($ids, $primaryId);
+        }
+
+        if ($hasClientId && ! $hasClientIds && $primaryId === '') {
+            $ids = [];
+        }
+
+        $normalizedList = implode(',', array_values(array_unique($ids)));
+        $this->persistSetting('google_client_ids', $normalizedList, 'social');
     }
 
     /**

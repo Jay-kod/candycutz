@@ -4,11 +4,13 @@ import { ref } from 'vue';
 import SocialAuthButtons from '../SocialAuthButtons.vue';
 
 const mockGoogleSignIn = vi.fn();
+const mockGoogleEnabled = ref(true);
 const mockSocialBusy = ref(false);
 const mockSocialError = ref('');
 
 vi.mock('../../composables/useSocialAuth', () => ({
   useSocialAuth: () => ({
+    googleEnabled: mockGoogleEnabled,
     googleSignIn: mockGoogleSignIn,
     socialBusy: mockSocialBusy,
     socialError: mockSocialError,
@@ -18,6 +20,7 @@ vi.mock('../../composables/useSocialAuth', () => ({
 describe('SocialAuthButtons.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGoogleEnabled.value = true;
     mockSocialBusy.value = false;
     mockSocialError.value = '';
   });
@@ -74,5 +77,12 @@ describe('SocialAuthButtons.vue', () => {
     const wrapper = mount(SocialAuthButtons);
 
     expect(wrapper.text()).toContain('Google sign-in was blocked by this browser.');
+  });
+
+  it('hides Google auth section when googleEnabled is false', () => {
+    mockGoogleEnabled.value = false;
+    const wrapper = mount(SocialAuthButtons);
+
+    expect(wrapper.find('[data-testid="social-auth-buttons"]').exists()).toBe(false);
   });
 });

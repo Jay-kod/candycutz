@@ -45,7 +45,7 @@
       </div>
 
       <!-- Footer CTA -->
-      <div class="pt-4 border-t border-theme-border">
+      <div class="pt-4 border-t border-theme-border flex flex-wrap items-center justify-between gap-3">
         <button 
           @click="$emit('save')" 
           :disabled="saving" 
@@ -54,12 +54,20 @@
           <ArrowPathIcon v-if="saving" class="h-4 w-4 animate-spin" />
           <span>{{ saving ? 'Saving Google Settings...' : 'Save Google Settings' }}</span>
         </button>
+
+        <RouterLink
+          to="/admin/google-auth"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2.5 text-xs font-bold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition-colors"
+        >
+          Open Google API &amp; Users Page →
+        </RouterLink>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { RouterLink } from 'vue-router';
 import { 
   GlobeAltIcon, 
   ArrowPathIcon

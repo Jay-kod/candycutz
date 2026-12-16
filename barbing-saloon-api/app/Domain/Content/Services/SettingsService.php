@@ -62,6 +62,14 @@ class SettingsService
                 FILTER_VALIDATE_BOOLEAN
             );
             $merged['google_auth_enabled'] = $googleEnabled ? 'true' : 'false';
+            $envGoogleClientId = trim((string) config('services.google.client_id', ''));
+            if (trim((string) ($merged['google_client_id'] ?? '')) === '' && $envGoogleClientId !== '') {
+                $merged['google_client_id'] = $envGoogleClientId;
+                if (! isset($merged['social']) || ! is_array($merged['social'])) {
+                    $merged['social'] = [];
+                }
+                $merged['social']['google_client_id'] = $envGoogleClientId;
+            }
             if (! $googleEnabled) {
                 unset($merged['google_client_id'], $merged['google_client_ids']);
                 if (isset($merged['social']) && is_array($merged['social'])) {
@@ -129,6 +137,33 @@ class SettingsService
             $merged['terms_version'] = $flat['terms_version'] ?? (string) config('consent.terms_version');
             $merged['privacy_version'] = $flat['privacy_version'] ?? (string) config('consent.privacy_version');
             $merged['cookie_policy_version'] = $flat['cookie_policy_version'] ?? (string) config('consent.cookie_policy_version');
+
+            $googleEnabled = filter_var(
+                $flat['google_auth_enabled'] ?? true,
+                FILTER_VALIDATE_BOOLEAN
+            );
+            $merged['google_auth_enabled'] = $googleEnabled ? 'true' : 'false';
+            if ($googleEnabled) {
+                $resolvedGoogleClientId = trim((string) ($flat['google_client_id'] ?? ''));
+                if ($resolvedGoogleClientId === '') {
+                    $resolvedGoogleClientId = trim((string) config('services.google.client_id', ''));
+                }
+                if ($resolvedGoogleClientId !== '') {
+                    $merged['google_client_id'] = $resolvedGoogleClientId;
+                    if (! isset($merged['social']) || ! is_array($merged['social'])) {
+                        $merged['social'] = [];
+                    }
+                    $merged['social']['google_client_id'] = $resolvedGoogleClientId;
+                }
+            } else {
+                unset($merged['google_client_id'], $merged['google_client_ids']);
+                if (isset($merged['social']) && is_array($merged['social'])) {
+                    unset(
+                        $merged['social']['google_client_id'],
+                        $merged['social']['google_client_ids']
+                    );
+                }
+            }
 
             $demoLoginEnabled = filter_var(
                 $flat['demo_login_enabled'] ?? true,

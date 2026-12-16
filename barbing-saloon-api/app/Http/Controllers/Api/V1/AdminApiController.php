@@ -944,9 +944,10 @@ class AdminApiController
             );
         }
 
-        $clientId = trim((string) ($request->input('client_id')
-            ?: Setting::query()->where('key', 'google_client_id')->value('value')
-            ?: config('services.google.client_id', '')));
+        $dbClientId = trim((string) (Setting::query()->where('key', 'google_client_id')->value('value') ?? ''));
+        $envClientId = trim((string) config('services.google.client_id', ''));
+        $clientId = trim((string) ($request->input('client_id') ?: $dbClientId ?: $envClientId));
+        $storageSource = $dbClientId !== '' ? 'database' : ($envClientId !== '' ? 'environment' : 'unsaved');
 
         if ($clientId === '') {
             return ApiResponse::error(
@@ -994,6 +995,7 @@ class AdminApiController
             return ApiResponse::success([
                 'connected' => true,
                 'client_id' => $clientId,
+                'storage_source' => $storageSource,
                 'issuer' => $discovery['issuer'],
                 'authorization_endpoint' => $discovery['authorization_endpoint'],
                 'token_endpoint' => $discovery['token_endpoint'],

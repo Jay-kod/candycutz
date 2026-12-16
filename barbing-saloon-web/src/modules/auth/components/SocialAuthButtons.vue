@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full my-2.5 sm:my-4" data-testid="social-auth-buttons">
+  <div v-if="isGoogleVisible" class="w-full my-2.5 sm:my-4" data-testid="social-auth-buttons">
     <div class="flex items-center gap-3 mb-2 sm:mb-3.5">
       <div class="flex-1 h-px bg-theme-border/60"></div>
       <span class="text-[10px] uppercase tracking-wider text-theme-muted font-semibold shrink-0">{{ label }}</span>
@@ -7,7 +7,7 @@
     </div>
 
     <!-- Error message if social auth fails -->
-    <p v-if="socialError" class="bg-red-500/10 border border-red-500/30 rounded-xl p-2.5 text-xs text-red-400 font-medium mb-2.5 flex items-center gap-2">
+    <p v-if="socialError" role="alert" class="bg-red-500/10 border border-red-500/30 rounded-xl p-2.5 text-xs text-red-400 font-medium mb-2.5 flex items-center gap-2">
       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-red-400" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
       </svg>
@@ -15,7 +15,6 @@
     </p>
 
     <button
-      v-if="!googleButtonRendered"
       type="button"
       @click="googleSignIn"
       :disabled="socialBusy"
@@ -49,17 +48,11 @@
         {{ socialBusy ? 'Connecting to Google...' : displayButtonText }}
       </span>
     </button>
-    <div
-      v-show="googleButtonRendered"
-      ref="googleButtonContainer"
-      class="flex w-full min-h-[44px] items-center justify-center overflow-hidden rounded-lg"
-      data-testid="google-signin-container"
-    ></div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { useSocialAuth } from '../composables/useSocialAuth';
 
 const props = defineProps({
@@ -73,9 +66,8 @@ const props = defineProps({
   },
 });
 
-const { socialBusy, socialError, googleSignIn, renderGoogleButton } = useSocialAuth();
-const googleButtonContainer = ref(null);
-const googleButtonRendered = ref(false);
+const { googleEnabled, socialBusy, socialError, googleSignIn } = useSocialAuth();
+const isGoogleVisible = computed(() => (googleEnabled ? googleEnabled.value !== false : true));
 const displayButtonText = computed(() => {
   if (props.buttonText) {
     return props.buttonText;
@@ -84,30 +76,5 @@ const displayButtonText = computed(() => {
     return 'Sign up with Google';
   }
   return 'Continue with Google';
-});
-
-let checkTimer;
-onMounted(async () => {
-  await nextTick();
-  if (typeof renderGoogleButton !== 'function') {
-    return;
-  }
-  await renderGoogleButton(googleButtonContainer.value);
-
-  let elapsed = 0;
-  checkTimer = setInterval(() => {
-    elapsed += 500;
-    const renderedButton = googleButtonContainer.value?.querySelector('[role="button"], .nsm7Bb-HzV7m-LgbsSe');
-    if (renderedButton) {
-      googleButtonRendered.value = true;
-      clearInterval(checkTimer);
-    } else if (elapsed >= 8000) {
-      clearInterval(checkTimer);
-    }
-  }, 500);
-});
-
-onBeforeUnmount(() => {
-  clearInterval(checkTimer);
 });
 </script>

@@ -64,20 +64,51 @@
             </span>
           </div>
 
-          <div class="mt-6">
-            <label for="google-client-id" class="mb-2 block text-xs font-bold uppercase tracking-wider text-theme-muted">
-              Google Web Client ID
-            </label>
-            <input
-              id="google-client-id"
-              v-model="googleClientId"
-              type="text"
-              class="w-full rounded-xl border border-theme-border bg-theme-bg px-4 py-3 font-mono text-sm text-theme-text outline-none focus:border-admin"
-              placeholder="1234567890-abcdef.apps.googleusercontent.com"
-            />
-            <p class="mt-2 text-xs text-theme-muted">
-              The client ID is public. Do not enter the Google client secret in this page.
-            </p>
+          <div class="mt-6 space-y-5">
+            <div>
+              <label for="google-client-id" class="mb-2 block text-xs font-bold uppercase tracking-wider text-theme-muted">
+                Google Web Client ID
+              </label>
+              <input
+                id="google-client-id"
+                v-model="googleClientId"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                class="w-full rounded-xl border border-theme-border bg-theme-bg px-4 py-3 font-mono text-sm text-theme-text outline-none focus:border-admin"
+                placeholder="1234567890-abcdef.apps.googleusercontent.com"
+              />
+              <p class="mt-2 text-xs text-theme-muted">
+                This Web Client ID is public and stored in the database <code class="rounded bg-theme-bg px-1.5 py-0.5 font-mono text-[11px]">settings</code> table (<code class="rounded bg-theme-bg px-1.5 py-0.5 font-mono text-[11px]">social.google_client_id</code>). Never enter your Google Client Secret here.
+              </p>
+            </div>
+
+            <div>
+              <label for="google-extra-client-ids" class="mb-2 block text-xs font-bold uppercase tracking-wider text-theme-muted">
+                Additional Allowed Client IDs <span class="font-normal normal-case text-theme-muted">(Optional — Mobile / Android / iOS)</span>
+              </label>
+              <input
+                id="google-extra-client-ids"
+                v-model="extraGoogleClientIds"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                class="w-full rounded-xl border border-theme-border bg-theme-bg px-4 py-3 font-mono text-xs text-theme-text outline-none focus:border-admin"
+                placeholder="android-client-id.apps.googleusercontent.com, ios-client-id.apps.googleusercontent.com"
+              />
+              <p class="mt-1.5 text-xs text-theme-muted">
+                Comma-separated extra OAuth Client IDs allowed by <code class="rounded bg-theme-bg px-1.5 py-0.5 font-mono text-[11px]">POST /api/v1/auth/social-login</code>. The primary Web Client ID above is always included automatically.
+              </p>
+            </div>
+
+            <div class="rounded-xl border border-theme-border bg-theme-bg/70 p-4 text-xs text-theme-muted">
+              <p class="font-bold uppercase tracking-wider text-theme-text">How Google Login Works &amp; Is Stored</p>
+              <ul class="mt-2 space-y-1.5 list-disc pl-4">
+                <li><strong class="text-theme-text">Storage:</strong> Saved in DB <code class="font-mono">settings</code> (<code class="font-mono">google_client_id</code>, <code class="font-mono">google_client_ids</code>, <code class="font-mono">google_auth_enabled</code>) with optional <code class="font-mono">GOOGLE_CLIENT_ID</code> server env fallback.</li>
+                <li><strong class="text-theme-text">Public delivery:</strong> Served to Login &amp; Register pages via <code class="font-mono">GET /api/v1/settings</code> only while Google sign-in is enabled.</li>
+                <li><strong class="text-theme-text">Verification:</strong> Backend verifies every Google token with Google's <code class="font-mono">tokeninfo</code> endpoint, enforces strict Client ID audience matching, and issues a normal Sanctum session token.</li>
+              </ul>
+            </div>
           </div>
 
           <div class="mt-5 flex items-center justify-between rounded-xl border border-theme-border bg-theme-bg px-4 py-3">
@@ -147,35 +178,64 @@
         </section>
 
         <aside class="rounded-2xl border border-blue-500/20 bg-blue-500/[0.05] p-5 sm:p-6">
-          <h2 class="text-lg font-bold text-theme-text">Google Cloud setup</h2>
-          <ol class="mt-5 space-y-4 text-sm text-theme-muted">
+          <h2 class="text-lg font-bold text-theme-text">Google Cloud Console Setup</h2>
+          <p class="mt-1 text-xs text-theme-muted">
+            Copy these exact values into your Google Cloud OAuth 2.0 Web Client so Continue with Google works on Login &amp; Register.
+          </p>
+
+          <div class="mt-4 space-y-2.5 rounded-xl border border-blue-500/20 bg-theme-surface p-3.5">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-theme-muted">Authorized JavaScript Origin</p>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <code class="truncate font-mono text-xs text-theme-text">{{ windowLocationOrigin }}</code>
+                <button
+                  type="button"
+                  class="shrink-0 rounded-lg border border-theme-border bg-theme-bg px-2.5 py-1 text-[11px] font-bold text-theme-text hover:border-admin"
+                  @click="copyValue(windowLocationOrigin, 'Authorized JavaScript Origin')"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+            <div class="border-t border-theme-border/60 pt-2.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-theme-muted">Authorized Redirect URI (Optional / Fallback)</p>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <code class="truncate font-mono text-xs text-theme-text">{{ windowLocationOrigin }}</code>
+                <button
+                  type="button"
+                  class="shrink-0 rounded-lg border border-theme-border bg-theme-bg px-2.5 py-1 text-[11px] font-bold text-theme-text hover:border-admin"
+                  @click="copyValue(windowLocationOrigin, 'Authorized Redirect URI')"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <ol class="mt-5 space-y-3.5 text-sm text-theme-muted">
             <li class="flex gap-3">
               <span class="step-number">1</span>
-              <span>Open <strong class="text-theme-text">console.cloud.google.com</strong> and create or select a project.</span>
+              <span>Open <strong class="text-theme-text">console.cloud.google.com</strong> and create or select your project.</span>
             </li>
             <li class="flex gap-3">
               <span class="step-number">2</span>
-              <span>Go to <strong class="text-theme-text">APIs &amp; Services → OAuth consent screen</strong> and choose External.</span>
+              <span>Go to <strong class="text-theme-text">Google Auth Platform → Branding / Audience</strong> (or <strong class="text-theme-text">OAuth consent screen</strong>) and set User Type to <strong class="text-theme-text">External</strong>, then publish the app to <strong class="text-theme-text">In production</strong> (or add test users while in Testing).</span>
             </li>
             <li class="flex gap-3">
               <span class="step-number">3</span>
-              <span>Add the app name, support email, and developer contact. Add your domain under Authorized domains.</span>
+              <span>Go to <strong class="text-theme-text">Clients → Create Client → Web application</strong>.</span>
             </li>
             <li class="flex gap-3">
               <span class="step-number">4</span>
-              <span>Open <strong class="text-theme-text">Credentials → Create credentials → OAuth client ID</strong>, then select Web application.</span>
-            </li>
-            <li class="flex gap-3">
-              <span class="step-number">5</span>
               <span>
-                Add every exact origin to <strong class="text-theme-text">Authorized JavaScript origins</strong>.
-                Include <code>http://127.0.0.1:5173</code> for local testing and
-                <code>{{ windowLocationOrigin }}</code> for the current ngrok or production domain.
+                Under <strong class="text-theme-text">Authorized JavaScript origins</strong>, paste
+                <code class="break-all rounded bg-theme-surface px-1 py-0.5 font-mono text-xs text-theme-text">{{ windowLocationOrigin }}</code>
+                (and <code class="rounded bg-theme-surface px-1 py-0.5 font-mono text-xs text-theme-text">http://localhost:5173</code> for local dev).
               </span>
             </li>
             <li class="flex gap-3">
-              <span class="step-number">6</span>
-              <span>Copy the generated Web Client ID into the field on the left, then save it.</span>
+              <span class="step-number">5</span>
+              <span>Copy the generated <strong class="text-theme-text">Client ID</strong> (ending in <code class="font-mono text-xs">.apps.googleusercontent.com</code>), paste it on the left, and click <strong class="text-theme-text">Save Google connection</strong>.</span>
             </li>
           </ol>
         </aside>
@@ -324,11 +384,34 @@ const loading = ref(false);
 const saving = ref(false);
 const testing = ref(false);
 const googleClientId = ref('');
+const extraGoogleClientIds = ref('');
 const googleAuthEnabled = ref(true);
 const customers = ref([]);
 const activeFilter = ref('all');
 const testResult = ref(null);
 const windowLocationOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+
+function extractApiError(error, fallback) {
+  const data = error?.response?.data;
+  if (typeof data?.message === 'string' && data.message.trim()) return data.message;
+  if (typeof data?.error === 'string' && data.error.trim()) return data.error;
+  if (typeof data?.error?.message === 'string' && data.error.message.trim()) return data.error.message;
+  if (typeof data?.data?.message === 'string' && data.data.message.trim()) return data.data.message;
+  return fallback;
+}
+
+async function copyValue(value, label) {
+  if (!value || typeof navigator === 'undefined' || !navigator.clipboard) {
+    toast.error(`Could not copy ${label}`);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(value);
+    toast.success(`${label} copied`);
+  } catch {
+    toast.error(`Could not copy ${label}`);
+  }
+}
 
 const usageFilters = [
   { label: 'All', value: 'all' },
@@ -464,11 +547,17 @@ async function loadPage() {
       client.get('/admin/customers'),
     ]);
     const settings = settingsResponse.data?.data || settingsResponse.data || {};
-    googleClientId.value = settings.google_client_id || '';
+    const primaryId = String(settings.google_client_id || '').trim();
+    googleClientId.value = primaryId;
+    const allIds = String(settings.google_client_ids || '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => id && id !== primaryId);
+    extraGoogleClientIds.value = allIds.join(', ');
     googleAuthEnabled.value = String(settings.google_auth_enabled ?? 'true').toLowerCase() === 'true';
     customers.value = customersResponse.data?.data || [];
   } catch (error) {
-    toast.error(error?.response?.data?.message || 'Failed to load Google authentication data');
+    toast.error(extractApiError(error, 'Failed to load Google authentication data'));
   } finally {
     loading.value = false;
   }
@@ -476,14 +565,14 @@ async function loadPage() {
 
 function loadGoogleIdentityScript() {
   return new Promise((resolve) => {
-    if (window.google?.accounts?.id) {
+    if (window.google?.accounts?.oauth2 || window.google?.accounts?.id) {
       resolve(true);
       return;
     }
 
-    const existing = document.querySelector('script[data-candycutz-google-identity]');
+    const existing = document.querySelector('script[data-candycutz-google-identity], script[src="https://accounts.google.com/gsi/client"]');
     if (existing) {
-      existing.addEventListener('load', () => resolve(Boolean(window.google?.accounts?.id)), { once: true });
+      existing.addEventListener('load', () => resolve(Boolean(window.google?.accounts?.oauth2 || window.google?.accounts?.id)), { once: true });
       existing.addEventListener('error', () => resolve(false), { once: true });
       return;
     }
@@ -493,7 +582,7 @@ function loadGoogleIdentityScript() {
     script.async = true;
     script.defer = true;
     script.dataset.candycutzGoogleIdentity = 'true';
-    script.onload = () => resolve(Boolean(window.google?.accounts?.id));
+    script.onload = () => resolve(Boolean(window.google?.accounts?.oauth2 || window.google?.accounts?.id));
     script.onerror = () => resolve(false);
     document.head.appendChild(script);
   });
@@ -526,7 +615,7 @@ async function testConnection() {
     if (!browserReady) {
       testResult.value = {
         connected: false,
-        message: 'The Google Identity Services script could not load in this browser.',
+        message: 'The Google Identity Services script could not load in this browser (check network or ad-blocker).',
         tested_at: new Date().toLocaleString(),
       };
       toast.error('Google connection test failed');
@@ -534,21 +623,18 @@ async function testConnection() {
     }
 
     const data = response.data?.data || response.data || {};
+    const popupReady = Boolean(window.google?.accounts?.oauth2?.initTokenClient);
     testResult.value = {
       connected: data.connected === true,
-      message: data.message || 'Google connection verified.',
+      message: `${data.message || 'Google connection verified.'}${popupReady ? ' Browser OAuth popup client is ready.' : ''}`,
       browser_ready: browserReady,
       tested_at: new Date().toLocaleString(),
     };
     toast.success('Google connection is active and running');
   } catch (error) {
-    const data = error?.response?.data?.data;
     testResult.value = {
       connected: false,
-      message: error?.response?.data?.error
-        || error?.response?.data?.message
-        || data?.message
-        || 'Google connection test failed.',
+      message: extractApiError(error, 'Google connection test failed.'),
       tested_at: new Date().toLocaleString(),
     };
     toast.error(testResult.value.message);
@@ -571,34 +657,54 @@ async function unlinkGoogleCustomer(customer) {
     toast.success('Google account link removed');
     await loadPage();
   } catch (error) {
-    toast.error(error?.response?.data?.error || error?.response?.data?.message || 'Failed to unlink Google account');
+    toast.error(extractApiError(error, 'Failed to unlink Google account'));
   }
 }
 
 async function saveConnection() {
   const clientId = googleClientId.value.trim();
-  if (!clientId) {
-    toast.error('Enter a Google Web Client ID');
+  const extraIds = extraGoogleClientIds.value
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+  if (googleAuthEnabled.value && !clientId) {
+    toast.error('Enter a Google Web Client ID before enabling Google sign-in');
     return;
   }
-  if (!clientId.endsWith('.apps.googleusercontent.com')) {
-    toast.error('Enter a valid Google OAuth Web Client ID');
+  if (clientId && !clientId.endsWith('.apps.googleusercontent.com')) {
+    toast.error('Enter a valid Google OAuth Web Client ID ending in .apps.googleusercontent.com');
     return;
   }
+  const invalidExtra = extraIds.find((id) => !id.endsWith('.apps.googleusercontent.com'));
+  if (invalidExtra) {
+    toast.error(`Invalid additional Client ID: ${invalidExtra}`);
+    return;
+  }
+
+  const combinedIds = Array.from(new Set([clientId, ...extraIds].filter(Boolean)));
 
   saving.value = true;
   try {
     await client.post('/admin/settings', {
       settings: {
         google_client_id: clientId,
-        google_client_ids: clientId,
+        google_client_ids: combinedIds.join(','),
         google_auth_enabled: googleAuthEnabled.value ? 'true' : 'false',
       },
     });
-    toast.success('Google Authentication connection saved');
-    await testConnection();
+    toast.success(
+      googleAuthEnabled.value
+        ? 'Google Authentication connection saved'
+        : 'Google Authentication disabled and saved'
+    );
+    if (googleAuthEnabled.value && clientId) {
+      await testConnection();
+    } else {
+      testResult.value = null;
+    }
   } catch (error) {
-    toast.error(error?.response?.data?.message || 'Failed to save Google Authentication');
+    toast.error(extractApiError(error, 'Failed to save Google Authentication'));
   } finally {
     saving.value = false;
   }

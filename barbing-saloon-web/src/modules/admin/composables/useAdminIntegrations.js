@@ -22,6 +22,7 @@ export function useAdminIntegrations() {
     mail_from: '',
     mail_from_name: 'CandyCutz',
     google_client_id: '',
+    google_auth_enabled: 'true',
     apple_client_id: '',
     apple_team_id: '',
     apple_key_id: '',
@@ -78,6 +79,7 @@ export function useAdminIntegrations() {
     form.mail_from = s.mail_from || '';
     form.mail_from_name = s.mail_from_name || 'CandyCutz';
     form.google_client_id = s.google_client_id || '';
+    form.google_auth_enabled = String(s.google_auth_enabled ?? 'true').toLowerCase() === 'false' ? 'false' : 'true';
     form.apple_client_id = s.apple_client_id || '';
     form.apple_team_id = s.apple_team_id || '';
     form.apple_key_id = s.apple_key_id || '';
@@ -106,13 +108,22 @@ export function useAdminIntegrations() {
   const saveIntegrations = async (serviceName = 'Integration') => {
     saving.value = true;
     try {
+      const payload = { ...form };
+      if (typeof payload.google_client_id === 'string') {
+        payload.google_client_id = payload.google_client_id.trim();
+      }
       await client.post('/admin/settings', {
-        settings: { ...form },
+        settings: payload,
       });
       toast.success(`${serviceName} settings saved successfully`);
     } catch (error) {
       console.error('[AdminIntegrations] Failed to save settings:', error);
-      const msg = error?.response?.data?.error || error?.response?.data?.message || 'Failed to save settings';
+      const data = error?.response?.data;
+      const msg =
+        (typeof data?.message === 'string' && data.message) ||
+        (typeof data?.error === 'string' && data.error) ||
+        data?.error?.message ||
+        'Failed to save settings';
       toast.error(msg);
     } finally {
       saving.value = false;

@@ -37,10 +37,11 @@ class SocialLogin
     public function execute(array $data): array
     {
         $provider = strtolower(trim($data['provider'] ?? 'google'));
-        $idToken = trim($data['id_token'] ?? '');
+        $idToken = trim((string) ($data['id_token'] ?? ''));
+        $accessToken = trim((string) ($data['access_token'] ?? ''));
         $deviceName = $data['device_name'] ?? 'web-client';
 
-        if (empty($idToken)) {
+        if ($idToken === '' && $accessToken === '') {
             throw new RuntimeException('Social ID token is required.');
         }
 
@@ -54,7 +55,9 @@ class SocialLogin
             }
         }
 
-        $claims = $this->verifyAndDecodeIdToken($provider, $idToken);
+        $claims = $idToken !== ''
+            ? $this->verifyAndDecodeIdToken($provider, $idToken)
+            : $this->verifyAndDecodeAccessToken($provider, $accessToken);
 
         $providerId = (string) ($claims['sub'] ?? '');
         $email = strtolower(trim((string) ($claims['email'] ?? '')));
@@ -298,6 +301,10 @@ class SocialLogin
 
                 // Verify audience matches our configured client IDs
                 $allowedIds = $this->allowedGoogleClientIds();
+                if (empty($allowedIds) && ! app()->environment('local', 'testing')) {
+                    Log::warning('Google Sign-In rejected because no Google Client ID is configured');
+                    throw new RuntimeException('Google sign-in is not configured yet. Please contact the salon or sign in with email.');
+                }
                 if (! empty($allowedIds) && ! in_array($data['aud'] ?? '', $allowedIds, true)) {
                     Log::warning('Google token audience mismatch', [
                         'aud' => $data['aud'] ?? 'missing',
@@ -311,6 +318,69 @@ class SocialLogin
             throw $e;
         } catch (Exception $e) {
             Log::warning('Google TokenInfo verification failed: '.$e->getMessage());
+        }
+
+        throw new RuntimeException('Could not verify Google credentials. Please try signing in with email.');
+    }
+
+    /**
+     * Verify a Google OAuth2 access token (from GIS Token Client popup) via
+     * Google's tokeninfo audience check and OpenID userinfo endpoint.
+     *
+     * @return array<string, mixed>
+     */
+    protected function verifyAndDecodeAccessToken(string $provider, string $accessToken): array
+    {
+        if ($provider !== 'google') {
+            throw new RuntimeException("Access-token authentication is not supported for {$provider}.");
+        }
+
+        try {
+            $tokenInfoResponse = Http::timeout(5)->get('https://oauth2.googleapis.com/tokeninfo', [
+                'access_token' => $accessToken,
+            ]);
+
+            if (! $tokenInfoResponse->successful()) {
+                throw new RuntimeException('Could not verify Google session. Please try again.');
+            }
+
+            $tokenInfo = $tokenInfoResponse->json();
+            if (! is_array($tokenInfo)) {
+                throw new RuntimeException('Invalid Google token verification response.');
+            }
+
+            $allowedIds = $this->allowedGoogleClientIds();
+            if (empty($allowedIds) && ! app()->environment('local', 'testing')) {
+                Log::warning('Google OAuth access token rejected because no Google Client ID is configured');
+                throw new RuntimeException('Google sign-in is not configured yet. Please contact the salon or sign in with email.');
+            }
+
+            $tokenAudience = (string) ($tokenInfo['aud'] ?? $tokenInfo['azp'] ?? '');
+            if (! empty($allowedIds) && ! in_array($tokenAudience, $allowedIds, true)) {
+                Log::warning('Google access token audience mismatch', [
+                    'aud' => $tokenAudience !== '' ? $tokenAudience : 'missing',
+                ]);
+                throw new RuntimeException('Google token audience does not match this application.');
+            }
+
+            $userInfoResponse = Http::timeout(5)
+                ->withToken($accessToken)
+                ->get('https://openidconnect.googleapis.com/v1/userinfo');
+
+            if (! $userInfoResponse->successful()) {
+                throw new RuntimeException('Could not retrieve your Google profile. Please try again.');
+            }
+
+            $claims = $userInfoResponse->json();
+            if (! is_array($claims) || empty($claims['sub'])) {
+                throw new RuntimeException('Google profile response is missing a subject identifier.');
+            }
+
+            return $claims;
+        } catch (RuntimeException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::warning('Google OAuth access token verification failed: '.$e->getMessage());
         }
 
         throw new RuntimeException('Could not verify Google credentials. Please try signing in with email.');

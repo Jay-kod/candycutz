@@ -60,7 +60,8 @@ class AuthApiController
     {
         $validated = $request->validate([
             'provider' => ['required', 'string', 'in:google,apple'],
-            'id_token' => ['required', 'string'],
+            'id_token' => ['nullable', 'required_without:access_token', 'string'],
+            'access_token' => ['nullable', 'required_without:id_token', 'string'],
             'device_name' => ['nullable', 'string', 'max:50'],
             'user_data' => ['nullable', 'array'],
         ]);

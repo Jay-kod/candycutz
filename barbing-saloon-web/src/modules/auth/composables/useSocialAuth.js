@@ -14,14 +14,27 @@ export function useSocialAuth() {
   const { socialLogin, redirectAfterLogin } = useAuth();
 
   const googleClientId = ref('');
+  const googleEnabled = ref(true);
   const appleClientId = ref('');
   const googleScriptLoaded = ref(false);
   const appleScriptLoaded = ref(false);
   const socialBusy = ref(false);
   const socialError = ref('');
 
-  const googleConfigured = computed(() => googleClientId.value !== '');
+  const googleConfigured = computed(() => googleEnabled.value && googleClientId.value !== '');
   const appleConfigured = computed(() => appleClientId.value !== '');
+
+  function extractErrorMessage(error, fallback) {
+    const data = error?.response?.data;
+    if (typeof data?.message === 'string' && data.message.trim()) return data.message;
+    if (typeof data?.error === 'string' && data.error.trim()) return data.error;
+    if (typeof data?.error?.message === 'string' && data.error.message.trim()) return data.error.message;
+    return fallback;
+  }
+
+  function hasGoogleSdk() {
+    return Boolean(win.google?.accounts?.oauth2?.initTokenClient || win.google?.accounts?.id);
+  }
 
   function loadScript(src, onLoad) {
     const existing = document.querySelector(`script[data-candycutz-src="${src}"]`);
@@ -33,7 +46,7 @@ export function useSocialAuth() {
         existing.addEventListener('error', () => {
           existing.dataset.candycutzFailed = 'true';
         }, { once: true });
-        if (win.google?.accounts?.id && src === GOOGLE_SCRIPT) {
+        if (hasGoogleSdk() && src === GOOGLE_SCRIPT) {
           existing.dataset.candycutzLoaded = 'true';
           onLoad();
         }
@@ -57,7 +70,13 @@ export function useSocialAuth() {
   function loadConfig() {
     const loadOnce = () => publicApi.settings().then((res) => {
       const s = res.data?.data || res.data || {};
-      googleClientId.value = String(s.google_client_id || s.social?.google_client_id || '').trim();
+      const rawEnabled = s.google_auth_enabled ?? s.social?.google_auth_enabled;
+      googleEnabled.value = rawEnabled === undefined || rawEnabled === null
+        ? true
+        : String(rawEnabled).toLowerCase() !== 'false' && rawEnabled !== false && rawEnabled !== '0';
+      googleClientId.value = googleEnabled.value
+        ? String(s.google_client_id || s.social?.google_client_id || '').trim()
+        : '';
       appleClientId.value = String(s.apple_client_id || s.social?.apple_client_id || '').trim();
       if (googleClientId.value) {
         loadScript(GOOGLE_SCRIPT, () => {
@@ -83,7 +102,7 @@ export function useSocialAuth() {
 
   function ensureGoogleReady() {
     return new Promise((resolve) => {
-      if (win.google?.accounts?.id) {
+      if (hasGoogleSdk()) {
         resolve(true);
         return;
       }
@@ -97,107 +116,147 @@ export function useSocialAuth() {
         settled = true;
         resolve(ready);
       };
-      loadScript(GOOGLE_SCRIPT, () => finish(Boolean(win.google?.accounts?.id)));
+      loadScript(GOOGLE_SCRIPT, () => finish(hasGoogleSdk()));
       const deadline = setInterval(() => {
-        if (win.google?.accounts?.id) {
+        if (hasGoogleSdk()) {
           clearInterval(deadline);
           finish(true);
         }
       }, 100);
       setTimeout(() => {
         clearInterval(deadline);
-        finish(Boolean(win.google?.accounts?.id));
+        finish(hasGoogleSdk());
       }, 10000);
     });
   }
 
   async function googleSignIn() {
+    socialError.value = '';
     if (!googleClientId.value) {
       await loadConfig();
+    }
+    if (!googleEnabled.value) {
+      socialError.value = 'Google sign-in is currently disabled. Please sign in with your email and password.';
+      return;
     }
     if (!googleClientId.value) {
       handleUnconfigured('Google');
       return;
     }
     socialBusy.value = true;
-    socialError.value = '';
     const ready = await ensureGoogleReady();
     if (!ready) {
-      socialError.value = 'Could not load Google Sign-In. Please try again.';
+      socialError.value = 'Could not load Google Sign-In. Please check your internet connection or disable ad-blockers and try again.';
       socialBusy.value = false;
       return;
     }
     try {
+      // Primary flow: OAuth 2.0 Account Chooser popup (reliable across desktop, mobile, Safari, Firefox, and Incognito)
+      if (win.google?.accounts?.oauth2?.initTokenClient) {
+        const tokenClient = win.google.accounts.oauth2.initTokenClient({
+          client_id: googleClientId.value,
+          scope: 'openid email profile',
+          callback: (response) => {
+            if (response?.error) {
+              if (response.error !== 'access_denied') {
+                socialError.value = 'Google sign-in could not be completed. Please try again.';
+              }
+              socialBusy.value = false;
+              return;
+            }
+            if (!response?.access_token) {
+              socialError.value = 'Google did not return an access token. Please try again.';
+              socialBusy.value = false;
+              return;
+            }
+            handleCredential({ access_token: response.access_token }, 'google');
+          },
+          error_callback: (err) => {
+            if (err?.type === 'popup_failed_to_open') {
+              socialError.value = 'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.';
+            } else if (err?.type && err.type !== 'popup_closed') {
+              socialError.value = 'Could not complete Google sign-in. Please try again.';
+            }
+            socialBusy.value = false;
+          },
+        });
+        tokenClient.requestAccessToken({ prompt: 'select_account' });
+        return;
+      }
+
+      // Fallback flow: Google Identity Services ID token prompt
       win.google.accounts.id.initialize({
         client_id: googleClientId.value,
-        callback: (response) => handleCredential(response.credential, 'google'),
+        callback: (response) => handleCredential({ id_token: response.credential }, 'google'),
         ux_mode: 'popup',
         auto_select: false,
       });
       win.google.accounts.id.prompt((notification) => {
         if (notification?.getNotDisplayedReason?.()) {
-          socialError.value = 'Google sign-in was blocked by this browser (private/incognito mode or third-party cookies disabled). Please use a normal window or sign in with email.';
+          socialError.value = 'Google sign-in was blocked by this browser. Please allow popups or sign in with email.';
         }
         socialBusy.value = false;
       });
-    } catch (error) {
+    } catch {
       socialError.value = 'Could not start Google sign-in. Please try again.';
       socialBusy.value = false;
     }
   }
 
-  async function renderGoogleButton(container) {
-    if (!container) return;
+  async function renderGoogleButton(container, options = {}) {
+    if (!container) return false;
     if (!googleClientId.value) {
       await loadConfig();
     }
-    if (!googleClientId.value) {
-      handleUnconfigured('Google');
-      return;
+    if (!googleEnabled.value || !googleClientId.value) {
+      return false;
     }
     const ready = await ensureGoogleReady();
-    if (!ready) {
-      socialError.value = 'Could not load Google Sign-In. Please try again.';
-      return;
+    if (!ready || !win.google?.accounts?.id) {
+      return false;
     }
 
     try {
       container.replaceChildren();
       win.google.accounts.id.initialize({
         client_id: googleClientId.value,
-        callback: (response) => handleCredential(response.credential, 'google'),
+        callback: (response) => handleCredential({ id_token: response.credential }, 'google'),
         ux_mode: 'popup',
         auto_select: false,
       });
+      const measuredWidth = container.offsetWidth || container.parentElement?.clientWidth || 320;
       win.google.accounts.id.renderButton(container, {
         type: 'standard',
         theme: 'outline',
         size: 'large',
         shape: 'pill',
-        text: 'continue_with',
-        width: Math.min(Math.max(container.offsetWidth || 260, 180), 400),
+        text: options.text || 'continue_with',
+        width: Math.min(Math.max(measuredWidth, 220), 400),
       });
-    } catch (error) {
-      socialError.value = 'Could not start Google sign-in. Please try again.';
+      return true;
+    } catch {
+      return false;
     }
   }
 
   function handleUnconfigured(provider) {
-    socialError.value = `${provider} sign-in isn't configured yet. Add your ${provider} credentials in Admin → Integrations.`;
+    socialError.value = `${provider} sign-in isn't configured yet. Add your ${provider} Web Client ID in Admin → Google Authentication.`;
   }
 
-  async function handleCredential(credential, provider) {
+  async function handleCredential(tokenPayload, provider) {
     socialBusy.value = true;
     socialError.value = '';
     try {
-      await socialLogin({
-        provider,
-        id_token: credential,
-        user_data: {},
-      });
-      await router.push(redirectAfterLogin());
+      const payload = typeof tokenPayload === 'string'
+        ? { provider, id_token: tokenPayload, user_data: {} }
+        : { provider, ...tokenPayload, user_data: {} };
+      await socialLogin(payload);
+      await router.push(redirectAfterLogin('/customer/dashboard'));
     } catch (error) {
-      socialError.value = error?.response?.data?.error || 'Could not sign you in with this provider. Please try again.';
+      socialError.value = extractErrorMessage(
+        error,
+        'Could not sign you in with this provider. Please try again.'
+      );
     } finally {
       socialBusy.value = false;
     }
@@ -276,6 +335,7 @@ export function useSocialAuth() {
   onMounted(loadConfig);
 
   return {
+    googleEnabled,
     googleConfigured,
     appleConfigured,
     socialBusy,
