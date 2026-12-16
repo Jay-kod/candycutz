@@ -14,7 +14,7 @@
       ></div>
 
       <div
-        class="relative w-full max-w-md rounded-3xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-2xl overflow-hidden animate-fade-in text-center"
+        class="relative mx-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-theme-border bg-theme-surface p-6 sm:p-8 shadow-2xl animate-fade-in text-center"
         @click.stop
       >
         <!-- Top accent rim -->

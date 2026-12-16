@@ -3,7 +3,7 @@
     v-if="isOpen"
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
   >
-    <div class="relative w-full max-w-md rounded-2xl border border-theme-border bg-theme-bg p-6 shadow-2xl space-y-4">
+    <div class="relative mx-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-theme-border bg-theme-bg p-5 sm:p-6 shadow-2xl space-y-4">
       <div class="flex items-center gap-3">
         <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400">
           <TrashIcon class="w-5 h-5" />

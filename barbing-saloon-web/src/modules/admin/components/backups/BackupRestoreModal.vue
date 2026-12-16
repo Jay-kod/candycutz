@@ -38,7 +38,7 @@ defineEmits(['close', 'restore'])
       ></div>
 
       <!-- Modal Content -->
-      <div class="relative w-full max-w-md bg-theme-surface border border-rose-500/30 rounded-2xl p-6 shadow-2xl z-10 space-y-5 animate-fade-in">
+      <div class="relative mx-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-theme-surface border border-rose-500/30 rounded-2xl p-5 sm:p-6 shadow-2xl z-10 space-y-5 animate-fade-in">
         <!-- Header -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">

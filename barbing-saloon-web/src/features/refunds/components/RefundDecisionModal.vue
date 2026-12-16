@@ -1,6 +1,6 @@
 <template>
-  <div v-if="refund" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-    <div class="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+  <div v-if="refund" class="fixed inset-0 z-[9998] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+    <div class="mx-auto w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
       <h3 class="text-lg font-bold text-zinc-900 dark:text-white">
         {{ mode === 'manual' ? 'Complete Manual Bank Refund' : 'Review Refund Request' }}
       </h3>

@@ -19,12 +19,10 @@
         <Transition name="scale">
           <div
             v-if="isOpen"
-            class="relative w-full max-w-[390px] overflow-hidden rounded-2xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#141418] p-6 text-center shadow-2xl shadow-slate-900/10 dark:shadow-black/80 transition-all max-sm:fixed max-sm:bottom-0 max-sm:inset-x-0 max-sm:rounded-b-none max-sm:rounded-t-[28px] max-sm:pb-safe"
+            data-testid="confirm-modal-card"
+            class="relative mx-auto w-full max-w-[390px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#141418] p-6 text-center shadow-2xl shadow-slate-900/10 dark:shadow-black/80 transition-all"
             @click.stop
           >
-            <!-- iOS Mobile Grabber Handle -->
-            <div class="sm:hidden w-9 h-1 bg-theme-muted/30 rounded-full mx-auto -mt-2 mb-4 shrink-0" />
-
             <!-- Top luminous accent rim -->
             <div
               class="absolute top-0 left-1/4 right-1/4 h-[2px] rounded-full blur-[0.5px] transition-all duration-300"
@@ -80,7 +78,7 @@
               <h3 class="font-sans text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-2">
                 {{ resTheme.title }}
               </h3>
-              <p class="text-sm text-slate-600 dark:text-gray-400 leading-relaxed mb-4 px-2">
+              <p class="text-center text-sm text-slate-600 dark:text-gray-400 leading-relaxed mb-4 px-2">
                 {{ resTheme.message }}
               </p>
 
@@ -177,7 +175,7 @@
               <h3 class="font-sans text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-2">
                 {{ title }}
               </h3>
-              <p class="text-sm text-slate-600 dark:text-gray-400 leading-relaxed mb-6 px-2">
+              <p class="text-center text-sm text-slate-600 dark:text-gray-400 leading-relaxed mb-6 px-2">
                 {{ message }}
               </p>
 
