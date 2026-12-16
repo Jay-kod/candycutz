@@ -921,3 +921,181 @@ a:not(.btn):not([role="button"]):active,
     display: none;
   }
 }
+
+/* ============================================================
+   CandyCutz Global Styled Select & Dropdown System (Light & Dark)
+   - Upgrades every <select> dropdown across Public, Customer,
+     Barber, Admin, and Super Admin portals automatically.
+   - Uses native CSS customizable select (appearance: base-select)
+     with clean Light/Dark fallback for non-supporting browsers.
+   ============================================================ */
+select:not([multiple]):not([size]) {
+  cursor: pointer;
+  color-scheme: light;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+[data-theme="dark"] select:not([multiple]):not([size]),
+.dark select:not([multiple]):not([size]) {
+  color-scheme: dark;
+}
+
+select:not([multiple]):not([size]):focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(230, 118, 0, 0.16);
+}
+
+select:not([multiple]):not([size]) option {
+  background-color: #ffffff;
+  color: #111827;
+}
+
+[data-theme="dark"] select:not([multiple]):not([size]) option,
+.dark select:not([multiple]):not([size]) option {
+  background-color: #161820;
+  color: #f3f4f6;
+}
+
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size]) {
+    align-items: center;
+  }
+
+  select:not([multiple]):not([size])::picker-icon {
+    color: var(--color-text-muted);
+    margin-inline-start: auto;
+    padding-inline-start: 0.5rem;
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms ease;
+  }
+
+  select:not([multiple]):not([size]):open::picker-icon {
+    transform: rotate(180deg);
+    color: var(--color-accent);
+  }
+
+  /* Avoid double chevrons on selects that already render a custom icon with appearance-none */
+  select.appearance-none:not([multiple]):not([size])::picker-icon {
+    display: none;
+  }
+
+  select:not([multiple]):not([size])::picker(select) {
+    border-radius: 16px;
+    border: 1px solid rgba(17, 24, 39, 0.1);
+    background-color: #ffffff;
+    color: #111827;
+    padding: 6px;
+    margin-block: 6px;
+    min-width: anchor-size(width);
+    max-height: min(300px, 50dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow:
+      0 20px 44px -12px rgba(17, 24, 39, 0.2),
+      0 4px 12px -2px rgba(17, 24, 39, 0.06);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  select:not([multiple]):not([size]):open::picker(select) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    select:not([multiple]):not([size]):open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+
+  [data-theme="dark"] select:not([multiple]):not([size])::picker(select),
+  .dark select:not([multiple]):not([size])::picker(select) {
+    border-color: rgba(255, 255, 255, 0.12);
+    background-color: #161820;
+    color: #f3f4f6;
+    box-shadow:
+      0 24px 56px -12px rgba(0, 0, 0, 0.86),
+      0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  }
+
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5625rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #1f2937;
+    background-color: transparent;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  [data-theme="dark"] select:not([multiple]):not([size]) option,
+  .dark select:not([multiple]):not([size]) option {
+    color: #e5e7eb;
+    background-color: transparent;
+  }
+
+  select:not([multiple]):not([size]) option[value=""],
+  select:not([multiple]):not([size]) option:disabled {
+    color: #9ca3af;
+  }
+
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible {
+    background-color: rgba(230, 118, 0, 0.1);
+    color: #111827;
+    outline: none;
+  }
+
+  [data-theme="dark"] select:not([multiple]):not([size]) option:hover,
+  .dark select:not([multiple]):not([size]) option:hover,
+  [data-theme="dark"] select:not([multiple]):not([size]) option:focus-visible,
+  .dark select:not([multiple]):not([size]) option:focus-visible {
+    background-color: rgba(255, 136, 0, 0.16);
+    color: #ffffff;
+  }
+
+  select:not([multiple]):not([size]) option:checked {
+    background-color: rgba(230, 118, 0, 0.14);
+    color: #b45309;
+    font-weight: 600;
+  }
+
+  [data-theme="dark"] select:not([multiple]):not([size]) option:checked,
+  .dark select:not([multiple]):not([size]) option:checked {
+    background-color: rgba(255, 136, 0, 0.2);
+    color: #ffb829;
+  }
+
+  select:not([multiple]):not([size]) option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--color-accent);
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    select:not([multiple]):not([size])::picker(select),
+    select:not([multiple]):not([size])::picker-icon {
+      transition: none !important;
+    }
+  }
+}
