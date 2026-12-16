@@ -204,15 +204,6 @@
                   Tested {{ testResult.tested_at }}
                 </p>
               </div>
-              <a
-                href="https://console.cloud.google.com/apis/library/people.googleapis.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors sm:col-span-2"
-              >
-                <span>Enable Google People API (for Phone &amp; Address import)</span>
-                <span aria-hidden="true">↗</span>
-              </a>
             </div>
           </div>
         </section>
@@ -313,15 +304,6 @@
                   Copy
                 </button>
               </div>
-              <a
-                href="https://console.cloud.google.com/apis/library/people.googleapis.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors sm:col-span-2"
-              >
-                <span>Enable Google People API (for Phone &amp; Address import)</span>
-                <span aria-hidden="true">↗</span>
-              </a>
             </div>
           </div>
 
@@ -396,114 +378,403 @@
                   — {{ customer.is_email_verified ? 'verified' : 'unverified' }}
                 </span>
               </p>
-              <a
-                href="https://console.cloud.google.com/apis/library/people.googleapis.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors sm:col-span-2"
-              >
-                <span>Enable Google People API (for Phone &amp; Address import)</span>
-                <span aria-hidden="true">↗</span>
-              </a>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="overflow-hidden rounded-2xl border border-theme-border bg-theme-surface">
-        <div class="flex flex-col gap-3 border-b border-theme-border p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 class="text-lg font-bold text-theme-text">Authentication usage</h2>
-            <p class="mt-1 text-xs text-theme-muted">Customers classified by their registration method.</p>
+      <section class="overflow-hidden rounded-2xl border border-theme-border bg-theme-surface shadow-sm">
+        <!-- Header & Controls -->
+        <div class="space-y-4 border-b border-theme-border p-5 sm:p-6">
+          <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <h2 class="text-lg font-bold tracking-tight text-theme-text">Authentication usage</h2>
+                  <span class="rounded-full border border-theme-border bg-theme-bg px-2.5 py-0.5 text-[11px] font-bold text-theme-muted">
+                    {{ filteredUsers.length }} {{ filteredUsers.length === 1 ? 'customer' : 'customers' }}
+                  </span>
+                </div>
+                <p class="mt-1 text-xs text-theme-muted">
+                  Customers classified by registration method, email verification status, and booking activity.
+                </p>
+              </div>
+            </div>
+
+            <!-- Search + Sort -->
+            <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div class="relative flex-1 sm:w-64">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-theme-muted"
+                  aria-hidden="true"
+                >
+                  <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+                </svg>
+                <input
+                  v-model="searchQuery"
+                  type="search"
+                  placeholder="Search name, email, or phone..."
+                  aria-label="Search customers"
+                  class="w-full rounded-xl border border-theme-border bg-theme-bg py-2 pl-9 pr-8 text-xs text-theme-text placeholder:text-theme-muted/70 outline-none transition-colors focus:border-admin"
+                />
+                <button
+                  v-if="searchQuery"
+                  type="button"
+                  aria-label="Clear search"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-theme-muted hover:text-theme-text"
+                  @click="searchQuery = ''"
+                >
+                  ×
+                </button>
+              </div>
+
+              <select
+                v-model="sortBy"
+                aria-label="Sort customers"
+                class="rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs font-semibold text-theme-text outline-none transition-colors focus:border-admin"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="name">Name (A–Z)</option>
+                <option value="bookings">Most bookings</option>
+              </select>
+            </div>
           </div>
-          <div class="flex rounded-xl border border-theme-border p-1">
+
+          <!-- Filter Pills with Live Counts -->
+          <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-theme-border/80 bg-theme-bg/60 p-1.5">
             <button
               v-for="filter in usageFilters"
               :key="filter.value"
               type="button"
-              class="rounded-lg px-3 py-2 text-xs font-bold"
-              :class="activeFilter === filter.value ? 'bg-admin text-obsidian' : 'text-theme-muted'"
-              @click="activeFilter = filter.value"
+              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all"
+              :class="activeFilter === filter.value
+                ? 'bg-admin text-obsidian shadow-sm'
+                : 'text-theme-muted hover:bg-theme-surface hover:text-theme-text'"
+              @click="activeFilter = filter.value; currentPage = 1"
             >
-              {{ filter.label }}
+              <span>{{ filter.label }}</span>
+              <span
+                class="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
+                :class="activeFilter === filter.value
+                  ? 'bg-black/15 text-obsidian'
+                  : 'bg-theme-surface text-theme-muted border border-theme-border/70'"
+              >
+                {{ filterCount(filter.value) }}
+              </span>
             </button>
           </div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left">
-            <thead>
-              <tr class="border-b border-theme-border text-[10px] uppercase tracking-wider text-theme-muted">
-                <th class="px-5 py-3">Customer</th>
-                <th class="px-5 py-3">Email</th>
-                <th class="px-5 py-3">Email status</th>
-                <th class="px-5 py-3">Authentication</th>
-                <th class="px-5 py-3">Joined</th>
-                <th class="px-5 py-3 text-right">Control</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="customer in filteredUsers" :key="customer.id" class="border-b border-theme-border/60 last:border-0">
-                <td class="px-5 py-4">
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm font-semibold text-theme-text">{{ customer.name || 'Unnamed customer' }}</span>
-                    <span
-                      v-if="duplicateNameCount(customer) > 1"
-                      class="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-red-700 dark:text-red-400"
-                      :title="`${duplicateNameCount(customer)} users share this name`"
-                    >
-                      {{ duplicateNameCount(customer) }} users
-                    </span>
-                  </div>
-                </td>
-                <td class="px-5 py-4 text-sm text-theme-muted">{{ customer.email || '—' }}</td>
-                <td class="px-5 py-4">
-                  <span
-                    class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase"
-                    :class="customer.is_email_verified
-                      ? 'border border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-400'
-                      : 'border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400'"
-                  >
-                    {{ customer.is_email_verified ? 'Verified' : 'Unverified' }}
-                  </span>
-                  <p v-if="customer.email_verified_at" class="mt-1 text-[10px] text-theme-muted">
-                    {{ formatDate(customer.email_verified_at) }}
-                  </p>
-                </td>
-                <td class="px-5 py-4">
-                  <span
-                    class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase"
-                    :class="providerLabel(customer).className"
-                  >
-                    {{ providerLabel(customer).label }}
-                  </span>
-                </td>
-                <td class="px-5 py-4 text-xs text-theme-muted">{{ formatDate(customer.created_at) }}</td>
-                <td class="px-5 py-4 text-right">
-                  <button
-                    v-if="String(customer.auth_provider || '').toLowerCase() === 'google'"
-                    type="button"
-                    class="rounded-lg border border-red-500/30 px-3 py-2 text-[10px] font-bold uppercase text-red-700 dark:text-red-400 hover:bg-red-500/10"
-                    @click="unlinkGoogleCustomer(customer)"
-                  >
-                    Unlink
-                  </button>
-                  <span v-else class="text-[10px] text-theme-muted">—</span>
-                </td>
-              </tr>
-              <tr v-if="!filteredUsers.length">
-                <td colspan="6" class="px-5 py-10 text-center text-sm text-theme-muted">No customers match this filter.</td>
-              </tr>
-            </tbody>
-          </table>
+        <!-- Loading Skeleton -->
+        <div v-if="loading && !customers.length" class="divide-y divide-theme-border/60 p-5">
+          <div v-for="n in 4" :key="n" class="flex items-center justify-between gap-4 py-3.5 animate-pulse">
+            <div class="flex items-center gap-3">
+              <div class="h-10 w-10 rounded-full bg-theme-border/50"></div>
+              <div class="space-y-2">
+                <div class="h-3.5 w-32 rounded bg-theme-border/50"></div>
+                <div class="h-2.5 w-24 rounded bg-theme-border/40"></div>
+              </div>
+            </div>
+            <div class="hidden sm:block h-3 w-44 rounded bg-theme-border/40"></div>
+            <div class="h-6 w-20 rounded-full bg-theme-border/50"></div>
+            <div class="h-6 w-24 rounded-full bg-theme-border/50"></div>
+          </div>
         </div>
+
+        <template v-else>
+          <!-- Desktop Table -->
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-theme-border bg-theme-bg/50 text-[10px] font-bold uppercase tracking-[0.14em] text-theme-muted">
+                  <th class="px-5 py-3.5">Customer</th>
+                  <th class="px-5 py-3.5">Email</th>
+                  <th class="px-5 py-3.5">Email status</th>
+                  <th class="px-5 py-3.5">Authentication</th>
+                  <th class="px-5 py-3.5">Joined &amp; Activity</th>
+                  <th class="px-5 py-3.5 text-right">Control</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-theme-border/60">
+                <tr
+                  v-for="customer in paginatedUsers"
+                  :key="customer.id"
+                  class="group transition-colors hover:bg-theme-bg/50"
+                >
+                  <!-- Customer: Avatar + Name + Phone -->
+                  <td class="px-5 py-4">
+                    <div class="flex items-center gap-3">
+                      <div
+                        class="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border text-xs font-bold"
+                        :class="isGoogleCustomer(customer)
+                          ? 'border-blue-500/35 bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                          : 'border-theme-border bg-theme-bg text-theme-text'"
+                      >
+                        <img
+                          v-if="customer.avatar && !failedAvatars[customer.id]"
+                          :src="customer.avatar"
+                          :alt="customer.name || 'Customer avatar'"
+                          class="h-full w-full object-cover"
+                          loading="lazy"
+                          @error="failedAvatars[customer.id] = true"
+                        />
+                        <span v-else>{{ customerInitials(customer) }}</span>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          <span class="truncate text-sm font-semibold text-theme-text">
+                            {{ customer.name || 'Unnamed customer' }}
+                          </span>
+                          <span
+                            v-if="duplicateNameCount(customer) > 1"
+                            class="shrink-0 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-red-700 dark:text-red-400"
+                            :title="`${duplicateNameCount(customer)} users share this name`"
+                          >
+                            {{ duplicateNameCount(customer) }} users
+                          </span>
+                        </div>
+                        <p class="mt-0.5 text-xs text-theme-muted">
+                          {{ formatPhone(customer.phone) }}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- Email with click-to-copy -->
+                  <td class="px-5 py-4">
+                    <button
+                      v-if="customer.email"
+                      type="button"
+                      class="group/email inline-flex max-w-[240px] items-center gap-1.5 rounded-lg px-2 py-1 -mx-2 text-left text-sm text-theme-muted transition-colors hover:bg-theme-bg hover:text-theme-text"
+                      :title="`Copy ${customer.email}`"
+                      @click="copyValue(customer.email, 'Customer email')"
+                    >
+                      <span class="truncate">{{ customer.email }}</span>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        class="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover/email:opacity-80"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12A1.5 1.5 0 0117 6.622V12.5a1.5 1.5 0 01-1.5 1.5h-1v-3.379a3 3 0 00-.879-2.121L10.5 5.379A3 3 0 008.379 4.5H7v-1z" />
+                        <path d="M4.5 6A1.5 1.5 0 003 7.5v9A1.5 1.5 0 004.5 18h7a1.5 1.5 0 001.5-1.5v-5.879a1.5 1.5 0 00-.44-1.06L9.44 6.439A1.5 1.5 0 008.378 6H4.5z" />
+                      </svg>
+                    </button>
+                    <span v-else class="text-sm text-theme-muted">—</span>
+                  </td>
+
+                  <!-- Email Status -->
+                  <td class="px-5 py-4">
+                    <div class="inline-flex flex-col items-start gap-1">
+                      <span
+                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                        :class="customer.is_email_verified
+                          ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                          : 'border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'"
+                      >
+                        <span
+                          class="h-1.5 w-1.5 rounded-full"
+                          :class="customer.is_email_verified ? 'bg-emerald-400' : 'bg-amber-400'"
+                        ></span>
+                        {{ customer.is_email_verified ? 'Verified' : 'Unverified' }}
+                      </span>
+                      <span class="text-[11px] text-theme-muted">
+                        {{ customer.email_verified_at ? formatDate(customer.email_verified_at) : 'Awaiting verification' }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <!-- Authentication Provider -->
+                  <td class="px-5 py-4">
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                      :class="providerLabel(customer).className"
+                    >
+                      <svg
+                        v-if="isGoogleCustomer(customer)"
+                        viewBox="0 0 24 24"
+                        class="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      >
+                        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                      </svg>
+                      <svg
+                        v-else
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        class="h-3.5 w-3.5 shrink-0 opacity-75"
+                        aria-hidden="true"
+                      >
+                        <path d="M3 4a2 2 0 00-2 2v1.161l8.441 4.221a1.25 1.25 0 001.118 0L19 7.162V6a2 2 0 00-2-2H3z" />
+                        <path d="M19 8.839l-7.77 3.885a2.75 2.75 0 01-2.46 0L1 8.839V14a2 2 0 002 2h14a2 2 0 002-2V8.839z" />
+                      </svg>
+                      <span>{{ providerLabel(customer).label }}</span>
+                    </span>
+                  </td>
+
+                  <!-- Joined & Bookings -->
+                  <td class="px-5 py-4">
+                    <p class="text-xs font-semibold text-theme-text">{{ formatDate(customer.created_at) }}</p>
+                    <p class="mt-0.5 text-[11px] text-theme-muted">
+                      {{ bookingSummary(customer) }}
+                    </p>
+                  </td>
+
+                  <!-- Control -->
+                  <td class="px-5 py-4 text-right">
+                    <button
+                      v-if="isGoogleCustomer(customer)"
+                      type="button"
+                      class="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/[0.06] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-red-700 transition-colors hover:border-red-500/50 hover:bg-red-500/15 dark:text-red-400"
+                      @click="unlinkGoogleCustomer(customer)"
+                    >
+                      <span>Unlink</span>
+                    </button>
+                    <span
+                      v-else
+                      class="inline-flex items-center rounded-lg border border-theme-border/60 bg-theme-bg/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-theme-muted"
+                    >
+                      Password
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card List -->
+          <div v-if="paginatedUsers.length" class="divide-y divide-theme-border/60 md:hidden">
+            <article
+              v-for="customer in paginatedUsers"
+              :key="`mobile-${customer.id}`"
+              class="space-y-3 p-4"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border text-xs font-bold"
+                    :class="isGoogleCustomer(customer)
+                      ? 'border-blue-500/35 bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                      : 'border-theme-border bg-theme-bg text-theme-text'"
+                  >
+                    <img
+                      v-if="customer.avatar && !failedAvatars[customer.id]"
+                      :src="customer.avatar"
+                      :alt="customer.name || 'Customer avatar'"
+                      class="h-full w-full object-cover"
+                      loading="lazy"
+                      @error="failedAvatars[customer.id] = true"
+                    />
+                    <span v-else>{{ customerInitials(customer) }}</span>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-bold text-theme-text">{{ customer.name || 'Unnamed customer' }}</p>
+                    <button
+                      v-if="customer.email"
+                      type="button"
+                      class="block max-w-full truncate text-left text-xs text-theme-muted hover:text-theme-text"
+                      @click="copyValue(customer.email, 'Customer email')"
+                    >
+                      {{ customer.email }}
+                    </button>
+                  </div>
+                </div>
+                <button
+                  v-if="isGoogleCustomer(customer)"
+                  type="button"
+                  class="shrink-0 rounded-lg border border-red-500/30 bg-red-500/[0.06] px-2.5 py-1 text-[10px] font-bold uppercase text-red-700 dark:text-red-400"
+                  @click="unlinkGoogleCustomer(customer)"
+                >
+                  Unlink
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase"
+                  :class="customer.is_email_verified
+                    ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    : 'border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'"
+                >
+                  <span class="h-1.5 w-1.5 rounded-full" :class="customer.is_email_verified ? 'bg-emerald-400' : 'bg-amber-400'"></span>
+                  {{ customer.is_email_verified ? 'Verified' : 'Unverified' }}
+                </span>
+                <span
+                  class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase"
+                  :class="providerLabel(customer).className"
+                >
+                  {{ providerLabel(customer).label }}
+                </span>
+                <span class="text-[11px] text-theme-muted">{{ formatPhone(customer.phone) }}</span>
+              </div>
+
+              <div class="flex items-center justify-between border-t border-theme-border/40 pt-2 text-[11px] text-theme-muted">
+                <span>Joined {{ formatDate(customer.created_at) }}</span>
+                <span>{{ bookingSummary(customer) }}</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Empty State -->
+          <div v-if="!filteredUsers.length" class="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <p class="text-sm font-semibold text-theme-text">No customers match your current view.</p>
+            <p class="mt-1 text-xs text-theme-muted">Try adjusting the filter pill or clearing the search query.</p>
+            <button
+              v-if="activeFilter !== 'all' || searchQuery.trim()"
+              type="button"
+              class="mt-4 rounded-xl border border-theme-border bg-theme-bg px-4 py-2 text-xs font-bold text-theme-text hover:border-admin"
+              @click="activeFilter = 'all'; searchQuery = ''; currentPage = 1"
+            >
+              Reset filters
+            </button>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div
+            v-if="totalPages > 1"
+            class="flex flex-col gap-2 border-t border-theme-border bg-theme-bg/40 px-5 py-3.5 text-xs text-theme-muted sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>
+              Showing <strong class="text-theme-text">{{ pageStart }}–{{ pageEnd }}</strong> of
+              <strong class="text-theme-text">{{ filteredUsers.length }}</strong> customers
+            </span>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                :disabled="currentPage <= 1"
+                class="rounded-lg border border-theme-border bg-theme-surface px-3 py-1.5 text-xs font-bold text-theme-text disabled:cursor-not-allowed disabled:opacity-40"
+                @click="currentPage--"
+              >
+                Previous
+              </button>
+              <span class="px-1 font-semibold text-theme-text">{{ currentPage }} / {{ totalPages }}</span>
+              <button
+                type="button"
+                :disabled="currentPage >= totalPages"
+                class="rounded-lg border border-theme-border bg-theme-surface px-3 py-1.5 text-xs font-bold text-theme-text disabled:cursor-not-allowed disabled:opacity-40"
+                @click="currentPage++"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </template>
       </section>
     </div>
   </AdminLayout>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import client from '@/shared/api/client';
 import { useToast } from '@/core/composables/useToast';
@@ -520,6 +791,11 @@ const googleAuthEnabled = ref(true);
 const googleRequestExtendedProfile = ref(true);
 const customers = ref([]);
 const activeFilter = ref('all');
+const searchQuery = ref('');
+const sortBy = ref('newest');
+const currentPage = ref(1);
+const PAGE_SIZE = 10;
+const failedAvatars = reactive({});
 const testResult = ref(null);
 const windowLocationOrigin = typeof window !== 'undefined' ? window.location.origin : '';
 const resolvedApiBase = String(client?.defaults?.baseURL || '/api/v1').replace(/\/+$/, '');
@@ -648,31 +924,107 @@ function customersForDuplicateName(normalizedName) {
 }
 
 const filteredUsers = computed(() => {
-  if (activeFilter.value === 'google') return googleUsers.value;
-  if (activeFilter.value === 'local') return localUsers.value;
-  if (activeFilter.value === 'verified') return verifiedUsers.value;
-  if (activeFilter.value === 'unverified') return unverifiedUsers.value;
-  if (activeFilter.value === 'duplicate_names') {
-    return customers.value.filter(customer => duplicateNameCount(customer) > 1);
+  let list = customers.value;
+  if (activeFilter.value === 'google') list = googleUsers.value;
+  else if (activeFilter.value === 'local') list = localUsers.value;
+  else if (activeFilter.value === 'verified') list = verifiedUsers.value;
+  else if (activeFilter.value === 'unverified') list = unverifiedUsers.value;
+  else if (activeFilter.value === 'duplicate_names') {
+    list = customers.value.filter(customer => duplicateNameCount(customer) > 1);
   }
-  return customers.value;
+
+  const query = searchQuery.value.trim().toLowerCase();
+  if (query) {
+    list = list.filter((customer) => {
+      const name = String(customer.name || '').toLowerCase();
+      const email = String(customer.email || '').toLowerCase();
+      const phone = String(customer.phone || '').toLowerCase();
+      return name.includes(query) || email.includes(query) || phone.includes(query);
+    });
+  }
+
+  const sorted = [...list];
+  if (sortBy.value === 'oldest') {
+    sorted.sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime());
+  } else if (sortBy.value === 'name') {
+    sorted.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  } else if (sortBy.value === 'bookings') {
+    sorted.sort((a, b) => Number(b.total_bookings || 0) - Number(a.total_bookings || 0));
+  } else {
+    sorted.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+  }
+
+  return sorted;
 });
+
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredUsers.value.length / PAGE_SIZE)));
+
+const paginatedUsers = computed(() => {
+  const safePage = Math.min(currentPage.value, totalPages.value);
+  const start = (safePage - 1) * PAGE_SIZE;
+  return filteredUsers.value.slice(start, start + PAGE_SIZE);
+});
+
+const pageStart = computed(() => (filteredUsers.value.length ? (currentPage.value - 1) * PAGE_SIZE + 1 : 0));
+const pageEnd = computed(() => Math.min(currentPage.value * PAGE_SIZE, filteredUsers.value.length));
+
+watch([searchQuery, sortBy, activeFilter], () => {
+  currentPage.value = 1;
+});
+
+function filterCount(value) {
+  if (value === 'google') return googleUsers.value.length;
+  if (value === 'local') return localUsers.value.length;
+  if (value === 'verified') return verifiedUsers.value.length;
+  if (value === 'unverified') return unverifiedUsers.value.length;
+  if (value === 'duplicate_names') {
+    return customers.value.filter(customer => duplicateNameCount(customer) > 1).length;
+  }
+  return customers.value.length;
+}
+
+function isGoogleCustomer(customer) {
+  return String(customer?.auth_provider || '').toLowerCase() === 'google';
+}
+
+function customerInitials(customer) {
+  const source = String(customer?.name || customer?.email || '?').trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+function formatPhone(phone) {
+  const cleaned = String(phone || '').trim();
+  if (!cleaned || cleaned.toUpperCase() === 'N/A') return 'No phone number';
+  return cleaned;
+}
+
+function bookingSummary(customer) {
+  const count = Number(customer?.total_bookings || 0);
+  if (count === 0) return 'No bookings yet';
+  return count === 1 ? '1 booking' : `${count} bookings`;
+}
 
 function providerLabel(customer) {
   const provider = String(customer.auth_provider || 'local').toLowerCase();
   if (provider === 'google') {
-    return { label: 'Google', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20' };
+    return { label: 'Google', className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/25' };
   }
   if (provider === 'apple') {
     return { label: 'Apple', className: 'bg-theme-text/10 text-theme-text border border-theme-border' };
   }
-  return { label: 'Registration form', className: 'bg-theme-surface-subtle text-theme-muted border border-theme-border' };
+  return { label: 'Registration form', className: 'bg-theme-bg text-theme-muted border border-theme-border' };
 }
 
 function formatDate(value) {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 async function loadPage() {
