@@ -35,6 +35,8 @@ export function usePaymentCheckout() {
   const rawAmount = ref(30000);
   const reference = ref('');
   const transactionCode = ref('');
+  const transferReceiptFile = ref(null);
+  const transferSenderName = ref('');
 
   // Countdown timer initialized to 15 minutes (900 seconds)
   const secondsRemaining = ref(900);
@@ -443,16 +445,34 @@ export function usePaymentCheckout() {
           })
         : null;
     try {
-      const payload = {
-        appointment_id: appointment.value?.id || null,
-        barber_id: selectedBarberId.value || null,
-        service_id: appointment.value?.service?.id || (services.value[0]?.id || 1),
-        amount: rawAmount.value,
-        payment_method: selectedChannel.value,
-        reference: reference.value,
-      };
-
-      const response = await client.post('/payments/confirm-transfer', payload);
+      let response;
+      if (transferReceiptFile.value) {
+        const formData = new FormData();
+        if (appointment.value?.id) formData.append('appointment_id', String(appointment.value.id));
+        if (selectedBarberId.value) formData.append('barber_id', String(selectedBarberId.value));
+        formData.append('service_id', String(appointment.value?.service?.id || (services.value[0]?.id || 1)));
+        formData.append('amount', String(rawAmount.value));
+        formData.append('payment_method', String(selectedChannel.value));
+        formData.append('reference', String(reference.value));
+        if (transferSenderName.value.trim()) {
+          formData.append('sender_name', transferSenderName.value.trim());
+        }
+        formData.append('receipt', transferReceiptFile.value);
+        response = await client.post('/payments/confirm-transfer', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+      } else {
+        const payload = {
+          appointment_id: appointment.value?.id || null,
+          barber_id: selectedBarberId.value || null,
+          service_id: appointment.value?.service?.id || (services.value[0]?.id || 1),
+          amount: rawAmount.value,
+          payment_method: selectedChannel.value,
+          reference: reference.value,
+          sender_name: transferSenderName.value.trim() || undefined,
+        };
+        response = await client.post('/payments/confirm-transfer', payload);
+      }
       const data = response.data?.data || response.data || {};
 
       paymentResult.value = data;
@@ -613,6 +633,8 @@ export function usePaymentCheckout() {
     formattedTotalPayable,
     reference,
     transactionCode,
+    transferReceiptFile,
+    transferSenderName,
     secondsRemaining,
     formattedTimeRemaining,
     isHoldExpired,

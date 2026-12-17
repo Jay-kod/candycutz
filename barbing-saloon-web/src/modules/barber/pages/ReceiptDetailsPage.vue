@@ -246,7 +246,7 @@ async function loadReceipt() {
 async function verifyPayment(action) {
   isProcessing.value = true;
   try {
-    await api.post(`/barber/payments/${bookingId}/verify`, {
+    await api.post(`/barber/bookings/${bookingId}/verify-payment`, {
       action,
     });
     toast.success(`Payment successfully ${action === 'approve' ? 'approved' : 'rejected'}`);

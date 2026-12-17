@@ -75,7 +75,9 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     // Admin Appointments Management
     Route::get('/admin/appointments', [AppointmentApiController::class, 'index']);
     Route::post('/admin/appointments', [AppointmentApiController::class, 'store']);
+    Route::get('/admin/appointments/walk-in/next-ticket', [AppointmentApiController::class, 'walkInNextTicket']);
     Route::post('/admin/appointments/walk-in', [AppointmentApiController::class, 'storeWalkIn']);
+    Route::post('/admin/appointments/{id}/collect-payment', [\App\Http\Controllers\Api\V1\PaymentApiController::class, 'collectPaymentAtVenue'])->whereNumber('id');
     Route::get('/admin/appointments/{id}', [AppointmentApiController::class, 'show'])->whereNumber('id');
     Route::match(['post', 'patch'], '/admin/appointments/{id}/cancel', [AppointmentApiController::class, 'cancel'])->whereNumber('id');
     Route::patch('/admin/appointments/{id}/status', [AppointmentApiController::class, 'updateStatus'])->whereNumber('id');
@@ -170,6 +172,8 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     Route::delete('/admin/system/backups/{filename}', [SystemBackupApiController::class, 'destroy'])->middleware('step.up');
 
     // Admin Payments & Webhook Events
+    Route::get('/admin/payments/overview', [AdminPaymentApiController::class, 'overview']);
+    Route::post('/admin/payments/reconcile-gateway', [AdminPaymentApiController::class, 'reconcileGateway']);
     Route::get('/admin/payments', [AdminPaymentApiController::class, 'index']);
     Route::get('/admin/payments/{id}', [AdminPaymentApiController::class, 'show'])->whereNumber('id');
     Route::post('/admin/payments/{id}/verify', [AdminPaymentApiController::class, 'verifyPayment'])->whereNumber('id');

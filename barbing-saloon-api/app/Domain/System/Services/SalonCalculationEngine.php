@@ -19,6 +19,36 @@ class SalonCalculationEngine
     public const PRICE_EXPR = 'COALESCE(CASE WHEN a.total_price > 0 AND a.total_price <= 100000 THEN a.total_price WHEN a.total_price > 100000 THEN ROUND(a.total_price / 10000) ELSE NULL END, s.price, 0)';
 
     /**
+     * SQL expression deducting completed refunds (in Naira) from the canonical appointment price.
+     */
+    private static function netExpr(): string
+    {
+        $expr = self::PRICE_EXPR;
+        $deduct = 'COALESCE(rr.refunded_naira, pr.pay_refunded_naira, 0)';
+
+        return "(CASE WHEN ({$expr} - {$deduct}) > 0 THEN ({$expr} - {$deduct}) ELSE 0 END)";
+    }
+
+    private function baseAppointmentsQuery(): \Illuminate\Database\Query\Builder
+    {
+        $completedRefundSub = DB::table('refund_requests')
+            ->selectRaw('appointment_id, SUM(refund_amount_minor) / 100.0 as refunded_naira')
+            ->where('status', 'completed')
+            ->groupBy('appointment_id');
+
+        $paymentRefundSub = DB::table('payments')
+            ->selectRaw('appointment_id, SUM(COALESCE(refunded_minor, 0)) / 100.0 as pay_refunded_naira')
+            ->where('refunded_minor', '>', 0)
+            ->groupBy('appointment_id');
+
+        return DB::table('appointments as a')
+            ->leftJoin('services as s', 'a.service_id', '=', 's.id')
+            ->leftJoinSub($completedRefundSub, 'rr', fn ($join) => $join->on('a.id', '=', 'rr.appointment_id'))
+            ->leftJoinSub($paymentRefundSub, 'pr', fn ($join) => $join->on('a.id', '=', 'pr.appointment_id'))
+            ->whereNull('a.deleted_at');
+    }
+
+    /**
      * Compute comprehensive salon revenue & appointment KPIs in a single optimized query.
      *
      * @return array<string, mixed>
@@ -34,16 +64,19 @@ class SalonCalculationEngine
         $endOfMonth = $today->copy()->endOfMonth()->toDateString();
 
         $expr = self::PRICE_EXPR;
+        $netExpr = self::netExpr();
 
-        $row = DB::table('appointments as a')
-            ->leftJoin('services as s', 'a.service_id', '=', 's.id')
+        $row = $this->baseAppointmentsQuery()
             ->selectRaw("
-                SUM(CASE WHEN a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as total_revenue,
-                SUM(CASE WHEN a.status = 'completed' THEN {$expr} ELSE 0 END) as realized_revenue,
-                SUM(CASE WHEN a.status = 'confirmed' THEN {$expr} ELSE 0 END) as booked_revenue,
-                SUM(CASE WHEN DATE(a.appointment_date) = '{$todayStr}' AND a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as today_revenue,
-                SUM(CASE WHEN DATE(a.appointment_date) BETWEEN '{$startOfWeek}' AND '{$endOfWeek}' AND a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as week_revenue,
-                SUM(CASE WHEN DATE(a.appointment_date) BETWEEN '{$startOfMonth}' AND '{$endOfMonth}' AND a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as month_revenue,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') THEN {$expr} ELSE 0 END) as gross_revenue,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as total_revenue,
+                SUM(CASE WHEN a.status = 'completed' THEN {$netExpr} ELSE 0 END) as realized_revenue,
+                SUM(CASE WHEN a.status IN ('confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as booked_revenue,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') AND a.source = 'walk_in' THEN {$netExpr} ELSE 0 END) as walk_in_revenue,
+                SUM(CASE WHEN DATE(a.appointment_date) = '{$todayStr}' AND a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as today_revenue,
+                SUM(CASE WHEN DATE(a.appointment_date) BETWEEN '{$startOfWeek}' AND '{$endOfWeek}' AND a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as week_revenue,
+                SUM(CASE WHEN DATE(a.appointment_date) BETWEEN '{$startOfMonth}' AND '{$endOfMonth}' AND a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as month_revenue,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress', 'cancelled') THEN COALESCE(rr.refunded_naira, pr.pay_refunded_naira, 0) ELSE 0 END) as refunded_revenue,
                 COUNT(CASE WHEN DATE(a.appointment_date) = '{$todayStr}' THEN 1 END) as appointments_today,
                 COUNT(CASE WHEN DATE(a.appointment_date) = '{$yesterdayStr}' THEN 1 END) as appointments_yesterday,
                 COUNT(*) as total_appointments,
@@ -55,12 +88,15 @@ class SalonCalculationEngine
             ")
             ->first();
 
+        $grossRev = (float) ($row->gross_revenue ?? 0);
         $totalRev = (float) ($row->total_revenue ?? 0);
         $realizedRev = (float) ($row->realized_revenue ?? 0);
         $bookedRev = (float) ($row->booked_revenue ?? 0);
         $todayRev = (float) ($row->today_revenue ?? 0);
         $weekRev = (float) ($row->week_revenue ?? 0);
         $monthRev = (float) ($row->month_revenue ?? 0);
+        $refundedRev = (float) ($row->refunded_revenue ?? 0);
+        $walkInRev = (float) ($row->walk_in_revenue ?? 0);
 
         $totalAppts = (int) ($row->total_appointments ?? 0);
         $completedAppts = (int) ($row->completed_appointments ?? 0);
@@ -76,12 +112,16 @@ class SalonCalculationEngine
 
         return [
             'revenue' => [
+                'gross_revenue' => $grossRev,
+                'refunded_revenue' => $refundedRev,
+                'net_revenue' => $totalRev,
                 'total_revenue' => $totalRev,
                 'realized_revenue' => $realizedRev,
                 'booked_revenue' => $bookedRev,
                 'today_revenue' => $todayRev,
                 'week_revenue' => $weekRev,
                 'month_revenue' => $monthRev,
+                'walk_in_revenue' => $walkInRev,
             ],
             'appointments' => [
                 'today' => (int) ($row->appointments_today ?? 0),
@@ -114,13 +154,12 @@ class SalonCalculationEngine
     {
         $today = $referenceDate ? $referenceDate->copy()->startOfDay() : Carbon::today();
         $thirtyDaysAgo = $today->copy()->subDays(29)->toDateString();
-        $expr = self::PRICE_EXPR;
+        $netExpr = self::netExpr();
 
-        $rawDays = DB::table('appointments as a')
-            ->leftJoin('services as s', 'a.service_id', '=', 's.id')
+        $rawDays = $this->baseAppointmentsQuery()
             ->selectRaw("
                 DATE(a.appointment_date) as day_date,
-                SUM(CASE WHEN a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as total_rev,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as total_rev,
                 COUNT(*) as total_count
             ")
             ->where('a.appointment_date', '>=', $thirtyDaysAgo)
@@ -181,16 +220,15 @@ class SalonCalculationEngine
     {
         $today = $referenceDate ? $referenceDate->copy()->startOfDay() : Carbon::today();
         $sixMonthsAgo = $today->copy()->subMonths(5)->startOfMonth()->toDateString();
-        $expr = self::PRICE_EXPR;
+        $netExpr = self::netExpr();
         $monthExpression = DB::connection()->getDriverName() === 'sqlite'
             ? "strftime('%Y-%m', a.appointment_date)"
             : "DATE_FORMAT(a.appointment_date, '%Y-%m')";
 
-        $rawMonths = DB::table('appointments as a')
-            ->leftJoin('services as s', 'a.service_id', '=', 's.id')
+        $rawMonths = $this->baseAppointmentsQuery()
             ->selectRaw("
                 {$monthExpression} as ym,
-                SUM(CASE WHEN a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as total_rev,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as total_rev,
                 COUNT(*) as total_count
             ")
             ->where('a.appointment_date', '>=', $sixMonthsAgo)
@@ -217,27 +255,40 @@ class SalonCalculationEngine
     }
 
     /**
-     * Compute top performing services ranked by real bookings and explicit revenue.
+     * Compute top performing services ranked by real bookings and explicit refund-adjusted revenue.
      *
      * @return array<int, array<string, mixed>>
      */
     public function computeTopServices(int $limit = 5, ?string $sinceDate = null): array
     {
-        $expr = self::PRICE_EXPR;
+        $netExpr = self::netExpr();
+        $completedRefundSub = DB::table('refund_requests')
+            ->selectRaw('appointment_id, SUM(refund_amount_minor) / 100.0 as refunded_naira')
+            ->where('status', 'completed')
+            ->groupBy('appointment_id');
+
+        $paymentRefundSub = DB::table('payments')
+            ->selectRaw('appointment_id, SUM(COALESCE(refunded_minor, 0)) / 100.0 as pay_refunded_naira')
+            ->where('refunded_minor', '>', 0)
+            ->groupBy('appointment_id');
+
         $query = DB::table('services as s')
             ->leftJoin('service_categories as sc', 's.category_id', '=', 'sc.id')
             ->leftJoin('appointments as a', function ($join) use ($sinceDate) {
-                $join->on('s.id', '=', 'a.service_id');
+                $join->on('s.id', '=', 'a.service_id')
+                    ->whereNull('a.deleted_at');
                 if ($sinceDate !== null) {
                     $join->where('a.appointment_date', '>=', $sinceDate);
                 }
             })
+            ->leftJoinSub($completedRefundSub, 'rr', fn ($join) => $join->on('a.id', '=', 'rr.appointment_id'))
+            ->leftJoinSub($paymentRefundSub, 'pr', fn ($join) => $join->on('a.id', '=', 'pr.appointment_id'))
             ->selectRaw("
                 s.id,
                 s.name,
                 COALESCE(sc.name, 'General') as category,
                 COUNT(a.id) as bookings,
-                SUM(CASE WHEN a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as revenue
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as revenue
             ")
             ->groupBy('s.id', 's.name', 'sc.name')
             ->orderByDesc('bookings')
@@ -257,29 +308,42 @@ class SalonCalculationEngine
     }
 
     /**
-     * Compute top performing barbers ranked by real bookings and revenue earned from services carried out.
+     * Compute top performing barbers ranked by real bookings and refund-adjusted revenue earned from services carried out.
      *
      * @return array<int, array<string, mixed>>
      */
     public function computeTopBarbers(int $limit = 10, ?string $sinceDate = null): array
     {
-        $expr = self::PRICE_EXPR;
+        $netExpr = self::netExpr();
+        $completedRefundSub = DB::table('refund_requests')
+            ->selectRaw('appointment_id, SUM(refund_amount_minor) / 100.0 as refunded_naira')
+            ->where('status', 'completed')
+            ->groupBy('appointment_id');
+
+        $paymentRefundSub = DB::table('payments')
+            ->selectRaw('appointment_id, SUM(COALESCE(refunded_minor, 0)) / 100.0 as pay_refunded_naira')
+            ->where('refunded_minor', '>', 0)
+            ->groupBy('appointment_id');
+
         $query = DB::table('barbers as b')
             ->leftJoin('users as u', 'b.user_id', '=', 'u.id')
             ->leftJoin('appointments as a', function ($join) use ($sinceDate) {
-                $join->on('b.id', '=', 'a.barber_id');
+                $join->on('b.id', '=', 'a.barber_id')
+                    ->whereNull('a.deleted_at');
                 if ($sinceDate !== null) {
                     $join->where('a.appointment_date', '>=', $sinceDate);
                 }
             })
             ->leftJoin('services as s', 'a.service_id', '=', 's.id')
+            ->leftJoinSub($completedRefundSub, 'rr', fn ($join) => $join->on('a.id', '=', 'rr.appointment_id'))
+            ->leftJoinSub($paymentRefundSub, 'pr', fn ($join) => $join->on('a.id', '=', 'pr.appointment_id'))
             ->selectRaw("
                 b.id,
                 COALESCE(u.name, 'Master Barber') as name,
                 COALESCE(b.rating, 5.0) as rating,
                 COUNT(a.id) as bookings,
                 COUNT(CASE WHEN a.status = 'completed' THEN 1 END) as completed_appointments,
-                SUM(CASE WHEN a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as revenue
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as revenue
             ")
             ->groupBy('b.id', 'u.name', 'b.rating')
             ->orderByDesc('bookings')

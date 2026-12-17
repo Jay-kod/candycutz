@@ -163,6 +163,35 @@
       </p>
     </div>
 
+    <!-- Optional Receipt Upload & Sender Name (Faster Verification) -->
+    <div class="rounded-lg border border-white/[0.08] bg-black/30 p-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Attach Receipt (Optional)</span>
+        <span v-if="receiptFile" class="text-[10px] text-emerald-400 font-semibold truncate max-w-[160px]">
+          ✓ {{ receiptFile.name }}
+        </span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input
+          type="text"
+          :value="senderName"
+          @input="$emit('update:senderName', $event.target.value)"
+          placeholder="Sender account name (optional)"
+          class="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/35 focus:border-amber-400/50 focus:outline-none"
+        />
+        <label class="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 cursor-pointer transition-colors">
+          <span>{{ receiptFile ? 'Change Proof' : 'Upload Proof (JPG/PNG/PDF)' }}</span>
+          <input
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,.pdf"
+            class="hidden"
+            @change="onFileSelect"
+          />
+        </label>
+      </div>
+      <p v-if="fileError" class="text-[10px] text-rose-400 font-medium">{{ fileError }}</p>
+    </div>
+
     <!-- Main Action Button: I Have Paid -->
     <button
       type="button"
@@ -214,12 +243,32 @@ defineProps({
   noticeText: {
     type: String,
     default: 'Before transferring, make sure the account name shown by your bank matches the one provided below.'
+  },
+  receiptFile: {
+    type: Object,
+    default: null
+  },
+  senderName: {
+    type: String,
+    default: ''
   }
 });
 
-const emit = defineEmits(['confirm', 'cancel', 'copy']);
+const emit = defineEmits(['confirm', 'cancel', 'copy', 'update:receiptFile', 'update:senderName']);
 
 const copiedField = ref(null);
+const fileError = ref('');
+
+function onFileSelect(event) {
+  fileError.value = '';
+  const selected = event.target?.files?.[0] ?? null;
+  if (selected && selected.size > 5 * 1024 * 1024) {
+    fileError.value = 'File must be under 5MB.';
+    emit('update:receiptFile', null);
+    return;
+  }
+  emit('update:receiptFile', selected);
+}
 
 function handleCopy(val, label) {
   copiedField.value = label;

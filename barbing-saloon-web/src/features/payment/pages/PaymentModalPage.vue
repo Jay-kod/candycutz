@@ -125,6 +125,8 @@
                 :notice-text="noticeText"
                 :submitting="submitting"
                 :reference="reference"
+                v-model:receipt-file="transferReceiptFile"
+                v-model:sender-name="transferSenderName"
                 @copy="copyToClipboard"
                 @confirm="submitPayment"
                 @cancel="promptExit"
@@ -242,6 +244,8 @@ const {
   formattedTotalPayable,
   reference,
   transactionCode,
+  transferReceiptFile,
+  transferSenderName,
   formattedTimeRemaining,
   isHoldExpired,
   renewingHold,

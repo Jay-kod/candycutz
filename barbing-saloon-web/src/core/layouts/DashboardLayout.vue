@@ -185,7 +185,7 @@ const groupedNavItems = computed(() => {
 
   const superAdminSections = {
     'Overview': ['Dashboard', 'Users', 'Audit Logs'],
-    'Platform Operations': ['Appointments', 'No-Shows', 'Refunds & Policy', 'Walk-In Queue', 'Customers', 'Barbers', 'Services'],
+    'Platform Operations': ['Appointments', 'No-Shows', 'Payments', 'Refunds & Policy', 'Walk-In Queue', 'Customers', 'Barbers', 'Services'],
     'Content Management': ['Gallery', 'Testimonials', 'Blog'],
     'System Governance': ['Feature Flags', 'Working Hours', 'Integrations', 'Brevo Email Setup', 'Resend Email Setup', 'API Directory', 'Verifications', 'System Logs', 'Health Checker', 'System Errors', 'Backup & Restore'],
     'Analytics & Reports': ['Analytics', 'Reports'],

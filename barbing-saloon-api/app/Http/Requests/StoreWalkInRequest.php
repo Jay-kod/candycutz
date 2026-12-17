@@ -26,16 +26,21 @@ class StoreWalkInRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'client_name' => ['nullable', 'string', 'max:100'],
-            'customer_name' => ['nullable', 'string', 'max:100'],
+            'walk_in_mode' => ['nullable', 'string', 'in:express,detailed'],
+            'client_name' => ['nullable', 'string', 'max:120'],
+            'customer_name' => ['nullable', 'string', 'max:120'],
             'client_phone' => ['nullable', 'string', 'max:30'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
+            'client_email' => ['nullable', 'email', 'max:150'],
+            'customer_email' => ['nullable', 'email', 'max:150'],
             'service_id' => ['required', 'integer', 'exists:services,id'],
             'barber_id' => ['nullable', 'integer', 'exists:barbers,id'],
             'appointment_date' => ['nullable', 'date'],
             'appointment_time' => ['nullable', 'string'],
             'start_time' => ['nullable', 'string'],
             'take_immediately' => ['nullable', 'boolean'],
+            'payment_method' => ['nullable', 'string', 'in:cash,pos,transfer,pay_at_venue,pending,unpaid'],
+            'payment_status' => ['nullable', 'string', 'in:paid,unpaid,awaiting_verification'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }

@@ -309,6 +309,106 @@ class PaystackGateway implements PaymentGateway
         );
     }
 
+    public function connectionDiagnostics(bool $liveProbe = false, bool $force = false): array
+    {
+        $hasSecret = ! empty($this->secretKey);
+        $hasPublic = ! empty($this->publicKey);
+        $mode = match (true) {
+            ! $hasSecret => 'unconfigured',
+            str_starts_with($this->secretKey, 'sk_live_') => 'live',
+            str_starts_with($this->secretKey, 'sk_test_') => 'test',
+            default => 'configured',
+        };
+        $circuitOpen = ! $this->circuitBreaker->isAvailable('paystack');
+
+        $base = [
+            'configured' => $hasSecret && $hasPublic,
+            'has_secret_key' => $hasSecret,
+            'has_public_key' => $hasPublic,
+            'mode' => $mode,
+            'circuit_state' => $circuitOpen ? 'open' : 'closed',
+            'reachable' => null,
+            'latency_ms' => null,
+            'balance_ngn' => null,
+            'balance_minor' => null,
+            'status_label' => ! $hasSecret ? 'Unconfigured' : ($circuitOpen ? 'Circuit Open' : ucfirst($mode).' Ready'),
+            'checked_at' => now()->toIso8601String(),
+        ];
+
+        if (! $liveProbe || ! $hasSecret) {
+            return $base;
+        }
+
+        if (! $force) {
+            $cached = Cache::get('paystack_gateway_probe');
+            if (is_array($cached)) {
+                return array_merge($base, $cached);
+            }
+        }
+
+        $startedAt = microtime(true);
+        try {
+            $res = Http::withToken($this->secretKey)
+                ->acceptJson()
+                ->timeout(8)
+                ->get("{$this->baseUrl}/balance");
+
+            $latencyMs = max(1, (int) round((microtime(true) - $startedAt) * 1000));
+
+            if ($res->status() === 401) {
+                $probe = [
+                    'reachable' => false,
+                    'latency_ms' => $latencyMs,
+                    'status_label' => 'Invalid Secret Key',
+                    'error' => 'Paystack rejected the configured secret key (HTTP 401).',
+                ];
+            } elseif ($res->status() === 403) {
+                // Merchant key lacks balance read scope; verify key against lightweight /bank list
+                $bankRes = Http::withToken($this->secretKey)->acceptJson()->timeout(6)->get("{$this->baseUrl}/bank", ['perPage' => 1]);
+                $ok = $bankRes->successful();
+                if ($ok) {
+                    $this->circuitBreaker->recordSuccess('paystack');
+                }
+                $probe = [
+                    'reachable' => $ok,
+                    'latency_ms' => $latencyMs,
+                    'status_label' => $ok ? ucfirst($mode).' Verified (Balance Restricted)' : 'Gateway Unauthorized',
+                ];
+            } elseif ($res->successful() && ($res->json('status') ?? false)) {
+                $this->circuitBreaker->recordSuccess('paystack');
+                $balances = $res->json('data') ?? [];
+                $ngnEntry = collect(is_array($balances) ? $balances : [])->firstWhere('currency', 'NGN');
+                $balanceMinor = is_array($ngnEntry) ? (int) ($ngnEntry['balance'] ?? 0) : null;
+
+                $probe = [
+                    'reachable' => true,
+                    'latency_ms' => $latencyMs,
+                    'balance_minor' => $balanceMinor,
+                    'balance_ngn' => $balanceMinor !== null ? round($balanceMinor / 100, 2) : null,
+                    'status_label' => ucfirst($mode).' Connected & Verified',
+                ];
+            } else {
+                $probe = [
+                    'reachable' => false,
+                    'latency_ms' => $latencyMs,
+                    'status_label' => 'Gateway Degraded',
+                    'error' => (string) ($res->json('message') ?? 'Unexpected response from Paystack.'),
+                ];
+            }
+        } catch (\Throwable $e) {
+            $probe = [
+                'reachable' => false,
+                'latency_ms' => max(1, (int) round((microtime(true) - $startedAt) * 1000)),
+                'status_label' => 'Gateway Unreachable',
+                'error' => $e->getMessage(),
+            ];
+        }
+
+        Cache::put('paystack_gateway_probe', $probe, 60);
+
+        return array_merge($base, $probe);
+    }
+
     /**
      * @param  array<string, mixed>  $headers
      */

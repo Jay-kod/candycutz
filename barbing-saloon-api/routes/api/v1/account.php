@@ -146,8 +146,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/barber/appointments/{id}/forfeit-deposit', [NoShowApiController::class, 'forfeitDeposit'])->whereNumber('id');
     Route::patch('/barber/appointments/{id}/approve', [AppointmentApiController::class, 'approve'])->whereNumber('id');
     Route::patch('/barber/appointments/{id}/cancel', [AppointmentApiController::class, 'cancel'])->whereNumber('id');
-    Route::middleware('check.role:barber,admin,super_admin')
-        ->post('/barber/appointments/walk-in', [AppointmentApiController::class, 'storeWalkIn']);
+    Route::middleware('check.role:barber,admin,super_admin')->group(function () {
+        Route::get('/barber/appointments/walk-in/next-ticket', [AppointmentApiController::class, 'walkInNextTicket']);
+        Route::post('/barber/appointments/walk-in', [AppointmentApiController::class, 'storeWalkIn']);
+        Route::post('/barber/payments/{id}/verify', [PaymentApiController::class, 'verifyPayment'])->whereNumber('id');
+    });
     Route::post('/barber/bookings/{id}/verify-payment', [PaymentApiController::class, 'verifyPayment'])->whereNumber('id');
 
     // Barber Notifications

@@ -47,6 +47,7 @@ import {
   IdentificationIcon,
   ExclamationTriangleIcon,
   ReceiptRefundIcon,
+  CreditCardIcon,
 } from '@heroicons/vue/24/outline';
 
 useAdminIdleGuard('/admin/login');
@@ -62,6 +63,7 @@ const navItems = [
 
   // Financials & Revenue
   { name: 'Bank & Payments', to: '/admin/bank-details', icon: BuildingLibraryIcon },
+  { name: 'Payments', to: '/admin/payments', icon: CreditCardIcon },
   { name: 'Refunds & Policy', to: '/admin/refunds', icon: ReceiptRefundIcon },
   { name: 'Analytics', to: '/admin/analytics', icon: PresentationChartLineIcon },
   { name: 'Reports', to: '/admin/reports', icon: ChartBarIcon },

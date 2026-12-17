@@ -39,9 +39,14 @@
           />
         </div>
 
-        <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 space-y-2.5 dark:border-zinc-700/70 dark:bg-zinc-800/40">
+        <div
+          v-if="!isPaystackPayment"
+          class="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 space-y-2.5 dark:border-zinc-700/70 dark:bg-zinc-800/40"
+        >
           <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-semibold text-zinc-900 dark:text-white">Payout Bank Details (Optional for Manual Transfers)</p>
+            <p class="text-xs font-semibold text-zinc-900 dark:text-white">
+              Payout Bank Details ({{ isManualTransfer ? 'Required for Bank Transfer Refund' : 'Optional for Manual Transfers' }})
+            </p>
             <a
               href="/refund-policy"
               target="_blank"
@@ -99,7 +104,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
   booking: { type: Object, default: null },
@@ -115,6 +120,18 @@ const payoutBankName = ref('')
 const payoutAccountNumber = ref('')
 const payoutAccountName = ref('')
 const payoutError = ref('')
+
+const paymentProvider = computed(() => {
+  return String(
+    props.booking?.payment?.provider ||
+    props.booking?.payment?.payment_method ||
+    props.booking?.payment_method ||
+    ''
+  ).toLowerCase()
+})
+
+const isPaystackPayment = computed(() => paymentProvider.value === 'paystack')
+const isManualTransfer = computed(() => paymentProvider.value === 'manual_transfer' || paymentProvider.value === 'bank_transfer')
 
 watch(
   () => props.booking?.id,
@@ -133,7 +150,12 @@ function submitForm() {
   if (!props.booking) return
   payoutError.value = ''
   const acctNum = payoutAccountNumber.value.replace(/\D/g, '')
-  if (payoutAccountNumber.value.trim() && acctNum.length !== 10) {
+  if (isManualTransfer.value) {
+    if (!payoutBankName.value.trim() || acctNum.length !== 10 || !payoutAccountName.value.trim()) {
+      payoutError.value = 'Enter bank name, 10-digit account number, and account holder name for bank transfer refund.'
+      return
+    }
+  } else if (payoutAccountNumber.value.trim() && acctNum.length !== 10) {
     payoutError.value = 'Payout account number must be 10 digits.'
     return
   }

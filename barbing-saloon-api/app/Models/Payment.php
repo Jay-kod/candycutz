@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 /**
  * @property int $id
  * @property int $appointment_id
- * @property int $customer_id
+ * @property int|null $customer_id
  * @property string $provider
  * @property string|null $reference
  * @property string|null $access_code
@@ -142,5 +142,13 @@ class Payment extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(PaymentTransaction::class);
+    }
+
+    /**
+     * @return HasMany<RefundRequest, $this>
+     */
+    public function refundRequests(): HasMany
+    {
+        return $this->hasMany(RefundRequest::class);
     }
 }

@@ -41,6 +41,7 @@ import {
   EnvelopeIcon,
   ExclamationTriangleIcon,
   ReceiptRefundIcon,
+  CreditCardIcon,
 } from '@heroicons/vue/24/outline';
 
 useAdminIdleGuard('/superadmin/login');
@@ -54,6 +55,7 @@ const navItems = [
   // Platform Operations
   { name: 'Appointments', to: '/superadmin/appointments', icon: CalendarDaysIcon },
   { name: 'No-Shows', to: '/superadmin/no-shows', icon: ExclamationTriangleIcon },
+  { name: 'Payments', to: '/superadmin/payments', icon: CreditCardIcon },
   { name: 'Refunds & Policy', to: '/superadmin/refunds', icon: ReceiptRefundIcon },
   { name: 'Walk-In Queue', to: '/superadmin/walk-in', icon: UserPlusIcon },
   { name: 'Customers', to: '/superadmin/customers', icon: UsersIcon },

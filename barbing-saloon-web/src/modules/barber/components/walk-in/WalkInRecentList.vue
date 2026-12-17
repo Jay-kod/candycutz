@@ -24,38 +24,62 @@
       <div
         v-for="walkIn in recentWalkIns"
         :key="walkIn.id"
-        class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-[#0B0F13] border border-slate-200 dark:border-white/[0.06] hover:border-gold/20 transition-colors"
+        class="p-3 rounded-2xl bg-slate-50 dark:bg-[#0B0F13] border border-slate-200 dark:border-white/[0.06] hover:border-gold/20 transition-colors space-y-2"
       >
-        <div class="flex items-center gap-3 overflow-hidden">
-          <div class="h-8 w-8 rounded-full bg-gold/10 flex items-center justify-center shrink-0 border border-gold/20">
-            <UserIcon class="h-4 w-4 text-gold" />
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-1 rounded-xl bg-gold/15 border border-gold/30 text-[10px] font-mono font-black text-gold shrink-0">
+              {{ walkIn.walk_in_counter || `#${walkIn.id}` }}
+            </span>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 dark:text-white truncate">
+                {{ walkIn.client_name || walkIn.customer?.name || walkIn.customer_name || 'Walk-In' }}
+              </p>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                {{ walkIn.service?.name || 'Walk-In Cut' }} • {{ (walkIn.appointment_time || '').substring(0, 5) }}
+              </p>
+            </div>
           </div>
-          <div class="truncate">
-            <p class="text-xs font-bold text-slate-900 dark:text-white truncate">
-              {{ walkIn.customer?.name || walkIn.customer_name || walkIn.client_name }}
+
+          <div class="text-right shrink-0">
+            <p class="text-xs font-bold text-gold font-mono">
+              ₦{{ Number(walkIn.service?.price || walkIn.total_price || walkIn.price || 0).toLocaleString() }}
             </p>
-            <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-              {{ walkIn.service?.name || 'Walk-In Cut' }} • {{ (walkIn.appointment_time || '').substring(0, 5) }}
-            </p>
+            <span
+              class="inline-block text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded"
+              :class="
+                walkIn.payment_status === 'paid'
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+              "
+            >
+              {{ walkIn.payment_status === 'paid' ? 'PAID' : 'UNPAID' }}
+            </span>
           </div>
         </div>
 
-        <div class="text-right shrink-0">
-          <p class="text-xs font-bold text-gold font-mono">
-            ₦{{ Number(walkIn.service?.price || walkIn.price || 0).toLocaleString() }}
-          </p>
-          <span
-            class="inline-block text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded"
-            :class="
-              walkIn.status === 'completed'
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                : walkIn.status === 'cancelled'
-                ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-            "
+        <div
+          v-if="walkIn.payment_status !== 'paid' || walkIn.status !== 'completed'"
+          class="flex items-center justify-end gap-2 pt-1 border-t border-slate-200/70 dark:border-white/[0.05]"
+        >
+          <button
+            v-if="walkIn.payment_status !== 'paid'"
+            type="button"
+            :disabled="settlingId === walkIn.id"
+            @click="$emit('mark-paid', walkIn.id)"
+            class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
           >
-            {{ walkIn.status }}
-          </span>
+            {{ settlingId === walkIn.id ? 'Saving...' : 'Mark Paid' }}
+          </button>
+          <button
+            v-if="walkIn.status !== 'completed' && walkIn.status !== 'cancelled'"
+            type="button"
+            :disabled="settlingId === walkIn.id"
+            @click="$emit('complete', walkIn.id)"
+            class="px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/30 text-gold text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
+          >
+            Complete Cut
+          </button>
         </div>
       </div>
     </div>
@@ -63,12 +87,12 @@
 </template>
 
 <script setup>
-import { ClockIcon, UserIcon } from '@heroicons/vue/24/outline';
+import { ClockIcon } from '@heroicons/vue/24/outline';
 
 defineProps({
-  recentWalkIns: {
-    type: Array,
-    default: () => [],
-  },
+  recentWalkIns: { type: Array, default: () => [] },
+  settlingId: { type: [Number, String], default: null },
 });
+
+defineEmits(['mark-paid', 'complete']);
 </script>

@@ -9,6 +9,8 @@ export const adminApi = {
   markNoShowAppointment: (id, data = {}) => client.patch(`/admin/appointments/${id}/no-show`, data),
   forfeitAppointmentDeposit: (id, reason = '') => client.post(`/admin/appointments/${id}/forfeit-deposit`, { reason }),
   createWalkIn: (data) => client.post('/admin/appointments/walk-in', data),
+  walkInNextTicket: (params = {}) => client.get('/admin/appointments/walk-in/next-ticket', { params }),
+  collectWalkInPayment: (id, data = {}) => client.post(`/admin/appointments/${id}/collect-payment`, data),
   services: () => client.get('/services'),
   createService: (data) => client.post('/services', data),
   updateService: (id, data) => client.put(`/services/${id}`, data),

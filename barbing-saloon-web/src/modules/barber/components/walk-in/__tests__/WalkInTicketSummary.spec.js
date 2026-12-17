@@ -49,4 +49,23 @@ describe('WalkInTicketSummary.vue', () => {
     await submitBtn.trigger('click');
     expect(wrapper.emitted('submit')).toBeTruthy();
   });
+
+  it('displays express CUS/WALK-IN label and daily counter when guest name is omitted', () => {
+    const wrapper = mount(WalkInTicketSummary, {
+      props: {
+        ...baseProps,
+        form: {
+          ...baseProps.form,
+          walk_in_mode: 'express',
+          customer_name: '',
+          customer_phone: '',
+        },
+        dailyCounter: { formatted_counter: '#004' },
+        resolvedDisplayName: 'CUS/WALK-IN/2026-12-17/14:30 #004',
+      },
+    });
+
+    expect(wrapper.text()).toContain('CUS/WALK-IN/2026-12-17/14:30 #004');
+    expect(wrapper.text()).toContain('#004');
+  });
 });

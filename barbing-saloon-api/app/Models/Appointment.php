@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $id
  * @property Carbon $appointment_date
  * @property AppointmentStatus $status
+ * @property int|null $walk_in_sequence
  * @property string|null $payment_method
  * @property AppointmentPaymentStatus $payment_status
  * @property bool $deposit_paid
@@ -58,6 +59,8 @@ class Appointment extends Model
         'deposit_paid',
         'deposit_amount',
         'source',
+        'walk_in_sequence',
+        'payment_method',
         'payment_status',
         'amount_due_minor',
         'payment_due_at',
@@ -88,6 +91,7 @@ class Appointment extends Model
         'total_price' => 'integer',
         'deposit_amount' => 'integer',
         'source' => AppointmentSource::class,
+        'walk_in_sequence' => 'integer',
         'payment_status' => AppointmentPaymentStatus::class,
         'amount_due_minor' => 'integer',
         'payment_due_at' => 'datetime',

@@ -87,8 +87,8 @@
           class="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 space-y-2.5 dark:border-zinc-700/70 dark:bg-zinc-800/40"
         >
           <div>
-            <p class="text-xs font-semibold text-zinc-900 dark:text-white">Refund Destination Bank Account (Optional)</p>
-            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Encrypted with AES-256 at rest for manual refund remittance. You can also add this later from My Refunds.</p>
+            <p class="text-xs font-semibold text-zinc-900 dark:text-white">Refund Destination Bank Account (Required for Bank Transfer Refund)</p>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Encrypted with AES-256 at rest so Admin can remit your manual transfer refund promptly.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
@@ -237,8 +237,18 @@ function submitCancel() {
   if (!props.booking || fileError.value) return
   payoutError.value = ''
 
+  const requiresManualPayoutBank =
+    Boolean(eligibility.value?.is_paid) &&
+    (Boolean(eligibility.value?.eligible) || isCompassionate.value) &&
+    eligibility.value?.payment_provider === 'manual_transfer';
+
   const acctNum = payoutAccountNumber.value.replace(/\D/g, '')
-  if (payoutAccountNumber.value.trim() && acctNum.length !== 10) {
+  if (requiresManualPayoutBank) {
+    if (!payoutBankName.value.trim() || acctNum.length !== 10 || !payoutAccountName.value.trim()) {
+      payoutError.value = 'Enter bank name, 10-digit account number, and account holder name for bank transfer refund.'
+      return
+    }
+  } else if (payoutAccountNumber.value.trim() && acctNum.length !== 10) {
     payoutError.value = 'Payout account number must be 10 digits.'
     return
   }

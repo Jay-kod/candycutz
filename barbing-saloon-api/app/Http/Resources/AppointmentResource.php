@@ -38,17 +38,20 @@ class AppointmentResource extends JsonResource
 
         /** @var array<string, mixed> $bankSettings */
         $bankSettings = Cache::remember('appointment_resource:bank_settings', 300, function (): array {
-            return Setting::query()
-                ->whereIn('key', [
-                    'bank_name',
-                    'manual_transfer_bank',
-                    'account_name',
-                    'manual_transfer_account_name',
-                    'account_number',
-                    'manual_transfer_account_number',
-                ])
-                ->pluck('value', 'key')
-                ->all();
+            $keys = [
+                'bank_name',
+                'manual_transfer_bank',
+                'account_name',
+                'manual_transfer_account_name',
+                'account_number',
+                'manual_transfer_account_number',
+            ];
+            $out = [];
+            foreach ($keys as $k) {
+                $out[$k] = Setting::getValue($k);
+            }
+
+            return $out;
         });
 
         $dbBankName = ($bankSettings['bank_name'] ?? null) ?: ($bankSettings['manual_transfer_bank'] ?? null);
@@ -118,6 +121,9 @@ class AppointmentResource extends JsonResource
             'booking_type' => (str_contains($this->client_name ?? '', 'Walk-In') || $this->customer_id === null) ? 'walk_in' : 'online',
             'source' => $sourceVal,
             'source_label' => $sourceLabel,
+            'is_walk_in' => $sourceVal === 'walk_in' || $this->walk_in_sequence !== null,
+            'walk_in_sequence' => $this->walk_in_sequence ? (int) $this->walk_in_sequence : null,
+            'walk_in_counter' => $this->walk_in_sequence ? sprintf('#%03d', (int) $this->walk_in_sequence) : null,
             'status' => $statusVal,
             'is_draft' => ($statusVal === 'draft' || $this->status === AppointmentStatus::draft),
             'is_draft_expired' => ($this->draft_expires_at && $this->draft_expires_at->isPast()),
@@ -136,8 +142,11 @@ class AppointmentResource extends JsonResource
             'verified_at' => $payment?->verified_at?->toIso8601String(),
             'payment' => $payment ? [
                 'id' => $payment->id,
+                'provider' => $payment->provider,
                 'status' => $payment->status instanceof \BackedEnum ? $payment->status->value : $payment->status,
-                'amount' => (float) ($payment->amount ?? $this->total_price ?? 0),
+                'amount' => round(\App\Http\Resources\Api\V1\AdminPaymentResource::resolveMinorAmount($payment, (float) ($this->total_price ?? 0)) / 100, 2),
+                'gateway_fee' => round((int) ($payment->fees_minor ?? 0) / 100, 2),
+                'refunded_amount' => round((int) ($payment->refunded_minor ?? 0) / 100, 2),
                 'payment_method' => $payment->payment_method,
                 'reference' => $payment->reference,
                 'transaction_ref' => $payment->transaction_ref,

@@ -15,12 +15,12 @@ use App\Domain\Payment\Services\PaymentConfirmer;
 use App\Domain\Payment\Services\PaymentService;
 use App\Domain\Payment\Services\PricingService;
 use App\Domain\Shared\Enums\AppointmentStatus;
+use App\Domain\Shared\Services\AuditLogger;
 use App\Events\PaymentConfirmed;
 use App\Http\Resources\Api\V1\PaymentResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Appointment;
 use App\Models\AppointmentStatusHistory;
-use App\Models\AuditLog;
 use App\Models\Barber;
 use App\Models\Branch;
 use App\Models\Business;
@@ -198,23 +198,14 @@ class PaymentApiController
             }
         }
 
-        // Audit log entry
-        try {
-            AuditLog::create([
-                'user_id' => $user->id,
-                'user_role' => $role,
-                'action' => $approve ? 'payment.verified' : 'payment.rejected',
-                'module' => 'Payment',
-                'target_type' => Appointment::class,
-                'target_id' => $appointment->id,
-                'old_value' => ['deposit_paid' => $appointment->getOriginal('deposit_paid')],
-                'new_value' => ['deposit_paid' => $appointment->deposit_paid, 'action' => $action, 'reason' => $reason],
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Could not record audit log for payment verification: '.$e->getMessage());
-        }
+        // Audit log entry (hash-chained)
+        AuditLogger::log(
+            $approve ? 'payment.verified' : 'payment.rejected',
+            'Payment',
+            $appointment,
+            ['deposit_paid' => $appointment->getOriginal('deposit_paid')],
+            ['deposit_paid' => $appointment->deposit_paid, 'action' => $action, 'reason' => $reason]
+        );
 
         // Dispatch cancellation notification when rejected (approvals dispatch PaymentConfirmed in state machine)
         if (! $approve) {
@@ -355,46 +346,66 @@ class PaymentApiController
             return ApiResponse::error('Unauthorized to collect payment for this appointment.', [], 403, 'FORBIDDEN');
         }
 
+        $requestedMethod = strtolower(trim((string) $request->input('payment_method', $preCheck->payment_method ?: 'pay_at_venue')));
+        $channel = in_array($requestedMethod, ['cash', 'pos', 'transfer', 'pay_at_venue'], true) ? $requestedMethod : 'pay_at_venue';
+
         /** @var array{already_paid: bool, payment?: Payment, appointment?: Appointment, amount_due?: int} $txResult */
-        $txResult = DB::transaction(function () use ($id, $user) {
+        $txResult = DB::transaction(function () use ($id, $user, $channel) {
             $appointment = Appointment::with(['barber', 'payment'])->lockForUpdate()->findOrFail($id);
 
             if ($appointment->payment_status === AppointmentPaymentStatus::paid) {
                 return ['already_paid' => true];
             }
 
-            $amountDue = $this->pricingService->amountDue($appointment);
+            $rawDue = $this->pricingService->amountDue($appointment);
+            $amountMinor = $this->pricingService->toKobo($rawDue);
+            $amountNaira = (int) round($amountMinor / 100);
 
             $payment = $appointment->payment;
             if (! $payment) {
                 $payment = Payment::create([
                     'appointment_id' => $appointment->id,
-                    'customer_id' => $appointment->customer_id ?? 1,
-                    'amount' => $amountDue,
-                    'amount_minor' => $amountDue,
+                    'customer_id' => $appointment->customer_id,
+                    'amount' => $amountNaira,
+                    'amount_minor' => $amountMinor,
+                    'fees_minor' => 0,
+                    'refunded_minor' => 0,
                     'currency' => 'NGN',
-                    'status' => 'pending',
+                    'status' => PaymentStatus::pending->value,
                     'provider' => 'venue',
-                    'payment_method' => 'pay_at_venue',
+                    'payment_method' => $channel,
+                    'channel' => $channel,
                     'reference' => 'VENUE-'.strtoupper(Str::random(10)),
                     'paid_at' => now(),
                 ]);
             }
 
             $payment->update([
-                'status' => 'successful',
-                'amount_minor' => $amountDue,
+                'status' => PaymentStatus::successful->value,
+                'amount' => $amountNaira,
+                'amount_minor' => $amountMinor,
                 'paid_at' => now(),
-                'payment_method' => 'pay_at_venue',
+                'payment_method' => $channel,
+                'channel' => $channel,
                 'provider' => 'venue',
                 'verified_at' => now(),
                 'verified_by_user_id' => $user->id,
+                'gateway_response' => "Payment collected at venue ({$channel})",
             ]);
+
+            $currentStatus = $appointment->status instanceof AppointmentStatus
+                ? $appointment->status->value
+                : (string) $appointment->status;
+            $nextApptStatus = in_array($currentStatus, ['in_progress', 'completed', 'checked_in'], true)
+                ? $currentStatus
+                : AppointmentStatus::confirmed->value;
 
             $appointment->update([
                 'payment_status' => AppointmentPaymentStatus::paid,
+                'payment_method' => $channel,
                 'deposit_paid' => true,
-                'status' => AppointmentStatus::confirmed->value,
+                'amount_due_minor' => 0,
+                'status' => $nextApptStatus,
             ]);
 
             PaymentTransaction::firstOrCreate(
@@ -404,9 +415,10 @@ class PaymentApiController
                     'transaction_type' => 'capture',
                     'gateway' => 'venue',
                     'gateway_event_id' => "venue_cash_{$appointment->id}",
-                    'amount' => $amountDue,
-                    'amount_minor' => $amountDue,
+                    'amount' => $amountNaira,
+                    'amount_minor' => $amountMinor,
                     'status' => 'successful',
+                    'raw_payload' => ['channel' => $channel, 'collected_by' => $user->id],
                     'created_at' => now(),
                 ]
             );
@@ -415,7 +427,7 @@ class PaymentApiController
                 'already_paid' => false,
                 'payment' => $payment->fresh(),
                 'appointment' => $appointment->fresh(),
-                'amount_due' => $amountDue,
+                'amount_due' => $rawDue,
             ];
         }, 3);
 
@@ -432,6 +444,7 @@ class PaymentApiController
         return ApiResponse::success([
             'appointment_id' => $txResult['appointment']->id,
             'payment_status' => 'paid',
+            'payment_method' => $channel,
             'amount_collected' => $txResult['amount_due'],
         ], 'Payment collected successfully at venue.');
     }
@@ -450,28 +463,26 @@ class PaymentApiController
                 ->first();
         }
 
-        // Central Salon Bank & Checkout Settings from DB
-        $dbBankName = Setting::query()->where('key', 'bank_name')->value('value')
-            ?: Setting::query()->where('key', 'manual_transfer_bank')->value('value')
+        // Central Salon Bank & Checkout Settings from DB (decrypted via Setting::getValue)
+        $dbBankName = Setting::getValue('bank_name')
+            ?: Setting::getValue('manual_transfer_bank')
             ?: config('payments.gateways.manual.default_bank_name')
             ?: 'Guaranty Trust Bank (GTB)';
-        $dbAccountName = Setting::query()->where('key', 'account_name')->value('value')
-            ?: Setting::query()->where('key', 'manual_transfer_account_name')->value('value')
+        $dbAccountName = Setting::getValue('account_name')
+            ?: Setting::getValue('manual_transfer_account_name')
             ?: 'Candy Cutz Saloon';
-        $dbAccountNumber = Setting::query()->where('key', 'account_number')->value('value')
-            ?: Setting::query()->where('key', 'manual_transfer_account_number')->value('value')
+        $dbAccountNumber = Setting::getValue('account_number')
+            ?: Setting::getValue('manual_transfer_account_number')
             ?: '0123456789';
 
-        $gatewayTitle = Setting::query()->where('key', 'payment_gateway_title')->value('value')
-            ?: 'CandyCutz • Secure Payment';
-        $expiryMinutes = (int) (Setting::query()->where('key', 'payment_expiry_minutes')->value('value') ?: 120);
-        $noticeText = Setting::query()->where('key', 'payment_notice_text')->value('value')
+        $gatewayTitle = Setting::getValue('payment_gateway_title') ?: 'CandyCutz • Secure Payment';
+        $expiryMinutes = (int) (Setting::getValue('payment_expiry_minutes') ?: 120);
+        $noticeText = Setting::getValue('payment_notice_text')
             ?: 'Before transferring, make sure the account name shown by your bank matches the one provided below.';
-        $rawChannels = Setting::query()->where('key', 'payment_channels')->value('value');
+        $rawChannels = Setting::getValue('payment_channels');
         $channels = $rawChannels ? json_decode($rawChannels, true) : ['bank_transfer', 'ussd', 'bank_account', 'nqr', 'card'];
-        $ussdTemplate = Setting::query()->where('key', 'ussd_code_template')->value('value')
-            ?: '*737*2*{amount}*{account_number}#';
-        $autoConfirm = filter_var(Setting::query()->where('key', 'payment_auto_confirm')->value('value') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $ussdTemplate = Setting::getValue('ussd_code_template') ?: '*737*2*{amount}*{account_number}#';
+        $autoConfirm = filter_var(Setting::getValue('payment_auto_confirm', '0'), FILTER_VALIDATE_BOOLEAN);
 
         $barbers = Barber::with('user')->get()->map(function ($b) {
             /** @var Barber $b */
@@ -560,10 +571,10 @@ class PaymentApiController
             'services' => $services,
             'appointment' => $appointmentData,
             'paystack' => [
-                'public_key' => Setting::query()->where('key', 'paystack_public_key')->value('value')
+                'public_key' => Setting::getValue('paystack_public_key')
                     ?: config('services.paystack.public_key')
                     ?: config('payments.gateways.paystack.public_key', ''),
-                'default_gateway' => Setting::query()->where('key', 'payment_default_gateway')->value('value')
+                'default_gateway' => Setting::getValue('payment_default_gateway')
                     ?: config('payments.default', 'paystack'),
             ],
         ], 'Payment checkout data retrieved successfully.');
@@ -582,6 +593,7 @@ class PaymentApiController
             'customer_name' => 'nullable|string|max:150',
             'customer_email' => 'nullable|email|max:150',
             'customer_phone' => 'nullable|string|max:50',
+            'receipt' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
         ]);
 
         $user = $request->user();
@@ -590,13 +602,16 @@ class PaymentApiController
         $serviceId = $validated['service_id'] ?? null;
         $paymentMethod = $validated['payment_method'] ?? 'bank_transfer';
         $providedRef = $validated['reference'] ?? null;
+        $senderName = trim((string) ($validated['sender_name'] ?? ''));
 
-        $autoConfirm = filter_var(Setting::query()->where('key', 'payment_auto_confirm')->value('value') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $autoConfirm = filter_var(Setting::getValue('payment_auto_confirm', '0'), FILTER_VALIDATE_BOOLEAN);
         $apptStatus = $autoConfirm ? AppointmentStatus::confirmed->value : AppointmentStatus::pending->value;
         $apptPaymentStatus = $autoConfirm ? AppointmentPaymentStatus::paid : AppointmentPaymentStatus::unpaid;
         $apptDepositPaid = $autoConfirm;
         $paymentStatus = $autoConfirm ? PaymentStatus::successful->value : PaymentStatus::awaiting_verification->value;
-        $gatewayMsg = $autoConfirm ? 'Successful bank transfer verified by customer' : 'Customer submitted transfer; awaiting admin verification';
+        $gatewayMsg = $autoConfirm
+            ? 'Successful bank transfer verified automatically'
+            : ($senderName !== '' ? "Transfer submitted by {$senderName}; awaiting staff verification" : 'Customer submitted transfer; awaiting admin verification');
 
         /** @var array{already_paid: bool, appointment: Appointment, payment: Payment, reference: string, effective_auto_confirm: bool} $txResult */
         $txResult = DB::transaction(function () use (
@@ -605,6 +620,7 @@ class PaymentApiController
             $serviceId,
             $paymentMethod,
             $providedRef,
+            $senderName,
             $validated,
             $user,
             $autoConfirm,
@@ -774,31 +790,15 @@ class PaymentApiController
                 Log::warning('Could not record status history: '.$e->getMessage());
             }
 
-            // Audit log for admin/superadmin compliance
-            $auditUserId = $user ? $user->id : ($appointment->customer_id ?? 1);
-            $auditRole = $user ? ($user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role) : 'customer';
-
-            try {
-                AuditLog::create([
-                    'user_id' => $auditUserId,
-                    'user_role' => $auditRole,
-                    'action' => 'payment.transfer_completed',
-                    'module' => 'Payment',
-                    'target_type' => Appointment::class,
-                    'target_id' => $appointment->id,
-                    'new_value' => [
-                        'payment_id' => $payment->id,
-                        'barber_id' => $appointment->barber_id,
-                        'amount' => $amountKobo,
-                        'payment_method' => $paymentMethod,
-                        'reference' => $reference,
-                    ],
-                    'ip_address' => $request->ip(),
-                    'user_agent' => $request->userAgent(),
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning('Could not record audit log: '.$e->getMessage());
-            }
+            // Audit log with intact hash chain
+            AuditLogger::log('payment.transfer_completed', 'payments', $appointment, [], [
+                'payment_id' => $payment->id,
+                'barber_id' => $appointment->barber_id,
+                'amount_naira' => $amountKobo,
+                'payment_method' => $paymentMethod,
+                'reference' => $reference,
+                'sender_name' => $senderName !== '' ? $senderName : null,
+            ]);
 
             return [
                 'already_paid' => false,
@@ -813,6 +813,15 @@ class PaymentApiController
         $payment = $txResult['payment'];
         $reference = $txResult['reference'];
         $effectiveAutoConfirm = $txResult['effective_auto_confirm'];
+
+        // Store optional encrypted transfer proof inline if provided
+        if (! $txResult['already_paid'] && $request->hasFile('receipt') && $appointment) {
+            try {
+                $payment = app(UploadReceipt::class)->execute($appointment, $request->file('receipt'));
+            } catch (\Throwable $e) {
+                Log::warning('Inline receipt upload after transfer confirmation failed: '.$e->getMessage());
+            }
+        }
 
         // Dispatch notifications & official booking/payment email receipt only on first confirmation
         if (! $txResult['already_paid']) {

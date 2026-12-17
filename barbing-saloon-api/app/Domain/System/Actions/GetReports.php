@@ -35,14 +35,32 @@ class GetReports
 
         $sinceDate = $startDate->toDateString();
         $expr = SalonCalculationEngine::PRICE_EXPR;
+        $deduct = 'COALESCE(rr.refunded_naira, pr.pay_refunded_naira, 0)';
+        $netExpr = "(CASE WHEN ({$expr} - {$deduct}) > 0 THEN ({$expr} - {$deduct}) ELSE 0 END)";
 
-        // Business Stats computed explicitly with service price reconciliation
+        $completedRefundSub = DB::table('refund_requests')
+            ->selectRaw('appointment_id, SUM(refund_amount_minor) / 100.0 as refunded_naira')
+            ->where('status', 'completed')
+            ->groupBy('appointment_id');
+
+        $paymentRefundSub = DB::table('payments')
+            ->selectRaw('appointment_id, SUM(COALESCE(refunded_minor, 0)) / 100.0 as pay_refunded_naira')
+            ->where('refunded_minor', '>', 0)
+            ->groupBy('appointment_id');
+
+        // Business Stats computed explicitly with service price reconciliation and completed refund deductions
         $statsRow = DB::table('appointments as a')
             ->leftJoin('services as s', 'a.service_id', '=', 's.id')
+            ->leftJoinSub($completedRefundSub, 'rr', fn ($join) => $join->on('a.id', '=', 'rr.appointment_id'))
+            ->leftJoinSub($paymentRefundSub, 'pr', fn ($join) => $join->on('a.id', '=', 'pr.appointment_id'))
+            ->whereNull('a.deleted_at')
             ->where('a.appointment_date', '>=', $sinceDate)
             ->selectRaw("
-                SUM(CASE WHEN a.status IN ('completed', 'confirmed') THEN {$expr} ELSE 0 END) as total_rev,
-                SUM(CASE WHEN a.status = 'completed' THEN {$expr} ELSE 0 END) as realized_rev,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') THEN {$expr} ELSE 0 END) as gross_rev,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') THEN {$netExpr} ELSE 0 END) as total_rev,
+                SUM(CASE WHEN a.status = 'completed' THEN {$netExpr} ELSE 0 END) as realized_rev,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress') AND a.source = 'walk_in' THEN {$netExpr} ELSE 0 END) as walk_in_rev,
+                SUM(CASE WHEN a.status IN ('completed', 'confirmed', 'in_progress', 'cancelled') THEN {$deduct} ELSE 0 END) as refunded_rev,
                 SUM(CASE WHEN a.status = 'pending' THEN {$expr} ELSE 0 END) as pending_rev,
                 SUM(CASE WHEN a.status = 'cancelled' THEN {$expr} ELSE 0 END) as cancelled_rev,
                 SUM(CASE WHEN a.status = 'no_show' THEN {$expr} ELSE 0 END) as no_show_rev,
@@ -55,8 +73,11 @@ class GetReports
             ")
             ->first();
 
+        $grossRevenue = (float) ($statsRow->gross_rev ?? 0);
         $totalRevenue = (float) ($statsRow->total_rev ?? 0);
         $realizedRevenue = (float) ($statsRow->realized_rev ?? 0);
+        $walkInRevenue = (float) ($statsRow->walk_in_rev ?? 0);
+        $refundedRevenue = (float) ($statsRow->refunded_rev ?? 0);
         $pendingRevenue = (float) ($statsRow->pending_rev ?? 0);
         $cancelledRevenue = (float) ($statsRow->cancelled_rev ?? 0);
         $noShowRevenue = (float) ($statsRow->no_show_rev ?? 0);
@@ -77,8 +98,11 @@ class GetReports
             ->count();
 
         $businessStats = [
+            'gross_revenue' => $grossRevenue,
+            'refunded_revenue' => $refundedRevenue,
             'total_revenue' => $totalRevenue,
             'realized_revenue' => $realizedRevenue,
+            'walk_in_revenue' => $walkInRevenue,
             'pending_revenue' => $pendingRevenue,
             'lost_revenue' => $lostRevenue,
             'total_appointments' => $totalAppointments,

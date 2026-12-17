@@ -18,6 +18,7 @@ use App\Domain\Booking\Services\BookingService;
 use App\Domain\Shared\Enums\AppointmentSource;
 use App\Domain\Shared\Enums\AppointmentStatus;
 use App\Domain\Shared\Enums\UserRole;
+use App\Domain\Payment\Enums\AppointmentPaymentStatus;
 use App\Http\Requests\Booking\CancelAppointmentRequest;
 use App\Http\Requests\StoreAppointmentRequest;
 use App\Http\Requests\StoreWalkInRequest;
@@ -28,6 +29,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\Appointment;
 use App\Models\Barber;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -225,6 +227,51 @@ class AppointmentApiController
         );
 
         return ApiResponse::success(new AppointmentResource($appointment), 'Walk-in client booked successfully.', 201);
+    }
+
+    public function walkInNextTicket(Request $request): JsonResponse
+    {
+        $date = $request->filled('date')
+            ? Carbon::parse((string) $request->query('date'))->toDateString()
+            : Carbon::today()->toDateString();
+
+        $baseQuery = Appointment::query()
+            ->whereDate('appointment_date', $date)
+            ->where('source', AppointmentSource::walk_in->value);
+
+        if ($request->filled('barber_id')) {
+            $baseQuery->where('barber_id', (int) $request->query('barber_id'));
+        }
+
+        $todayCount = (clone $baseQuery)->count();
+        $maxSeq = (int) Appointment::withTrashed()
+            ->whereDate('appointment_date', $date)
+            ->where('source', AppointmentSource::walk_in->value)
+            ->max('walk_in_sequence');
+        $allCountForDate = (int) Appointment::withTrashed()
+            ->whereDate('appointment_date', $date)
+            ->where('source', AppointmentSource::walk_in->value)
+            ->count();
+
+        $nextSeq = max($maxSeq, $allCountForDate) + 1;
+        $formattedCounter = sprintf('#%03d', $nextSeq);
+        $nowTime = now()->format('H:i');
+
+        $paidQuery = (clone $baseQuery)->where('payment_status', AppointmentPaymentStatus::paid->value);
+        $paidCount = (clone $paidQuery)->count();
+        $unpaidCount = max(0, $todayCount - $paidCount);
+        $paidRevenue = (float) (clone $paidQuery)->sum('grand_total');
+
+        return ApiResponse::success([
+            'date' => $date,
+            'daily_sequence' => $nextSeq,
+            'formatted_counter' => $formattedCounter,
+            'preview_label' => "CUS/WALK-IN/{$date}/{$nowTime} {$formattedCounter}",
+            'today_count' => $todayCount,
+            'today_paid_count' => $paidCount,
+            'today_unpaid_count' => $unpaidCount,
+            'today_paid_revenue' => $paidRevenue,
+        ], 'Next daily walk-in ticket retrieved.');
     }
 
     public function approve(Request $request, int $id): JsonResponse

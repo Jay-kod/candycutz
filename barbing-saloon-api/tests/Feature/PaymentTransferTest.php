@@ -37,6 +37,11 @@ it('retrieves checkout data with bank details, barbers, and services', function 
 });
 
 it('confirms transfer payment, saves to database, updates appointment and reflects for selected barber', function () {
+    \App\Models\Setting::updateOrCreate(
+        ['key' => 'payment_auto_confirm'],
+        ['value' => '1', 'group' => 'payment']
+    );
+
     $customer = User::factory()->create(['role' => 'customer']);
     $barber = Barber::factory()->create();
     $service = Service::factory()->create(['price' => 30000]);

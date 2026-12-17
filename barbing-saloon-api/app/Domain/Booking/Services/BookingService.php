@@ -7,9 +7,12 @@ namespace App\Domain\Booking\Services;
 use App\Domain\Booking\Actions\MarkNoShow;
 use App\Domain\Booking\AppointmentStateMachine;
 use App\Domain\Booking\DataObjects\BookingData;
+use App\Domain\Payment\Enums\AppointmentPaymentStatus;
+use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Shared\Enums\AppointmentSource;
 use App\Domain\Shared\Enums\AppointmentStatus;
 use App\Domain\Shared\Enums\UserRole;
+use App\Domain\Shared\Services\AuditLogger;
 use App\Events\AppointmentStatusChanged;
 use App\Events\BookingCreated;
 use App\Exceptions\BookingSlotUnavailableException;
@@ -20,6 +23,8 @@ use App\Models\Barber;
 use App\Models\BlockedPeriod;
 use App\Models\Branch;
 use App\Models\Business;
+use App\Models\Payment;
+use App\Models\PaymentTransaction;
 use App\Models\Service;
 use App\Models\ServiceZone;
 use App\Models\User;
@@ -251,7 +256,7 @@ class BookingService
     }
 
     /**
-     * Create immediate walk-in guest appointment from staff desk.
+     * Create immediate walk-in guest appointment from staff desk with atomic daily counter & ledger entry.
      *
      * @throws BookingSlotUnavailableException
      */
@@ -261,13 +266,39 @@ class BookingService
             $branchId = $this->resolveBranchId($barber);
             $service = Service::findOrFail($data->serviceId);
             $date = Carbon::parse($data->appointmentDate)->toDateString();
-            $startTime = substr(trim((string) $data->appointmentTime), 0, 5);
+            $displayTime = substr(trim((string) ($data->appointmentTime ?: now()->format('H:i'))), 0, 5);
+            if (! preg_match('/^\d{2}:\d{2}$/', $displayTime)) {
+                $displayTime = now()->format('H:i');
+            }
             $durationMinutes = (int) ($service->duration_minutes ?: 30);
-            $endTime = Carbon::parse("{$date} {$startTime}")->addMinutes($durationMinutes)->format('H:i');
 
-            // Pessimistic check
-            $conflict = Appointment::where('barber_id', $barber->id)
+            // Lock today's walk-ins and derive atomic daily resetting sequence (#001, #002, ...)
+            $maxSeq = (int) Appointment::withTrashed()
                 ->whereDate('appointment_date', $date)
+                ->where('source', AppointmentSource::walk_in->value)
+                ->lockForUpdate()
+                ->max('walk_in_sequence');
+            $fallbackCount = (int) Appointment::withTrashed()
+                ->whereDate('appointment_date', $date)
+                ->where('source', AppointmentSource::walk_in->value)
+                ->count();
+            $dailySeq = max($maxSeq, $fallbackCount) + 1;
+            $seqTag = sprintf('#%03d', $dailySeq);
+
+            $providedName = trim((string) ($data->clientName ?? ''));
+            $clientName = $providedName !== ''
+                ? $providedName
+                : "CUS/WALK-IN/{$date}/{$displayTime} {$seqTag}";
+
+            // Hard-block only against scheduled online customer bookings occupying the interval
+            $slotCursor = Carbon::parse("{$date} {$displayTime}");
+            $proposedStart = $slotCursor->format('H:i');
+            $proposedEnd = $slotCursor->copy()->addMinutes($durationMinutes)->format('H:i');
+
+            $onlineConflict = Appointment::where('barber_id', $barber->id)
+                ->whereDate('appointment_date', $date)
+                ->whereNotNull('customer_id')
+                ->where('source', '!=', AppointmentSource::walk_in->value)
                 ->whereNotIn('status', [AppointmentStatus::cancelled->value, AppointmentStatus::no_show->value, 'cancelled', 'no_show'])
                 ->where(function ($q) {
                     $q->whereNotIn('status', [AppointmentStatus::draft->value, 'draft'])
@@ -279,69 +310,165 @@ class BookingService
                                 });
                         });
                 })
-                ->where(function ($query) use ($startTime, $endTime) {
-                    $query->where('appointment_time', '<', $endTime)
-                        ->where(function ($q) use ($startTime) {
-                            $q->where('end_time', '>', $startTime)
+                ->where(function ($query) use ($proposedStart, $proposedEnd) {
+                    $query->where('appointment_time', '<', $proposedEnd)
+                        ->where(function ($q) use ($proposedStart) {
+                            $q->where('end_time', '>', $proposedStart)
                                 ->orWhereNull('end_time');
                         });
                 })
                 ->lockForUpdate()
                 ->first();
 
-            if ($conflict) {
+            if ($onlineConflict) {
                 throw new BookingSlotUnavailableException(
-                    "This chair interval is currently occupied by appointment #{$conflict->booking_reference}.",
-                    "{$date} {$startTime}"
+                    "This chair interval is currently occupied by appointment #{$onlineConflict->booking_reference}.",
+                    "{$date} {$proposedStart}"
                 );
             }
 
+            // Guarantee unique (barber_id, appointment_date, appointment_time) for active_slot_key without blocking rapid walk-ins
+            for ($attempt = 0; $attempt < 60; $attempt++) {
+                $candidate = $slotCursor->format('H:i');
+                $slotBusy = Appointment::where('barber_id', $barber->id)
+                    ->whereDate('appointment_date', $date)
+                    ->where(function ($q) use ($candidate) {
+                        $q->where('appointment_time', $candidate)
+                            ->orWhere('appointment_time', "{$candidate}:00");
+                    })
+                    ->whereIn('status', ['pending', 'confirmed', 'checked_in', 'in_progress'])
+                    ->exists();
+
+                if (! $slotBusy) {
+                    $proposedStart = $candidate;
+                    $proposedEnd = $slotCursor->copy()->addMinutes($durationMinutes)->format('H:i');
+                    break;
+                }
+                $slotCursor->addMinute();
+            }
+
+            // Resolve payment status & method (default unpaid when staff omits payment option)
+            $rawMethod = strtolower(trim((string) ($data->paymentMethod ?: 'pending')));
+            $requestedPayStatus = strtolower(trim((string) ($data->paymentStatus ?? '')));
+            if ($requestedPayStatus === 'unpaid' || in_array($rawMethod, ['pending', 'unpaid', 'pay_at_venue'], true)) {
+                $isPaid = false;
+                $isPendingTransfer = false;
+                $channel = 'pay_at_venue';
+            } elseif ($requestedPayStatus === 'awaiting_verification') {
+                $isPaid = false;
+                $isPendingTransfer = true;
+                $channel = 'transfer';
+            } else {
+                $isPaid = true;
+                $isPendingTransfer = false;
+                $channel = in_array($rawMethod, ['cash', 'pos', 'transfer'], true) ? $rawMethod : 'cash';
+            }
+
+            $priceNaira = (int) round((float) $service->price);
+            $priceMinor = $priceNaira * 100;
             $bookingReference = 'CC-'.strtoupper(Str::random(6));
             $initialStatus = $data->takeImmediately ? 'in_progress' : 'confirmed';
 
             $appointment = Appointment::create([
                 'booking_reference' => $bookingReference,
                 'branch_id' => $branchId,
-                'customer_id' => null, // Guest walk-in
-                'client_name' => $data->clientName ?? 'Walk-In Guest',
-                'client_phone' => $data->clientPhone ?? '',
-                'client_email' => 'walkin@candycutz.com',
+                'customer_id' => null,
+                'client_name' => $clientName,
+                'client_phone' => trim((string) ($data->clientPhone ?? '')),
+                'client_email' => trim((string) ($data->clientEmail ?? '')) ?: 'walkin@candycutz.com',
                 'barber_id' => $barber->id,
                 'service_id' => $service->id,
                 'appointment_type' => 'in_shop',
                 'appointment_date' => $date,
-                'appointment_time' => $startTime,
-                'end_time' => $endTime,
+                'appointment_time' => $proposedStart,
+                'end_time' => $proposedEnd,
                 'total_duration_minutes' => $durationMinutes,
-                'total_price' => (float) $service->price,
-                'total_amount' => (float) $service->price,
-                'travel_fee' => 0.0,
-                'grand_total' => (float) $service->price,
+                'total_price' => $priceNaira,
+                'total_amount' => $priceNaira,
+                'travel_fee' => 0,
+                'grand_total' => $priceNaira,
                 'status' => $initialStatus,
-                'deposit_paid' => false,
-                'deposit_amount' => (float) $service->price,
-                'notes' => $data->notes ?? 'Walk-in guest',
+                'deposit_paid' => $isPaid,
+                'deposit_amount' => $priceNaira,
+                'payment_method' => $channel,
+                'payment_status' => $isPaid ? AppointmentPaymentStatus::paid->value : AppointmentPaymentStatus::unpaid->value,
+                'amount_due_minor' => $isPaid ? 0 : $priceMinor,
+                'notes' => trim((string) ($data->notes ?? '')) ?: "Walk-in {$seqTag}",
                 'source' => $source->value,
+                'walk_in_sequence' => $dailySeq,
             ]);
 
-            // Audit
+            $paymentRef = sprintf('WI-%s-%03d-%s', str_replace('-', '', $date), $dailySeq, strtoupper(Str::random(4)));
+            $payment = Payment::create([
+                'appointment_id' => $appointment->id,
+                'customer_id' => null,
+                'provider' => $isPendingTransfer ? 'manual_transfer' : 'venue',
+                'payment_method' => $channel,
+                'channel' => $channel,
+                'reference' => $paymentRef,
+                'transaction_ref' => $paymentRef,
+                'amount' => $priceNaira,
+                'amount_minor' => $priceMinor,
+                'fees_minor' => 0,
+                'refunded_minor' => 0,
+                'currency' => 'NGN',
+                'customer_email' => $appointment->client_email,
+                'status' => $isPaid
+                    ? PaymentStatus::successful->value
+                    : ($isPendingTransfer ? PaymentStatus::awaiting_verification->value : PaymentStatus::pending->value),
+                'paid_at' => $isPaid ? now() : null,
+                'verified_at' => $isPaid ? now() : null,
+                'verified_by_user_id' => $isPaid ? $actor->id : null,
+                'gateway_response' => $isPaid
+                    ? "Walk-in {$seqTag} settled at desk via {$channel}"
+                    : "Walk-in {$seqTag} queued for payment after cut",
+            ]);
+
+            if ($isPaid) {
+                PaymentTransaction::firstOrCreate(
+                    ['idempotency_key' => "walkin:capture:{$appointment->id}"],
+                    [
+                        'payment_id' => $payment->id,
+                        'transaction_type' => 'capture',
+                        'gateway' => 'venue',
+                        'gateway_event_id' => "walkin_{$appointment->id}",
+                        'amount' => $priceNaira,
+                        'amount_minor' => $priceMinor,
+                        'raw_payload' => [
+                            'walk_in_sequence' => $dailySeq,
+                            'channel' => $channel,
+                            'recorded_by' => $actor->id,
+                        ],
+                        'status' => 'successful',
+                        'created_at' => now(),
+                    ]
+                );
+
+                AuditLogger::log('walk_in.payment_recorded', 'payments', $payment, [], [
+                    'appointment_id' => $appointment->id,
+                    'walk_in_sequence' => $dailySeq,
+                    'channel' => $channel,
+                    'amount_minor' => $priceMinor,
+                ]);
+            }
+
+            // Audit status history
             try {
                 AppointmentStatusHistory::create([
                     'appointment_id' => $appointment->id,
                     'previous_status' => null,
                     'new_status' => $initialStatus,
                     'changed_by_user_id' => $actor->id,
-                    'reason' => 'Walk-in added by barber desk',
+                    'reason' => "Walk-in {$seqTag} added by staff desk",
                     'created_at' => now(),
                 ]);
             } catch (\Throwable $e) {
                 Log::warning('Could not create status history for walk-in: '.$e->getMessage());
             }
 
-            // Dispatch domain event — listeners handle notification triad (Customer, Barber, Admin)
             BookingCreated::dispatch($appointment, $actor);
 
-            return $appointment->load(['service.category', 'barber.user']);
+            return $appointment->load(['service.category', 'barber.user', 'payment']);
         }, 3);
     }
 

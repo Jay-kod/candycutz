@@ -727,36 +727,36 @@ class AdminApiController
 
     public function bankDetails(): JsonResponse
     {
-        $bankName = Setting::query()->where('key', 'bank_name')->value('value')
-            ?? Setting::query()->where('key', 'manual_transfer_bank')->value('value')
+        $bankName = Setting::getValue('bank_name')
+            ?? Setting::getValue('manual_transfer_bank')
             ?? config('payments.gateways.manual_transfer.default_bank_name', 'Sterling Bank');
 
-        $accountName = Setting::query()->where('key', 'account_name')->value('value')
-            ?? Setting::query()->where('key', 'manual_transfer_account_name')->value('value')
+        $accountName = Setting::getValue('account_name')
+            ?? Setting::getValue('manual_transfer_account_name')
             ?? config('payments.gateways.manual_transfer.default_account_name', 'NextGen PG');
 
-        $accountNumber = Setting::query()->where('key', 'account_number')->value('value')
-            ?? Setting::query()->where('key', 'manual_transfer_account_number')->value('value')
+        $accountNumber = Setting::getValue('account_number')
+            ?? Setting::getValue('manual_transfer_account_number')
             ?? config('payments.gateways.manual_transfer.default_account_number', '5261935770');
 
-        $instructions = Setting::query()->where('key', 'payment_instructions')->value('value')
+        $instructions = Setting::getValue('payment_instructions')
             ?? 'Please include your Booking Reference in your transfer remarks to speed up instant confirmation.';
 
-        $gatewayTitle = Setting::query()->where('key', 'payment_gateway_title')->value('value')
+        $gatewayTitle = Setting::getValue('payment_gateway_title')
             ?? 'MTN FlyX Registration • CandyCutz';
 
-        $expiryMinutes = (int) (Setting::query()->where('key', 'payment_expiry_minutes')->value('value') ?? 120);
+        $expiryMinutes = (int) (Setting::getValue('payment_expiry_minutes') ?? 120);
 
-        $noticeText = Setting::query()->where('key', 'payment_notice_text')->value('value')
+        $noticeText = Setting::getValue('payment_notice_text')
             ?? 'Before transferring, make sure the account name shown by your bank matches the one provided below.';
 
-        $rawChannels = Setting::query()->where('key', 'payment_channels')->value('value');
+        $rawChannels = Setting::getValue('payment_channels');
         $channels = $rawChannels ? json_decode($rawChannels, true) : ['bank_transfer', 'ussd', 'bank_account', 'nqr', 'card'];
 
-        $ussdTemplate = Setting::query()->where('key', 'ussd_code_template')->value('value')
+        $ussdTemplate = Setting::getValue('ussd_code_template')
             ?? '*737*2*{amount}*{account_number}#';
 
-        $autoConfirm = filter_var(Setting::query()->where('key', 'payment_auto_confirm')->value('value') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $autoConfirm = filter_var(Setting::getValue('payment_auto_confirm', '0'), FILTER_VALIDATE_BOOLEAN);
 
         return ApiResponse::success([
             'bank_name' => (string) $bankName,
@@ -825,17 +825,22 @@ class AdminApiController
             Setting::updateOrCreate(['key' => 'payment_auto_confirm'], ['value' => $validated['auto_confirm'] ? '1' : '0', 'group' => 'payment']);
         }
 
+        Cache::forget('appointment_resource:bank_settings');
+        Cache::forget('paystack_gateway_credentials');
+
         return ApiResponse::success([
             'bank_name' => $validated['bank_name'],
             'account_name' => $validated['account_name'],
             'account_number' => $validated['account_number'],
             'instructions' => $validated['instructions'] ?? '',
-            'payment_gateway_title' => $validated['payment_gateway_title'] ?? Setting::query()->where('key', 'payment_gateway_title')->value('value') ?? 'MTN FlyX Registration • CandyCutz',
-            'payment_expiry_minutes' => (int) ($validated['payment_expiry_minutes'] ?? Setting::query()->where('key', 'payment_expiry_minutes')->value('value') ?? 120),
-            'payment_notice_text' => $validated['payment_notice_text'] ?? Setting::query()->where('key', 'payment_notice_text')->value('value') ?? 'Before transferring, make sure the account name shown by your bank matches the one provided below.',
+            'payment_gateway_title' => $validated['payment_gateway_title'] ?? Setting::getValue('payment_gateway_title') ?? 'MTN FlyX Registration • CandyCutz',
+            'payment_expiry_minutes' => (int) ($validated['payment_expiry_minutes'] ?? Setting::getValue('payment_expiry_minutes') ?? 120),
+            'payment_notice_text' => $validated['payment_notice_text'] ?? Setting::getValue('payment_notice_text') ?? 'Before transferring, make sure the account name shown by your bank matches the one provided below.',
             'payment_channels' => $validated['payment_channels'] ?? ['bank_transfer', 'ussd', 'bank_account', 'nqr', 'card'],
             'ussd_code_template' => $validated['ussd_code_template'] ?? '*737*2*{amount}*{account_number}#',
-            'auto_confirm' => array_key_exists('auto_confirm', $validated) ? (bool) $validated['auto_confirm'] : true,
+            'auto_confirm' => array_key_exists('auto_confirm', $validated)
+                ? (bool) $validated['auto_confirm']
+                : filter_var(Setting::getValue('payment_auto_confirm', '0'), FILTER_VALIDATE_BOOLEAN),
         ], 'Bank account details saved to database successfully');
     }
 

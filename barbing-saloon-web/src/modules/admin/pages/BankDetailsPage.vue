@@ -11,6 +11,20 @@
         @save="saveBankDetails"
       />
 
+      <!-- Direct Shortcut to Live Payments & Refunds Monitor -->
+      <div class="rounded-2xl border border-admin/30 bg-admin/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-theme-text">Looking for live transactions, manual transfer approvals, or refund reconciliation?</p>
+          <p class="text-[11px] text-theme-text-muted">Inspect live Paystack status, verify uploaded receipts, and monitor daily walk-in settlements in one place.</p>
+        </div>
+        <RouterLink
+          :to="route.path.startsWith('/superadmin') ? '/superadmin/payments' : '/admin/payments'"
+          class="inline-flex items-center justify-center rounded-xl bg-admin hover:bg-admin-light px-4 py-2 text-xs font-bold text-white shrink-0 transition-colors"
+        >
+          Open Live Payments &amp; Refunds Monitor →
+        </RouterLink>
+      </div>
+
       <!-- Tab 1: Bank Account & Payout -->
       <div v-if="currentTab === 'account'" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div class="lg:col-span-5">
@@ -52,7 +66,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, RouterLink } from 'vue-router';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import SuperAdminLayout from '@/portals/superadmin/layouts/SuperAdminLayout.vue';
 import { client } from '@/shared/api/client';
@@ -85,7 +99,7 @@ const form = reactive({
   payment_notice_text: 'Before transferring, make sure the account name shown by your bank matches the one provided below.',
   payment_channels: ['bank_transfer', 'ussd', 'bank_account', 'nqr', 'card'],
   ussd_code_template: '*737*2*{amount}*{account_number}#',
-  auto_confirm: true,
+  auto_confirm: false,
 });
 
 async function copyToClipboard(text, label = 'Text') {
