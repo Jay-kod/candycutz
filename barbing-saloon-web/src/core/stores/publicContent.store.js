@@ -320,6 +320,7 @@ export const usePublicContentStore = defineStore('publicContent', {
         keysToBump.push('categories');
       }
       if (key === 'all' || key === 'testimonials') {
+        this.testimonials = [];
         this.testimonialsLastFetched = 0;
         keysToBump.push('testimonials');
       }
@@ -337,6 +338,30 @@ export const usePublicContentStore = defineStore('publicContent', {
         state.inFlight.delete(k);
       });
       writePersistedSwr(this);
+    },
+
+    clearTestimonialsCache() {
+      this.invalidate('testimonials');
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        window.caches
+          .keys()
+          .then((names) =>
+            Promise.all(
+              names.map((name) =>
+                window.caches.open(name).then((cache) =>
+                  cache.keys().then((requests) =>
+                    Promise.all(
+                      requests
+                        .filter((req) => req.url.includes('/testimonials'))
+                        .map((req) => cache.delete(req))
+                    )
+                  )
+                )
+              )
+            )
+          )
+          .catch(() => {});
+      }
     },
   },
 });

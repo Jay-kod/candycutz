@@ -1,9 +1,11 @@
 <template>
   <article 
-    class="group relative overflow-hidden rounded-3xl border bg-theme-surface p-6 shadow-xl transition-all duration-300 hover:-translate-y-0.5"
-    :class="item.is_approved 
-      ? 'border-theme-border hover:border-admin/40' 
-      : 'border-amber-500/40 hover:border-amber-400 bg-theme-surface'"
+    class="group relative overflow-hidden rounded-2xl border bg-theme-surface p-5 sm:p-6 shadow-sm transition-all duration-200 hover:shadow-md"
+    :class="selected
+      ? 'border-admin ring-2 ring-admin/25'
+      : item.is_approved 
+        ? 'border-theme-border hover:border-admin/40' 
+        : 'border-amber-500/40 hover:border-amber-400'"
   >
     <!-- Glowing Top Accent Line -->
     <div 
@@ -14,8 +16,15 @@
     ></div>
 
     <div class="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-6">
-      <div class="flex-1">
-        <div class="flex items-center gap-4 mb-3">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-3.5 mb-3">
+          <input
+            type="checkbox"
+            :checked="selected"
+            :aria-label="`Select review by ${item.client_name || item.customer_name || 'customer'}`"
+            class="h-4.5 w-4.5 shrink-0 rounded border-theme-border accent-[var(--color-accent)] cursor-pointer"
+            @change="$emit('toggle-select', item.id)"
+          />
           <img
             v-if="item.avatar_url || item.avatar"
             :src="getStorageUrl(item.avatar_url || item.avatar)"
@@ -129,8 +138,12 @@ defineProps({
   isModerating: {
     type: Boolean,
     default: false
+  },
+  selected: {
+    type: Boolean,
+    default: false
   }
 });
 
-defineEmits(['toggle-approval', 'toggle-visibility', 'delete']);
+defineEmits(['toggle-approval', 'toggle-visibility', 'toggle-select', 'delete']);
 </script>

@@ -28,14 +28,16 @@
     </div>
 
     <!-- Active List -->
-    <div v-else class="grid gap-5">
+    <div v-else class="grid gap-4">
       <AdminTestimonialCard
         v-for="item in items"
         :key="item.id"
         :item="item"
         :is-moderating="moderatingIds.has(item.id)"
+        :selected="selectedIds.has(item.id)"
         @toggle-approval="$emit('toggle-approval', $event)"
         @toggle-visibility="$emit('toggle-visibility', $event)"
+        @toggle-select="$emit('toggle-select', $event)"
         @delete="$emit('delete', $event)"
       />
     </div>
@@ -56,6 +58,10 @@ const props = defineProps({
     type: Object,
     default: () => new Set()
   },
+  selectedIds: {
+    type: Object,
+    default: () => new Set()
+  },
   hasActiveFilters: {
     type: Boolean,
     default: false
@@ -70,7 +76,7 @@ const props = defineProps({
   }
 });
 
-defineEmits(['toggle-approval', 'toggle-visibility', 'delete', 'reset-filters']);
+defineEmits(['toggle-approval', 'toggle-visibility', 'toggle-select', 'delete', 'reset-filters']);
 
 const emptyHeading = computed(() => {
   if (props.search.trim()) return 'No Matching Reviews Found';

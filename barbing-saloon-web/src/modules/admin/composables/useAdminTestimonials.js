@@ -1,11 +1,19 @@
 import { ref, computed } from 'vue';
+import { getActivePinia } from 'pinia';
 import client from '@/shared/api/client';
 import { useConfirm } from '@/core/composables/useConfirm';
 import { useToast } from '@/core/composables/useToast';
+import { usePublicContentStore } from '@/core/stores/publicContent.store';
 
 export function useAdminTestimonials() {
   const { confirm } = useConfirm();
   const toast = useToast();
+
+  const syncPublicTestimonialsCache = () => {
+    if (getActivePinia()) {
+      usePublicContentStore().clearTestimonialsCache();
+    }
+  };
 
   const testimonials = ref([]);
   const services = ref([]);
@@ -13,6 +21,8 @@ export function useAdminTestimonials() {
   const isRefreshing = ref(false);
   const loadError = ref(false);
   const moderatingIds = ref(new Set());
+  const selectedIds = ref(new Set());
+  const isBulkDeleting = ref(false);
 
   // Search & Filters
   const search = ref('');
@@ -31,6 +41,10 @@ export function useAdminTestimonials() {
 
   const featuredCount = computed(() => {
     return testimonials.value.filter(t => t.is_featured).length;
+  });
+
+  const liveWebsiteCount = computed(() => {
+    return testimonials.value.filter(t => t.is_approved && t.is_featured).length;
   });
 
   const stats = computed(() => {
@@ -165,6 +179,7 @@ export function useAdminTestimonials() {
       if (!isApproved) {
         item.is_featured = false;
       }
+      syncPublicTestimonialsCache();
       toast.success(isApproved ? 'Testimonial approved' : 'Testimonial unapproved and hidden from public view');
     } catch (error) {
       console.error('Failed to update testimonial approval', error);
@@ -190,6 +205,7 @@ export function useAdminTestimonials() {
         is_featured: isFeatured
       });
       item.is_featured = response.data?.data?.is_featured ?? isFeatured;
+      syncPublicTestimonialsCache();
       toast.success(isFeatured ? 'Testimonial is now featured on the homepage ribbon' : 'Testimonial removed from homepage ribbon');
     } catch (error) {
       console.error('Failed to update testimonial website visibility', error);
@@ -214,10 +230,75 @@ export function useAdminTestimonials() {
     try {
       await client.delete(`/admin/testimonials/${id}`);
       testimonials.value = testimonials.value.filter(t => t.id !== id);
-      toast.success('Testimonial deleted successfully');
+      const nextSelected = new Set(selectedIds.value);
+      nextSelected.delete(id);
+      selectedIds.value = nextSelected;
+      syncPublicTestimonialsCache();
+      toast.success('Testimonial deleted and removed from the website');
     } catch (error) {
       console.error('Failed to delete testimonial', error);
       toast.error('Failed to delete testimonial');
+    }
+  };
+
+  const toggleSelect = (id) => {
+    const next = new Set(selectedIds.value);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    selectedIds.value = next;
+  };
+
+  const selectAllVisible = () => {
+    const next = new Set(selectedIds.value);
+    filteredTestimonials.value.forEach((item) => next.add(item.id));
+    selectedIds.value = next;
+  };
+
+  const clearSelection = () => {
+    selectedIds.value = new Set();
+  };
+
+  const bulkDeleteSelected = async () => {
+    const ids = Array.from(selectedIds.value);
+    if (ids.length === 0 || isBulkDeleting.value) return;
+
+    const ok = await confirm({
+      title: `Delete ${ids.length} Testimonial${ids.length === 1 ? '' : 's'}`,
+      message: `Are you sure you want to permanently delete ${ids.length} selected review${ids.length === 1 ? '' : 's'}? They will be removed from the public website immediately.`,
+      confirmText: `Delete (${ids.length})`,
+      type: 'danger'
+    });
+
+    if (!ok) return;
+
+    isBulkDeleting.value = true;
+    try {
+      const results = await Promise.allSettled(
+        ids.map((id) => client.delete(`/admin/testimonials/${id}`).then(() => id))
+      );
+      const deletedIds = new Set(
+        results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+      );
+      const failedCount = results.length - deletedIds.size;
+
+      if (deletedIds.size > 0) {
+        testimonials.value = testimonials.value.filter((t) => !deletedIds.has(t.id));
+        const remainingSelected = new Set(selectedIds.value);
+        deletedIds.forEach((id) => remainingSelected.delete(id));
+        selectedIds.value = remainingSelected;
+        syncPublicTestimonialsCache();
+      }
+
+      if (failedCount === 0) {
+        toast.success(`${deletedIds.size} testimonial${deletedIds.size === 1 ? '' : 's'} deleted and removed from website`);
+      } else {
+        toast.warning(`Deleted ${deletedIds.size} review(s), but ${failedCount} could not be deleted.`);
+      }
+    } finally {
+      isBulkDeleting.value = false;
     }
   };
 
@@ -236,6 +317,8 @@ export function useAdminTestimonials() {
     isRefreshing,
     loadError,
     moderatingIds,
+    selectedIds,
+    isBulkDeleting,
     search,
     activeStatusFilter,
     activeServiceFilter,
@@ -244,6 +327,7 @@ export function useAdminTestimonials() {
     pendingCount,
     approvedCount,
     featuredCount,
+    liveWebsiteCount,
     stats,
     filteredTestimonials,
     loadServices,
@@ -251,6 +335,10 @@ export function useAdminTestimonials() {
     toggleApproval,
     toggleWebsiteVisibility,
     deleteReview,
+    toggleSelect,
+    selectAllVisible,
+    clearSelection,
+    bulkDeleteSelected,
     resetFilters
   };
 }

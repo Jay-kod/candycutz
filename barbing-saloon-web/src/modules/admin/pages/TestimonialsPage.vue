@@ -33,15 +33,56 @@
           :featured-count="featuredCount"
         />
 
+        <!-- 4b. Live Website Status & Bulk Moderation Bar -->
+        <div
+          class="flex flex-col gap-3 rounded-2xl border border-theme-border bg-theme-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between shadow-sm"
+        >
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-bold text-emerald-700 dark:text-emerald-400">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+              {{ liveWebsiteCount }} Live on Website
+            </span>
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 rounded-full border border-theme-border bg-theme-surface-subtle px-3 py-1 font-semibold text-theme-text transition hover:border-admin/40 hover:text-admin"
+            >
+              View Homepage ↗
+            </a>
+          </div>
+
+          <div v-if="filteredTestimonials.length > 0" class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="rounded-xl border border-theme-border bg-theme-surface-subtle px-3 py-1.5 text-xs font-semibold text-theme-text transition hover:border-admin/40 cursor-pointer"
+              @click="allVisibleSelected ? clearSelection() : selectAllVisible()"
+            >
+              {{ allVisibleSelected ? 'Deselect All' : `Select All (${filteredTestimonials.length})` }}
+            </button>
+            <button
+              v-if="selectedIds.size > 0"
+              type="button"
+              :disabled="isBulkDeleting"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-500 disabled:opacity-50 cursor-pointer"
+              @click="bulkDeleteSelected"
+            >
+              {{ isBulkDeleting ? 'Deleting...' : `Delete Selected (${selectedIds.size})` }}
+            </button>
+          </div>
+        </div>
+
         <!-- 5. Reviews Moderation List with Empty States -->
         <TestimonialsList
           :items="filteredTestimonials"
           :moderating-ids="moderatingIds"
+          :selected-ids="selectedIds"
           :has-active-filters="hasActiveFilters"
           :search="search"
           :active-status-filter="activeStatusFilter"
           @toggle-approval="toggleApproval"
           @toggle-visibility="toggleWebsiteVisibility"
+          @toggle-select="toggleSelect"
           @delete="deleteReview"
           @reset-filters="resetFilters"
         />
@@ -67,6 +108,8 @@ const {
   isLoading,
   isRefreshing,
   moderatingIds,
+  selectedIds,
+  isBulkDeleting,
   search,
   activeStatusFilter,
   activeServiceFilter,
@@ -75,6 +118,7 @@ const {
   pendingCount,
   approvedCount,
   featuredCount,
+  liveWebsiteCount,
   stats,
   filteredTestimonials,
   loadServices,
@@ -82,8 +126,17 @@ const {
   toggleApproval,
   toggleWebsiteVisibility,
   deleteReview,
+  toggleSelect,
+  selectAllVisible,
+  clearSelection,
+  bulkDeleteSelected,
   resetFilters
 } = useAdminTestimonials();
+
+const allVisibleSelected = computed(() => {
+  if (filteredTestimonials.value.length === 0) return false;
+  return filteredTestimonials.value.every((item) => selectedIds.value.has(item.id));
+});
 
 const hasActiveFilters = computed(() => {
   return search.value.trim() !== '' || 

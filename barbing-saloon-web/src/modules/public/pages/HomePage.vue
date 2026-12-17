@@ -283,7 +283,7 @@ const refreshHomeWhenVisible = () => {
     }
     lastVisibilityRefreshAt = now;
     fetchSettings(true);
-    scheduleBackground(() => fetchTestimonials(false), 600);
+    scheduleBackground(() => fetchTestimonials(true), 600);
   }
 };
 
@@ -304,8 +304,9 @@ onMounted(() => {
     testimonialsLoading.value = false;
   }
   fetchSettings(true);
-  // Defer below-the-fold testimonials fetch so settings and hero image get priority bandwidth
-  scheduleBackground(() => fetchTestimonials(false), 400);
+  // Defer below-the-fold testimonials fetch so settings and hero image get priority bandwidth,
+  // but force fresh network revalidation so deleted/hidden reviews disappear immediately.
+  scheduleBackground(() => fetchTestimonials(true), 400);
   bindVisibilityListener();
   initScrollReveal();
 });
@@ -315,7 +316,7 @@ onActivated(() => {
     fetchSettings(true);
   }
   if (!publicStore.isTestimonialsFresh) {
-    scheduleBackground(() => fetchTestimonials(false), 400);
+    scheduleBackground(() => fetchTestimonials(true), 400);
   }
   bindVisibilityListener();
   initScrollReveal();
