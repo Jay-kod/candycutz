@@ -12,6 +12,12 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        $contentType = strtolower((string) $response->headers->get('Content-Type', ''));
+        $isStreamedMedia = str_contains($contentType, 'application/pdf') || str_starts_with($contentType, 'image/');
+        $csp = $isStreamedMedia
+            ? "default-src 'none'; img-src 'self' data: blob:; object-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+            : "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+
         $headers = [
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'DENY',
@@ -19,7 +25,7 @@ class SecurityHeaders
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(self)',
             'Strict-Transport-Security' => 'max-age=31536000; includeSubDomains',
-            'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            'Content-Security-Policy' => $csp,
             'Cross-Origin-Opener-Policy' => 'same-origin',
             'Cross-Origin-Resource-Policy' => 'cross-origin',
             'X-Permitted-Cross-Domain-Policies' => 'none',

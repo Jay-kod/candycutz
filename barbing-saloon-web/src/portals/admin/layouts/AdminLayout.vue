@@ -12,6 +12,7 @@
 
 <script setup>
 import DashboardLayout from '../../../core/layouts/DashboardLayout.vue';
+import { useAdminIdleGuard } from '../../../core/security/useAdminIdleGuard';
 import {
   HomeIcon,
   CalendarDaysIcon,
@@ -47,6 +48,8 @@ import {
   ExclamationTriangleIcon,
   ReceiptRefundIcon,
 } from '@heroicons/vue/24/outline';
+
+useAdminIdleGuard('/admin/login');
 
 const navItems = [
   // Operations

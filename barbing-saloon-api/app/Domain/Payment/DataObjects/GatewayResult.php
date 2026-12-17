@@ -16,12 +16,23 @@ class GatewayResult
         public readonly string $gateway,
         public readonly ?string $gateway_event_id = null,
         public readonly string $currency = 'NGN',
+        public readonly ?string $error_message = null,
         public readonly array $raw_payload = [],
     ) {}
 
     public function isSuccessful(): bool
     {
         return $this->status === 'success';
+    }
+
+    public function isFailed(): bool
+    {
+        return $this->status === 'failed';
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === 'pending';
     }
 
     /**

@@ -215,7 +215,8 @@ describe('Workstream E: Web Client Resilient API & Auth State Machine', () => {
 
       auth.setToken('tab-token');
       auth.setUser({ id: 1, name: 'Tab User', role: 'admin' });
-      expect(sessionStorage.getItem('candycutz_auth_token')).toBe('tab-token');
+      expect(sessionStorage.getItem('candycutz_auth_token')).toMatch(/^ccz\.v1\./);
+      expect(sessionStorage.getItem('candycutz_auth_token')).not.toBe('tab-token');
       expect(localStorage.getItem('candycutz_auth_token')).toBeNull();
 
       vi.spyOn(authApi, 'logout').mockResolvedValueOnce({ data: { success: true } });
@@ -283,7 +284,8 @@ describe('Workstream E: Web Client Resilient API & Auth State Machine', () => {
 
       expect(auth.status).toBe('authenticated');
       expect(auth.token).toBe('fresh-token');
-      expect(sessionStorage.getItem('candycutz_auth_token')).toBe('fresh-token');
+      expect(sessionStorage.getItem('candycutz_auth_token')).toMatch(/^ccz\.v1\./);
+      expect(sessionStorage.getItem('candycutz_auth_token')).not.toBe('fresh-token');
       expect(sessionStorage.getItem('candycutz_tab_logged_out')).toBeNull();
     });
 

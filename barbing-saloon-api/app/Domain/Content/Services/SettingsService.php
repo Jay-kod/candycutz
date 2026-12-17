@@ -41,14 +41,28 @@ class SettingsService
         return Cache::remember('settings.all', 3600, function () {
             $settings = Setting::all();
 
-            $grouped = $settings
-                ->groupBy('group')
-                ->map(fn ($group) => $group->keyBy('key')->map(fn ($item) => $item->value))
-                ->all();
-
             $flat = $settings
                 ->keyBy('key')
-                ->map(fn ($item) => $item->value)
+                ->map(function (Setting $item): mixed {
+                    $val = $item->value;
+                    if (Setting::isSecretKey($item->key) && is_string($val) && $val !== '') {
+                        return '••••••••'.substr($val, -4);
+                    }
+
+                    return $val;
+                })
+                ->all();
+
+            $grouped = $settings
+                ->groupBy('group')
+                ->map(fn ($group) => $group->keyBy('key')->map(function (Setting $item): mixed {
+                    $val = $item->value;
+                    if (Setting::isSecretKey($item->key) && is_string($val) && $val !== '') {
+                        return '••••••••'.substr($val, -4);
+                    }
+
+                    return $val;
+                }))
                 ->all();
 
             $merged = array_merge($flat, $grouped);
@@ -132,9 +146,16 @@ class SettingsService
             foreach (self::PUBLIC_GROUPS as $group) {
                 $groupData = $this->groupSettings($group);
                 if (! empty($groupData)) {
+                    foreach (Setting::SECRET_KEYS as $secretKey) {
+                        unset($groupData[$secretKey]);
+                    }
                     $grouped[$group] = $groupData;
                     $flat = array_merge($flat, $groupData);
                 }
+            }
+
+            foreach (Setting::SECRET_KEYS as $secretKey) {
+                unset($flat[$secretKey]);
             }
 
             $merged = array_merge($flat, $grouped);

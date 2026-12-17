@@ -10,7 +10,7 @@ class AuditLog extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'user_role', 'action', 'module', 'target_type', 'target_id', 'old_value', 'new_value', 'ip_address', 'user_agent'];
+    protected $fillable = ['user_id', 'user_role', 'action', 'module', 'target_type', 'target_id', 'old_value', 'new_value', 'ip_address', 'user_agent', 'prev_hash', 'entry_hash'];
 
     protected $casts = ['old_value' => 'array', 'new_value' => 'array'];
 

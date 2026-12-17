@@ -152,8 +152,39 @@ export const useAuthStore = defineStore('auth', {
     async login(credentials) {
       const response = await authApi.login(credentials);
       const payload = response.data?.data ?? response.data;
+      if (payload?.requires_2fa) {
+        return payload;
+      }
       if (!payload?.token) {
         throw new Error('Authentication response did not include a session token.');
+      }
+
+      this.setToken(payload.token);
+      this.setUser(payload.user?.data ?? payload.user);
+      this.status = 'authenticated';
+
+      return payload;
+    },
+
+    async demoLogin(role) {
+      const response = await authApi.demoLogin(role);
+      const payload = response.data?.data ?? response.data;
+      if (!payload?.token) {
+        throw new Error('Demo authentication response did not include a session token.');
+      }
+
+      this.setToken(payload.token);
+      this.setUser(payload.user?.data ?? payload.user);
+      this.status = 'authenticated';
+
+      return payload;
+    },
+
+    async verifyLogin2fa(data) {
+      const response = await authApi.verifyLogin2fa(data);
+      const payload = response.data?.data ?? response.data;
+      if (!payload?.token) {
+        throw new Error('Two-factor verification response did not include a session token.');
       }
 
       this.setToken(payload.token);

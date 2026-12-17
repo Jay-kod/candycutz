@@ -23,6 +23,9 @@ class CancelAppointment
         private readonly RequestRefund $requestRefund,
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $payoutDetails
+     */
     public function execute(
         Appointment $appointment,
         ?User $actor = null,
@@ -30,6 +33,7 @@ class CancelAppointment
         string $reasonCategory = 'changed_mind',
         bool $requestCompassionate = false,
         ?UploadedFile $evidence = null,
+        array $payoutDetails = [],
     ): CancellationResult {
         $resolvedActor = $actor ?? $appointment->customer;
         $isCompassionate = $requestCompassionate || in_array($reasonCategory, ['illness', 'emergency'], true);
@@ -70,6 +74,7 @@ class CancelAppointment
                 reasonText: $reason,
                 isCompassionate: $isCompassionate,
                 evidence: $evidence,
+                payoutDetails: $payoutDetails,
             );
         }
 

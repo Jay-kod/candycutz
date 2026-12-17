@@ -35,6 +35,7 @@ class BrevoMailConfigurator
                         'mail_from',
                         'mail_from_name',
                     ])
+                    ->get()
                     ->pluck('value', 'key')
                     ->all();
             };

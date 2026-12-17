@@ -25,10 +25,12 @@ describe('admin routes', () => {
     expect(barberRoutes.some(route => route.path === '/barber/service-categories' && route.meta.roles.includes('barber'))).toBe(true);
   });
 
-  it('exposes no-show policy and refunds management to admins and customers', () => {
+  it('exposes no-show policy and refunds management to admins, customers, barbers, and public', () => {
     expect(adminRoutes.some(route => route.path === '/admin/no-shows' && route.meta.roles.includes('admin'))).toBe(true);
     expect(adminRoutes.some(route => route.path === '/admin/refunds' && route.meta.roles.includes('admin'))).toBe(true);
     expect(customerRoutes.some(route => route.path === '/customer/dashboard/refunds' && route.meta.roles.includes('customer'))).toBe(true);
+    expect(barberRoutes.some(route => route.path === '/barber/refunds' && route.meta.roles.includes('barber'))).toBe(true);
+    expect(publicRoutes.some(route => route.path === '/refund-policy' && route.meta.public === true)).toBe(true);
   });
 
   it('restricts shop directions to registered customers', () => {

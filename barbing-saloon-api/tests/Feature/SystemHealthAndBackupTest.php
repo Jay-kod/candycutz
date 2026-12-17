@@ -81,14 +81,17 @@ it('allows admin to create, list, and delete backups', function () {
     $createResponse->assertOk();
     $createResponse->assertJsonPath('success', true);
     $createdFile = $createResponse->json('data.filename');
-    expect($createdFile)->toMatch('/^candycutz_backup_\d{4}-\d{2}-\d{2}_\d{6}_\d{6}\.sqlite$/');
+    expect($createdFile)->toMatch('/^candycutz_backup_\d{4}-\d{2}-\d{2}_\d{6}_\d{6}\.sqlite\.enc$/');
     $backupPath = storage_path('app/backups/'.$createdFile);
     expect(File::exists($backupPath))->toBeTrue();
     expect(File::size($backupPath))->toBeGreaterThan(0);
 
-    $snapshot = new PDO('sqlite:'.$backupPath);
+    $tempPlainPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'cc_verify_'.uniqid().'.sqlite';
+    app(\App\Domain\Shared\Services\BackupEncryptionService::class)->decryptFile($backupPath, $tempPlainPath);
+    $snapshot = new PDO('sqlite:'.$tempPlainPath);
     expect($snapshot->query('PRAGMA integrity_check')->fetchColumn())->toBe('ok');
     unset($snapshot);
+    @unlink($tempPlainPath);
 
     // 2. List backups
     $listResponse = $this->actingAs($admin)->getJson('/api/v1/admin/system/backups');

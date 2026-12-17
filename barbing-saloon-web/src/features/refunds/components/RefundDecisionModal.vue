@@ -16,6 +16,47 @@
         {{ refund.reason_text }}
       </div>
 
+      <!-- Barber Statement -->
+      <div
+        v-if="refund.barber_recommendation || refund.barber_note"
+        class="mt-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-700/70 dark:bg-zinc-800/50 space-y-1"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-zinc-800 dark:text-zinc-200">Assigned Barber Statement</span>
+          <span
+            v-if="refund.barber_recommendation"
+            class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase"
+            :class="refund.barber_recommendation === 'confirm_refund'
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+              : refund.barber_recommendation === 'dispute'
+                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+                : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200'"
+          >
+            {{ String(refund.barber_recommendation).replace(/_/g, ' ') }}
+          </span>
+        </div>
+        <p v-if="refund.barber_note" class="text-zinc-600 dark:text-zinc-300">{{ refund.barber_note }}</p>
+      </div>
+
+      <!-- Customer Encrypted Payout Bank Details (Manual Transfers) -->
+      <div
+        v-if="refund.has_payout_details"
+        class="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs space-y-1"
+      >
+        <p class="font-semibold text-emerald-700 dark:text-emerald-300">Customer Refund Payout Bank (Decrypted for Admin)</p>
+        <div class="grid grid-cols-2 gap-1 text-[11px] text-zinc-700 dark:text-zinc-300">
+          <span>Bank: <strong>{{ refund.payout_bank_name }}</strong></span>
+          <span class="font-mono text-right font-bold">{{ refund.payout_account_number }}</span>
+          <span class="col-span-2">Account Name: <strong>{{ refund.payout_account_name }}</strong></span>
+        </div>
+      </div>
+      <div
+        v-else-if="mode === 'manual'"
+        class="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300"
+      >
+        Customer has not added a refund destination bank account yet. Ask customer to add it from My Refunds before marking transfer completed.
+      </div>
+
       <form class="mt-4 space-y-4" @submit.prevent="handleSubmit">
         <div v-if="mode === 'review'">
           <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">Decision</label>
@@ -88,6 +129,9 @@
             {{ submitting ? 'Processing...' : mode === 'manual' ? 'Confirm Transfer Completed' : 'Submit Decision' }}
           </button>
         </div>
+        <p class="text-[10px] text-center md:text-right text-zinc-500">
+          Protected action: Admin 2FA Step-Up verification may be required.
+        </p>
       </form>
     </div>
   </div>

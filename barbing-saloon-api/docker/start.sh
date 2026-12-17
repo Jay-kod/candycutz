@@ -37,6 +37,7 @@ chown -R www-data:www-data /app/storage/app || true
 # (Render's free plan has no pre-deploy command). Controlled by an env flag.
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
   php artisan migrate --force
+  php artisan security:encrypt-existing-records || true
 fi
 
 if [ "${RUN_SEEDERS:-false}" = "true" ]; then

@@ -490,8 +490,8 @@ it('links a verified Google login to an existing account with the same email and
     expect($user->fresh())
         ->auth_provider->toBe('google')
         ->provider_id->toBe('google-synced-subject')
-        ->name->toBe('Synced Google Name')
-        ->real_name->toBe('Synced Google Name')
+        ->name->toBe('Original Name')
+        ->real_name->toBe('Original Name')
         ->avatar->toBe('https://example.com/google-avatar.jpg')
         ->phone->toBe('+2348000000000');
 });
@@ -546,7 +546,11 @@ it('reuses the same account for repeated verified social logins', function () {
 
     expect($first['user']->id)->toBe($second['user']->id);
     expect(User::whereRaw('LOWER(email) = ?', ['repeat-google@example.com'])->count())->toBe(1);
-    expect(User::where('auth_provider', 'google')->where('provider_id', 'google-repeat-subject')->count())->toBe(1);
+    expect(
+        User::where('auth_provider', 'google')
+            ->where('provider_id_bidx', \App\Support\Crypto\BlindIndex::hash('google-repeat-subject', 'user_provider_id'))
+            ->count()
+    )->toBe(1);
 });
 
 it('does not link or create another account when an existing email was not verified by the provider', function () {

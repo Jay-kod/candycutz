@@ -125,15 +125,35 @@
         <p class="text-xs text-white/80 leading-relaxed">
           Click below to open the secure Paystack checkout. Supports Mastercard, Visa, Verve, automated virtual accounts, and USSD. Your booking is confirmed instantly.
         </p>
-        <div class="flex items-center gap-3 pt-1 text-[11px] text-white/50">
+        <div class="rounded-lg bg-black/25 border border-white/10 p-3 space-y-1.5 text-[11px]">
+          <div class="flex items-center justify-between text-white/70">
+            <span>Service price (to CandyCutz)</span>
+            <span class="font-mono font-semibold text-white">{{ formattedServiceAmount || '₦0' }}</span>
+          </div>
+          <div class="flex items-center justify-between text-white/70">
+            <span>Paystack processing fee (customer-borne)</span>
+            <span class="font-mono font-semibold text-amber-300">+{{ formattedGatewayFee || '₦0' }}</span>
+          </div>
+          <div class="flex items-center justify-between border-t border-white/10 pt-1.5 text-white font-bold">
+            <span>Total payable</span>
+            <span class="font-mono text-emerald-300">{{ formattedTotalPayable || formattedServiceAmount || '₦0' }}</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-white/50">
           <div class="flex items-center gap-1">
             <svg class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd" />
             </svg>
-            <span>256-Bit SSL Encryption</span>
+            <span>256-Bit SSL • Gateway fees non-refundable on guest cancellation</span>
           </div>
-          <span>•</span>
-          <span>Zero Extra Fees</span>
+          <a
+            href="/refund-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-amber-300 hover:text-amber-200 underline underline-offset-2 font-semibold"
+          >
+            Refund Policy
+          </a>
         </div>
       </div>
     </template>
@@ -185,6 +205,18 @@ defineProps({
   submitting: {
     type: Boolean,
     default: false
+  },
+  formattedServiceAmount: {
+    type: String,
+    default: ''
+  },
+  formattedGatewayFee: {
+    type: String,
+    default: ''
+  },
+  formattedTotalPayable: {
+    type: String,
+    default: ''
   }
 });
 

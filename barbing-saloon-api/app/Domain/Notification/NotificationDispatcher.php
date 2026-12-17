@@ -1205,6 +1205,7 @@ class NotificationDispatcher
     {
         $amountFormatted = number_format($amount, 2);
         $customerId = static::resolveCustomerId($appointment);
+        $barberUserId = static::resolveBarberUserId($appointment);
 
         if ($customerId) {
             static::dispatchNotification(
@@ -1219,6 +1220,22 @@ class NotificationDispatcher
                 priority: 'urgent',
                 idempotencyKey: hash('sha256', "refund_completed_cust:{$appointment->id}"),
                 channels: ['in_app', 'push', 'email']
+            );
+        }
+
+        if ($barberUserId) {
+            static::dispatchNotification(
+                recipientId: $barberUserId,
+                type: 'refund_completed',
+                title: 'Booking Refund Completed 💰',
+                message: "Refund of ₦{$amountFormatted} for booking {$appointment->booking_reference} was settled and reflected on your ledger.",
+                relatedEntityId: $appointment->id,
+                recipientType: 'barber',
+                category: 'payment',
+                actionUrl: '/barber/refunds',
+                priority: 'normal',
+                idempotencyKey: hash('sha256', "refund_completed_barber:{$appointment->id}"),
+                channels: ['in_app', 'push']
             );
         }
 
@@ -1246,6 +1263,7 @@ class NotificationDispatcher
 
         $amountFormatted = number_format($refundRequest->refund_amount_minor / 100, 2);
         $customerId = (int) ($refundRequest->customer_id ?: static::resolveCustomerId($appointment));
+        $barberUserId = static::resolveBarberUserId($appointment);
         $customerName = $refundRequest->customer->real_name ?? $refundRequest->customer->name ?? $appointment->client_name ?? 'A customer';
 
         if ($customerId) {
@@ -1267,6 +1285,22 @@ class NotificationDispatcher
                 priority: 'normal',
                 idempotencyKey: hash('sha256', "refund_requested_cust:{$refundRequest->id}"),
                 channels: ['in_app', 'push', 'email']
+            );
+        }
+
+        if ($barberUserId) {
+            static::dispatchNotification(
+                recipientId: $barberUserId,
+                type: 'refund_requested',
+                title: 'Client Refund Request Logged 📋',
+                message: "{$customerName} requested a {$refundRequest->type} refund of ₦{$amountFormatted} on {$appointment->booking_reference}. You can add your note for admin review.",
+                relatedEntityId: $refundRequest->id,
+                recipientType: 'barber',
+                category: 'payment',
+                actionUrl: '/barber/refunds',
+                priority: 'normal',
+                idempotencyKey: hash('sha256', "refund_requested_barber:{$refundRequest->id}"),
+                channels: ['in_app', 'push']
             );
         }
 
@@ -1296,6 +1330,7 @@ class NotificationDispatcher
 
         $amountFormatted = number_format($refundRequest->refund_amount_minor / 100, 2);
         $customerId = (int) ($refundRequest->customer_id ?: static::resolveCustomerId($appointment));
+        $barberUserId = static::resolveBarberUserId($appointment);
 
         if ($customerId) {
             static::dispatchNotification(
@@ -1318,6 +1353,49 @@ class NotificationDispatcher
                 channels: ['in_app', 'push', 'email']
             );
         }
+
+        if ($barberUserId) {
+            static::dispatchNotification(
+                recipientId: $barberUserId,
+                type: 'refund_approved',
+                title: 'Refund Approved by Admin ℹ️',
+                message: "Admin approved a refund of ₦{$amountFormatted} for booking {$appointment->booking_reference}.",
+                relatedEntityId: $refundRequest->id,
+                recipientType: 'barber',
+                category: 'payment',
+                actionUrl: '/barber/refunds',
+                priority: 'normal',
+                idempotencyKey: hash('sha256', "refund_approved_barber:{$refundRequest->id}"),
+                channels: ['in_app']
+            );
+        }
+    }
+
+    /**
+     * Barber submitted a response statement on a refund request — alert admins.
+     */
+    public static function refundBarberResponded(RefundRequest $refundRequest): void
+    {
+        $refundRequest->loadMissing(['appointment.barber.user']);
+        $appointment = $refundRequest->appointment;
+        if (! $appointment) {
+            return;
+        }
+
+        $barberName = $appointment->barber?->user?->name ?? 'Barber';
+        $rec = strtoupper((string) ($refundRequest->barber_recommendation ?? 'note'));
+
+        static::createBroadcast(
+            type: 'refund_barber_responded',
+            title: 'Barber Refund Statement Added 💬',
+            message: "{$barberName} submitted a [{$rec}] statement for booking {$appointment->booking_reference}.",
+            recipientType: 'all_admins',
+            relatedEntityId: $refundRequest->id,
+            category: 'payment',
+            actionUrl: '/admin/refunds',
+            priority: 'high',
+            idempotencyKey: hash('sha256', "refund_barber_responded:{$refundRequest->id}:{$refundRequest->barber_responded_at}")
+        );
     }
 
     /**

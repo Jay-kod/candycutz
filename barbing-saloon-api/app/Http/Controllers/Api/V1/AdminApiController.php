@@ -841,8 +841,8 @@ class AdminApiController
 
     public function getPaystackSettings(): JsonResponse
     {
-        $publicKey = Setting::query()->where('key', 'paystack_public_key')->value('value') ?? config('services.paystack.public_key', '');
-        $secretKey = Setting::query()->where('key', 'paystack_secret_key')->value('value') ?? config('services.paystack.secret_key', '');
+        $publicKey = Setting::getValue('paystack_public_key') ?? config('services.paystack.public_key', '');
+        $secretKey = Setting::getValue('paystack_secret_key') ?? config('services.paystack.secret_key', '');
 
         $maskedSecret = '';
         if (! empty($secretKey)) {
@@ -853,7 +853,7 @@ class AdminApiController
         $appUrl = rtrim(config('app.url') ?? 'http://localhost:8000', '/');
         $webhookUrl = $appUrl.'/api/v1/payments/webhook';
 
-        $defaultGateway = Setting::query()->where('key', 'payment_default_gateway')->value('value')
+        $defaultGateway = Setting::getValue('payment_default_gateway')
             ?: config('payments.default', 'paystack');
 
         return ApiResponse::success([
@@ -863,6 +863,7 @@ class AdminApiController
             'webhook_url' => $webhookUrl,
             'is_live' => str_starts_with((string) $publicKey, 'pk_live_'),
             'default_gateway' => $defaultGateway,
+            'pass_fee_to_customer' => filter_var(Setting::getValue('payment_pass_fee_to_customer', '1'), FILTER_VALIDATE_BOOLEAN),
         ], 'Paystack settings retrieved');
     }
 
@@ -872,6 +873,7 @@ class AdminApiController
             'public_key' => ['nullable', 'string', 'max:255'],
             'secret_key' => ['nullable', 'string', 'max:255'],
             'default_gateway' => ['nullable', 'string', 'in:paystack,manual_transfer'],
+            'pass_fee_to_customer' => ['nullable', 'boolean'],
         ]);
 
         if (array_key_exists('public_key', $validated) && $validated['public_key'] !== null) {
@@ -881,10 +883,10 @@ class AdminApiController
             );
         }
 
-        if (! empty($validated['secret_key'])) {
+        if (! empty($validated['secret_key']) && ! str_starts_with(trim($validated['secret_key']), '••••')) {
             Setting::updateOrCreate(
                 ['key' => 'paystack_secret_key'],
-                ['value' => trim($validated['secret_key']), 'group' => 'payment']
+                ['value' => trim($validated['secret_key']), 'group' => 'secrets']
             );
         }
 
@@ -895,7 +897,20 @@ class AdminApiController
             );
         }
 
+        if (array_key_exists('pass_fee_to_customer', $validated) && $validated['pass_fee_to_customer'] !== null) {
+            Setting::updateOrCreate(
+                ['key' => 'payment_pass_fee_to_customer'],
+                ['value' => $validated['pass_fee_to_customer'] ? '1' : '0', 'group' => 'payment']
+            );
+        }
+
         Cache::forget('paystack_gateway_credentials');
+
+        AuditLogger::log('paystack_settings_updated', 'Payments', null, [], [
+            'default_gateway' => $validated['default_gateway'] ?? null,
+            'secret_rotated' => ! empty($validated['secret_key']),
+            'pass_fee_to_customer' => $validated['pass_fee_to_customer'] ?? null,
+        ]);
 
         return ApiResponse::success(null, 'Paystack settings updated successfully');
     }
@@ -1014,7 +1029,7 @@ class AdminApiController
     {
         $secretKey = $request->input('secret_key');
         if (empty($secretKey)) {
-            $secretKey = Setting::query()->where('key', 'paystack_secret_key')->value('value') ?? config('services.paystack.secret_key');
+            $secretKey = Setting::getValue('paystack_secret_key') ?? config('services.paystack.secret_key');
         }
 
         if (empty($secretKey)) {

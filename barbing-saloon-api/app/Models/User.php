@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Domain\Shared\Enums\UserRole;
+use App\Support\Crypto\BlindIndex;
+use App\Support\Crypto\SafeEncryptedString;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,6 +39,20 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected static function booted(): void
     {
+        static::saving(function (User $user): void {
+            if ($user->isDirty('phone') || ($user->phone !== null && $user->phone !== '' && empty($user->phone_bidx))) {
+                $user->phone_bidx = BlindIndex::hash(BlindIndex::canonicalPhone($user->phone), 'user_phone');
+            } elseif ($user->isDirty('phone') && ($user->phone === null || $user->phone === '')) {
+                $user->phone_bidx = null;
+            }
+
+            if ($user->isDirty('provider_id') || ($user->provider_id !== null && $user->provider_id !== '' && empty($user->provider_id_bidx))) {
+                $user->provider_id_bidx = BlindIndex::hash($user->provider_id, 'user_provider_id');
+            } elseif ($user->isDirty('provider_id') && ($user->provider_id === null || $user->provider_id === '')) {
+                $user->provider_id_bidx = null;
+            }
+        });
+
         static::updating(function (User $user): void {
             if ($user->isDirty('email')) {
                 $user->email_verified_at = null;
@@ -72,11 +88,14 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'remember_token',
         'provider_id',
+        'phone_bidx',
+        'provider_id_bidx',
     ];
 
     protected $casts = [
         'role' => UserRole::class,
         'is_active' => 'boolean',
+        'two_factor_enabled' => 'boolean',
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'last_username_change_at' => 'datetime',
@@ -85,6 +104,9 @@ class User extends Authenticatable implements MustVerifyEmail
         'no_show_count' => 'integer',
         'last_no_show_at' => 'datetime',
         'requires_deposit' => 'boolean',
+        'phone' => SafeEncryptedString::class,
+        'real_name' => SafeEncryptedString::class,
+        'provider_id' => SafeEncryptedString::class,
     ];
 
     /**

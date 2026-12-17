@@ -86,7 +86,9 @@ it('allows admin to manage paystack settings and test live connection', function
     $updateRes->assertStatus(200);
 
     expect(Setting::query()->where('key', 'paystack_public_key')->value('value'))->toBe('pk_test_live_key_custom_123');
-    expect(Setting::query()->where('key', 'paystack_secret_key')->value('value'))->toBe('sk_test_live_key_custom_123');
+    expect(Setting::getValue('paystack_secret_key'))->toBe('sk_test_live_key_custom_123');
+    expect(\Illuminate\Support\Facades\DB::table('settings')->where('key', 'paystack_secret_key')->value('value'))
+        ->not->toBe('sk_test_live_key_custom_123');
     expect(Setting::query()->where('key', 'payment_default_gateway')->value('value'))->toBe('paystack');
 
     // 4. Admin tests connection

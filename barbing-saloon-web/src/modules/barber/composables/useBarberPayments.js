@@ -33,7 +33,7 @@ export function useBarberPayments() {
   // Filter tabs for the barber
   const filterTabs = computed(() => {
     const list = appointments.value || [];
-    const paid = list.filter((a) => a.payment_status === 'paid' || a.deposit_paid === true || a.status === 'completed');
+    const paid = list.filter((a) => a.payment_status !== 'refunded' && (a.payment_status === 'paid' || a.deposit_paid === true || a.status === 'completed'));
     const awaiting = list.filter((a) => a.payment_status === 'awaiting_verification' || Boolean(a.receipt_image || a.receipt_url));
     const pending = list.filter((a) => (a.payment_status === 'pending' || !a.deposit_paid) && a.status === 'pending');
 
@@ -50,7 +50,7 @@ export function useBarberPayments() {
     let filtered = list;
 
     if (currentTab.value === 'paid') {
-      filtered = list.filter((a) => a.payment_status === 'paid' || a.deposit_paid === true || a.status === 'completed');
+      filtered = list.filter((a) => a.payment_status !== 'refunded' && (a.payment_status === 'paid' || a.deposit_paid === true || a.status === 'completed'));
     } else if (currentTab.value === 'awaiting_verification') {
       filtered = list.filter((a) => a.payment_status === 'awaiting_verification' || Boolean(a.receipt_image || a.receipt_url));
     } else if (currentTab.value === 'pending') {
@@ -73,13 +73,13 @@ export function useBarberPayments() {
   const totalEarnings = computed(() => {
     const list = appointments.value || [];
     return list
-      .filter((a) => a.payment_status === 'paid' || a.deposit_paid === true || a.status === 'completed')
+      .filter((a) => a.payment_status !== 'refunded' && (a.payment_status === 'paid' || a.deposit_paid === true || a.status === 'completed'))
       .reduce((sum, a) => sum + Number(a.grand_total || a.total_price || a.service?.price || a.price || 0), 0);
   });
 
   const paidCount = computed(() => {
     const list = appointments.value || [];
-    return list.filter((a) => a.payment_status === 'paid' || a.deposit_paid === true || a.status === 'completed').length;
+    return list.filter((a) => a.payment_status !== 'refunded' && (a.payment_status === 'paid' || a.deposit_paid === true || a.status === 'completed')).length;
   });
 
   const awaitingCount = computed(() => {

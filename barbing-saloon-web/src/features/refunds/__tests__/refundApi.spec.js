@@ -50,5 +50,31 @@ describe('refundApi', () => {
 
     await refundApi.cancelAppointmentWithRefund(77, { reason_category: 'changed_mind' })
     expect(mockClient.patch).toHaveBeenCalledWith('/appointments/77/cancel', { reason_category: 'changed_mind' }, undefined)
+
+    await refundApi.updatePayoutDetails(15, {
+      payout_bank_name: 'GTBank',
+      payout_account_number: '0123456789',
+      payout_account_name: 'Test Client',
+    })
+    expect(mockClient.patch).toHaveBeenCalledWith('/customer/refunds/15/payout-details', {
+      payout_bank_name: 'GTBank',
+      payout_account_number: '0123456789',
+      payout_account_name: 'Test Client',
+    })
+
+    await refundApi.getPublicPolicy()
+    expect(mockClient.get).toHaveBeenCalledWith('/refund-policy')
+
+    await refundApi.listBarberRefunds({ status: 'pending' })
+    expect(mockClient.get).toHaveBeenCalledWith('/barber/refunds', { params: { status: 'pending' } })
+
+    await refundApi.respondAsBarber(15, {
+      barber_recommendation: 'confirm_refund',
+      barber_note: 'Guest did not sit for service',
+    })
+    expect(mockClient.post).toHaveBeenCalledWith('/barber/refunds/15/respond', {
+      barber_recommendation: 'confirm_refund',
+      barber_note: 'Guest did not sit for service',
+    })
   })
 })

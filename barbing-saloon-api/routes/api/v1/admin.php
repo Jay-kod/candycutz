@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Admin\SystemBackupApiController;
 use App\Http\Controllers\Api\V1\Admin\SystemHealthApiController;
 use App\Http\Controllers\Api\V1\AdminApiController;
 use App\Http\Controllers\Api\V1\AdminPaymentApiController;
+use App\Http\Controllers\Api\V1\AdminSecurityApiController;
 use App\Http\Controllers\Api\V1\AppointmentApiController;
 use App\Http\Controllers\Api\V1\BarberApiController;
 use App\Http\Controllers\Api\V1\BlogApiController;
@@ -31,9 +32,10 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     Route::post('/admin/google-auth/test', [AdminApiController::class, 'testGoogleAuthConnection']);
     Route::post('/admin/google-auth/users/{id}/unlink', [AdminApiController::class, 'unlinkGoogleAccount']);
     Route::get('/admin/bank-details', [AdminApiController::class, 'bankDetails']);
-    Route::post('/admin/bank-details', [AdminApiController::class, 'updateBankDetails']);
+    Route::post('/admin/bank-details', [AdminApiController::class, 'updateBankDetails'])->middleware('step.up');
     Route::get('/admin/paystack/settings', [AdminApiController::class, 'getPaystackSettings']);
-    Route::post('/admin/paystack/settings', [AdminApiController::class, 'updatePaystackSettings']);
+    Route::post('/admin/paystack/settings', [AdminApiController::class, 'updatePaystackSettings'])->middleware('step.up');
+    Route::get('/admin/security/status', [AdminSecurityApiController::class, 'status']);
     Route::post('/admin/paystack/test-connection', [AdminApiController::class, 'testPaystackConnection']);
     Route::get('/admin/animations', [AnimationApiController::class, 'index']);
     Route::post('/admin/animations', [AnimationApiController::class, 'update']);
@@ -58,8 +60,8 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     Route::get('/admin/customers/{id}', [AdminApiController::class, 'customerProfile'])->whereNumber('id');
     Route::match(['put', 'patch'], '/admin/customers/{id}', [AdminApiController::class, 'updateCustomer'])->whereNumber('id');
     Route::patch('/admin/customers/{id}/status', [AdminApiController::class, 'updateCustomerStatus'])->whereNumber('id');
-    Route::post('/admin/customers/{id}/reset-password', [AdminApiController::class, 'resetCustomerPassword'])->whereNumber('id');
-    Route::delete('/admin/customers/{id}', [AdminApiController::class, 'deleteCustomer'])->whereNumber('id');
+    Route::post('/admin/customers/{id}/reset-password', [AdminApiController::class, 'resetCustomerPassword'])->whereNumber('id')->middleware('step.up');
+    Route::delete('/admin/customers/{id}', [AdminApiController::class, 'deleteCustomer'])->whereNumber('id')->middleware('step.up');
     Route::get('/admin/working-hours', [AdminApiController::class, 'workingHours']);
     Route::put('/admin/working-hours/{barberId}', [AdminApiController::class, 'updateBarberWorkingHours']);
     Route::post('/admin/working-hours', [AdminApiController::class, 'storeWorkingHour']);
@@ -88,16 +90,16 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     Route::post('/admin/no-shows/policy', [NoShowApiController::class, 'updatePolicy']);
     Route::post('/admin/no-shows/{id}/forfeit-deposit', [NoShowApiController::class, 'forfeitRecordDeposit'])->whereNumber('id');
     Route::patch('/admin/no-shows/{id}/appeal', [NoShowApiController::class, 'resolveAppeal'])->whereNumber('id');
-    Route::post('/admin/no-shows/{id}/initiate-refund', [NoShowApiController::class, 'initiateRefund'])->whereNumber('id');
+    Route::post('/admin/no-shows/{id}/initiate-refund', [NoShowApiController::class, 'initiateRefund'])->whereNumber('id')->middleware('step.up');
     Route::get('/admin/customers/{customerId}/no-shows', [NoShowApiController::class, 'customerHistory'])->whereNumber('customerId');
     Route::post('/admin/customers/{customerId}/reset-no-show-flag', [NoShowApiController::class, 'resetCustomerFlag'])->whereNumber('customerId');
 
     // Admin Refunds & Refund Policy Management
     Route::get('/admin/refunds', [RefundApiController::class, 'index']);
     Route::get('/admin/refunds/policy', [RefundApiController::class, 'policy']);
-    Route::post('/admin/refunds/policy', [RefundApiController::class, 'updatePolicy']);
-    Route::post('/admin/refunds/{id}/decide', [RefundApiController::class, 'decide'])->whereNumber('id');
-    Route::post('/admin/refunds/{id}/complete-manual', [RefundApiController::class, 'completeManual'])->whereNumber('id');
+    Route::post('/admin/refunds/policy', [RefundApiController::class, 'updatePolicy'])->middleware('step.up');
+    Route::post('/admin/refunds/{id}/decide', [RefundApiController::class, 'decide'])->whereNumber('id')->middleware('step.up');
+    Route::post('/admin/refunds/{id}/complete-manual', [RefundApiController::class, 'completeManual'])->whereNumber('id')->middleware('step.up');
 
     // Admin Barber Management
     Route::get('/admin/barbers', [BarberApiController::class, 'index']);
@@ -161,11 +163,11 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
 
     // System Backups & Recovery
     Route::get('/admin/system/backups', [SystemBackupApiController::class, 'index']);
-    Route::post('/admin/system/backups', [SystemBackupApiController::class, 'create']);
-    Route::post('/admin/system/backups/restore', [SystemBackupApiController::class, 'restore']);
-    Route::post('/admin/system/backups/upload', [SystemBackupApiController::class, 'upload']);
-    Route::get('/admin/system/backups/{filename}/download', [SystemBackupApiController::class, 'download']);
-    Route::delete('/admin/system/backups/{filename}', [SystemBackupApiController::class, 'destroy']);
+    Route::post('/admin/system/backups', [SystemBackupApiController::class, 'create'])->middleware('step.up');
+    Route::post('/admin/system/backups/restore', [SystemBackupApiController::class, 'restore'])->middleware('step.up');
+    Route::post('/admin/system/backups/upload', [SystemBackupApiController::class, 'upload'])->middleware('step.up');
+    Route::get('/admin/system/backups/{filename}/download', [SystemBackupApiController::class, 'download'])->middleware('step.up');
+    Route::delete('/admin/system/backups/{filename}', [SystemBackupApiController::class, 'destroy'])->middleware('step.up');
 
     // Admin Payments & Webhook Events
     Route::get('/admin/payments', [AdminPaymentApiController::class, 'index']);
@@ -174,7 +176,7 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     Route::post('/admin/payments/{id}/reassign-barber', [AdminPaymentApiController::class, 'reassignBarber'])->whereNumber('id');
     Route::post('/admin/payments/{id}/reject', [AdminPaymentApiController::class, 'rejectPayment'])->whereNumber('id');
     Route::post('/admin/payments/{id}/reverify', [AdminPaymentApiController::class, 'reverify'])->whereNumber('id');
-    Route::post('/admin/payments/{id}/refund', [AdminPaymentApiController::class, 'refund'])->whereNumber('id');
+    Route::post('/admin/payments/{id}/refund', [AdminPaymentApiController::class, 'refund'])->whereNumber('id')->middleware('step.up');
     Route::get('/admin/webhook-events', [AdminPaymentApiController::class, 'webhookEvents']);
     Route::post('/admin/webhook-events/{id}/replay', [AdminPaymentApiController::class, 'replayWebhookEvent'])->whereNumber('id');
 
@@ -190,26 +192,26 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     // With hyphen
     Route::get('/super-admin/dashboard', [SuperAdminApiController::class, 'dashboard']);
     Route::get('/super-admin/users', [SuperAdminApiController::class, 'users']);
-    Route::post('/super-admin/users', [SuperAdminApiController::class, 'storeUser']);
-    Route::patch('/super-admin/users/{user}', [SuperAdminApiController::class, 'updateUser']);
-    Route::patch('/super-admin/users/{user}/activate', [SuperAdminApiController::class, 'activateUser']);
-    Route::patch('/super-admin/users/{user}/deactivate', [SuperAdminApiController::class, 'deactivateUser']);
-    Route::post('/super-admin/users/{user}/reset-password', [SuperAdminApiController::class, 'resetPassword']);
-    Route::delete('/super-admin/users/{user}', [SuperAdminApiController::class, 'deleteUser']);
+    Route::post('/super-admin/users', [SuperAdminApiController::class, 'storeUser'])->middleware('step.up');
+    Route::patch('/super-admin/users/{user}', [SuperAdminApiController::class, 'updateUser'])->middleware('step.up');
+    Route::patch('/super-admin/users/{user}/activate', [SuperAdminApiController::class, 'activateUser'])->middleware('step.up');
+    Route::patch('/super-admin/users/{user}/deactivate', [SuperAdminApiController::class, 'deactivateUser'])->middleware('step.up');
+    Route::post('/super-admin/users/{user}/reset-password', [SuperAdminApiController::class, 'resetPassword'])->middleware('step.up');
+    Route::delete('/super-admin/users/{user}', [SuperAdminApiController::class, 'deleteUser'])->middleware('step.up');
     Route::get('/super-admin/settings', [SuperAdminApiController::class, 'settings']);
-    Route::post('/super-admin/settings', [SuperAdminApiController::class, 'updateSettings']);
+    Route::post('/super-admin/settings', [SuperAdminApiController::class, 'updateSettings'])->middleware('step.up');
     Route::get('/super-admin/audit-logs', [SuperAdminApiController::class, 'auditLogs']);
 
     // Without hyphen (direct match for /superadmin/* routes)
     Route::get('/superadmin/dashboard', [SuperAdminApiController::class, 'dashboard']);
     Route::get('/superadmin/users', [SuperAdminApiController::class, 'users']);
-    Route::post('/superadmin/users', [SuperAdminApiController::class, 'storeUser']);
-    Route::patch('/superadmin/users/{user}', [SuperAdminApiController::class, 'updateUser']);
-    Route::patch('/superadmin/users/{user}/activate', [SuperAdminApiController::class, 'activateUser']);
-    Route::patch('/superadmin/users/{user}/deactivate', [SuperAdminApiController::class, 'deactivateUser']);
-    Route::post('/superadmin/users/{user}/reset-password', [SuperAdminApiController::class, 'resetPassword']);
-    Route::delete('/superadmin/users/{user}', [SuperAdminApiController::class, 'deleteUser']);
+    Route::post('/superadmin/users', [SuperAdminApiController::class, 'storeUser'])->middleware('step.up');
+    Route::patch('/superadmin/users/{user}', [SuperAdminApiController::class, 'updateUser'])->middleware('step.up');
+    Route::patch('/superadmin/users/{user}/activate', [SuperAdminApiController::class, 'activateUser'])->middleware('step.up');
+    Route::patch('/superadmin/users/{user}/deactivate', [SuperAdminApiController::class, 'deactivateUser'])->middleware('step.up');
+    Route::post('/superadmin/users/{user}/reset-password', [SuperAdminApiController::class, 'resetPassword'])->middleware('step.up');
+    Route::delete('/superadmin/users/{user}', [SuperAdminApiController::class, 'deleteUser'])->middleware('step.up');
     Route::get('/superadmin/settings', [SuperAdminApiController::class, 'settings']);
-    Route::post('/superadmin/settings', [SuperAdminApiController::class, 'updateSettings']);
+    Route::post('/superadmin/settings', [SuperAdminApiController::class, 'updateSettings'])->middleware('step.up');
     Route::get('/superadmin/audit-logs', [SuperAdminApiController::class, 'auditLogs']);
 });

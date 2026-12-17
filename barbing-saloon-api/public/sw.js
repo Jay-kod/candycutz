@@ -1,6 +1,6 @@
-const CACHE_NAME_STATIC = 'candycutz-static-v11';
-const CACHE_NAME_API = 'candycutz-api-v11';
-const CACHE_NAME_MEDIA = 'candycutz-media-v11';
+const CACHE_NAME_STATIC = 'candycutz-static-v12';
+const CACHE_NAME_API = 'candycutz-api-v12';
+const CACHE_NAME_MEDIA = 'candycutz-media-v12';
 const MAX_MEDIA_ENTRIES = 160;
 
 const TRUSTED_API_ORIGINS = [
@@ -21,11 +21,11 @@ async function trimMediaCache(cache) {
 }
 
 const NETWORK_FIRST_API_PATTERNS = [
-  /^\/api\/(?:v1\/)?(?:shop\/location|settings)(?:\/|$)/i,
+  /^\/api\/(?:v1\/)?(?:shop\/location|settings|testimonials)(?:\/|$)/i,
 ];
 
 const PUBLIC_API_PATTERNS = [
-  /^\/api\/(?:v1\/)?(?:services|barbers|service-categories|categories|gallery|testimonials|blog|working-hours)(?:\/|$)/i,
+  /^\/api\/(?:v1\/)?(?:services|barbers|service-categories|categories|gallery|blog|working-hours)(?:\/|$)/i,
 ];
 
 function isCacheableMedia(url) {

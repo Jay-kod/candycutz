@@ -16,6 +16,8 @@ return [
 
         // Authentication Entrypoints
         'api/v1/auth/login',
+        'api/v1/auth/demo-login',
+        'api/v1/auth/verify-2fa',
         'api/v1/auth/register',
         'api/v1/auth/forgot-password',
         'api/v1/auth/reset-password',
@@ -42,6 +44,7 @@ return [
         'api/v1/available-slots',
         'api/v1/service-zones',
         'api/v1/settings',
+        'api/v1/refund-policy',
         'api/v1/animations',
         'api/v1/contact',
         'api/v1/feature-flags',
@@ -54,6 +57,7 @@ return [
 
         // Public Namespaced Aliases (/api/v1/public/*)
         'api/v1/public/settings',
+        'api/v1/public/refund-policy',
         'api/v1/public/animations',
         'api/v1/public/services',
         'api/v1/public/service-categories',

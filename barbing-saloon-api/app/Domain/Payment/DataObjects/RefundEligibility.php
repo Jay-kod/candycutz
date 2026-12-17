@@ -17,6 +17,8 @@ final readonly class RefundEligibility
         public float $hoursUntilAppointment,
         public ?string $paymentProvider,
         public bool $isPaid,
+        public int $servicePrincipalMinor = 0,
+        public int $gatewayFeeMinor = 0,
     ) {}
 
     /**
@@ -24,6 +26,10 @@ final readonly class RefundEligibility
      */
     public function toArray(): array
     {
+        $principalMinor = $this->servicePrincipalMinor > 0
+            ? $this->servicePrincipalMinor
+            : max(0, $this->originalAmountMinor - $this->gatewayFeeMinor);
+
         return [
             'eligible' => $this->eligible,
             'percentage' => $this->percentage,
@@ -31,13 +37,17 @@ final readonly class RefundEligibility
             'refund_amount' => round($this->refundAmountMinor / 100, 2),
             'original_amount_minor' => $this->originalAmountMinor,
             'original_amount' => round($this->originalAmountMinor / 100, 2),
+            'service_principal_minor' => $principalMinor,
+            'service_principal' => round($principalMinor / 100, 2),
+            'gateway_fee_minor' => $this->gatewayFeeMinor,
+            'gateway_fee' => round($this->gatewayFeeMinor / 100, 2),
             'reason' => $this->reason,
             'requires_approval' => $this->requiresApproval,
             'type' => $this->type,
             'hours_until_appointment' => round($this->hoursUntilAppointment, 2),
             'payment_provider' => $this->paymentProvider,
             'is_paid' => $this->isPaid,
-            'compassionate_available' => $this->isPaid && $this->refundAmountMinor < $this->originalAmountMinor,
+            'compassionate_available' => $this->isPaid && $this->refundAmountMinor < $principalMinor,
         ];
     }
 }

@@ -7,11 +7,11 @@ namespace App\Domain\Payment\Actions;
 use App\Domain\Notification\NotificationDispatcher;
 use App\Domain\Payment\Enums\AppointmentPaymentStatus;
 use App\Domain\Payment\Services\RefundPolicyEngine;
-use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Models\Appointment;
 use App\Models\RefundRequest;
 use App\Models\User;
+use App\Support\Crypto\EncryptedFileVault;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +25,9 @@ class RequestRefund
         private readonly ProcessRefund $processRefund,
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $payoutDetails
+     */
     public function execute(
         Appointment $appointment,
         User $actor,
@@ -33,6 +36,7 @@ class RequestRefund
         bool $isCompassionate = false,
         ?UploadedFile $evidence = null,
         string $typeOverride = '',
+        array $payoutDetails = [],
     ): ?RefundRequest {
         $isCompassionateRequest = $isCompassionate || in_array($reasonCategory, ['illness', 'emergency'], true);
         $policy = $this->policyEngine->getPolicy();
@@ -47,8 +51,11 @@ class RequestRefund
         if ($evidence !== null) {
             $extension = strtolower($evidence->getClientOriginalExtension() ?: $evidence->guessExtension() ?: 'bin');
             $filename = Str::uuid().'.'.$extension;
-            $stored = $evidence->storeAs('refund-evidence', $filename, 'local');
-            $evidencePath = is_string($stored) ? $stored : null;
+            $evidencePath = app(EncryptedFileVault::class)->storeUploadedEncrypted(
+                $evidence,
+                "refund-evidence/{$filename}",
+                'local'
+            );
         }
 
         $requiresApproval = false;
@@ -62,6 +69,7 @@ class RequestRefund
                 $isCompassionateRequest,
                 $evidencePath,
                 $typeOverride,
+                $payoutDetails,
                 &$requiresApproval
             ): ?RefundRequest {
                 /** @var Appointment $locked */
@@ -96,14 +104,20 @@ class RequestRefund
                     'appointment_id' => $locked->id,
                     'payment_id' => $locked->payment?->id,
                     'customer_id' => (int) ($locked->customer_id ?: $actor->id),
+                    'barber_id' => $locked->barber_id,
                     'type' => $type,
                     'reason_category' => $reasonCategory,
                     'reason_text' => $reasonText,
                     'supporting_evidence' => $evidencePath,
                     'refund_amount_minor' => $eligibility->refundAmountMinor,
                     'original_amount_minor' => $eligibility->originalAmountMinor,
+                    'gateway_fee_minor' => $eligibility->gatewayFeeMinor,
                     'refund_percentage' => $eligibility->percentage,
                     'status' => $requiresApproval ? 'pending' : 'approved',
+                    'payout_bank_name' => $payoutDetails['payout_bank_name'] ?? null,
+                    'payout_bank_code' => $payoutDetails['payout_bank_code'] ?? null,
+                    'payout_account_number' => $payoutDetails['payout_account_number'] ?? null,
+                    'payout_account_name' => $payoutDetails['payout_account_name'] ?? null,
                 ]);
 
                 if ($requiresApproval) {
@@ -135,21 +149,6 @@ class RequestRefund
             }
 
             return null;
-        }
-
-        if ($evidencePath !== null && in_array(strtolower(pathinfo($evidencePath, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp'], true)) {
-            app(SecureImageUpload::class)->dispatchOptimization(
-                rawPath: $evidencePath,
-                disk: 'local',
-                modelClass: RefundRequest::class,
-                modelKey: $refundRequest->id,
-                attribute: 'supporting_evidence',
-                prefixStorage: false,
-                actorUserId: $refundRequest->customer_id,
-                maxDim: 1600,
-                quality: 90,
-                generateThumbnail: false,
-            );
         }
 
         if ($requiresApproval) {

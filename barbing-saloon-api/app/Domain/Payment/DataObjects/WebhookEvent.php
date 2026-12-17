@@ -23,4 +23,9 @@ class WebhookEvent
     {
         return $this->status === 'success';
     }
+
+    public function isFailed(): bool
+    {
+        return $this->status === 'failed';
+    }
 }

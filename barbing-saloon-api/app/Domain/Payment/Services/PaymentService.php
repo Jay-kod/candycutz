@@ -40,12 +40,15 @@ class PaymentService
     public function initializePayment(Appointment $appointment, string $paymentMethod = 'paystack', string $client = 'web'): array
     {
         $amount = $this->pricingService->amountDue($appointment);
+        $principalKobo = $this->pricingService->toKobo($amount);
+        $feesKobo = $this->pricingService->calculateGatewayFeeMinor($principalKobo, $paymentMethod);
+        $totalKobo = $principalKobo + $feesKobo;
         $currency = 'NGN';
         $initialStatus = $paymentMethod === 'manual_transfer' ? 'awaiting_transfer' : 'pending';
         $provider = $paymentMethod === 'manual_transfer' ? 'manual_transfer' : 'paystack';
         $reference = 'CC-'.strtoupper(Str::random(12));
 
-        $payment = DB::transaction(function () use ($appointment, $amount, $currency, $initialStatus, $provider, $paymentMethod, $client, $reference) {
+        $payment = DB::transaction(function () use ($appointment, $amount, $feesKobo, $totalKobo, $currency, $initialStatus, $provider, $paymentMethod, $client, $reference) {
             // Pessimistically lock appointment row to serialize concurrent initialization requests
             Appointment::where('id', $appointment->id)->lockForUpdate()->first();
 
@@ -58,7 +61,8 @@ class PaymentService
             if ($existing) {
                 $existing->update([
                     'amount' => $amount,
-                    'amount_minor' => $amount,
+                    'amount_minor' => $totalKobo,
+                    'fees_minor' => $feesKobo,
                     'currency' => $currency,
                     'payment_method' => $paymentMethod,
                     'provider' => $provider,
@@ -74,7 +78,8 @@ class PaymentService
                 'appointment_id' => $appointment->id,
                 'customer_id' => $appointment->customer_id ?? 1,
                 'amount' => $amount,
-                'amount_minor' => $amount,
+                'amount_minor' => $totalKobo,
+                'fees_minor' => $feesKobo,
                 'currency' => $currency,
                 'status' => $initialStatus,
                 'provider' => $provider,
@@ -103,6 +108,9 @@ class PaymentService
             'reference' => $payment->reference,
             'access_code' => $payment->access_code,
             'authorization_url' => $payment->authorization_url,
+            'service_amount_minor' => $principalKobo,
+            'gateway_fee_minor' => $feesKobo,
+            'total_amount_minor' => $totalKobo,
         ]);
     }
 

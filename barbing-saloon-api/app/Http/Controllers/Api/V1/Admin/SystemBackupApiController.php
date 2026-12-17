@@ -109,7 +109,7 @@ class SystemBackupApiController
             return ApiResponse::error("Database driver [{$driver}] is not supported for backups.", [], 422, 'BACKUP_UNSUPPORTED_DRIVER');
         }
 
-        $encrypt = $request->boolean('encrypt');
+        $encrypt = $request->has('encrypt') ? $request->boolean('encrypt') : true;
         $customName = trim((string) ($validated['filename'] ?? ''));
         if ($customName !== '') {
             $cleanName = (string) preg_replace('/\.(sql|sqlite|enc)$/i', '', $customName);

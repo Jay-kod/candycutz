@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Crypto\SafeEncryptedString;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -27,18 +28,28 @@ class RefundRequest extends Model
         'appointment_id',
         'payment_id',
         'customer_id',
+        'barber_id',
         'type',
         'reason_category',
         'reason_text',
         'supporting_evidence',
         'refund_amount_minor',
         'original_amount_minor',
+        'gateway_fee_minor',
         'refund_percentage',
         'status',
         'decided_by',
         'decided_at',
         'decision_note',
+        'barber_note',
+        'barber_recommendation',
+        'barber_responded_at',
+        'payout_bank_name',
+        'payout_bank_code',
+        'payout_account_number',
+        'payout_account_name',
         'gateway_refund_ref',
+        'gateway_status',
         'refunded_at',
     ];
 
@@ -47,10 +58,25 @@ class RefundRequest extends Model
         return [
             'refund_amount_minor' => 'integer',
             'original_amount_minor' => 'integer',
+            'gateway_fee_minor' => 'integer',
             'refund_percentage' => 'integer',
             'decided_at' => 'datetime',
+            'barber_responded_at' => 'datetime',
             'refunded_at' => 'datetime',
+            'reason_text' => SafeEncryptedString::class,
+            'decision_note' => SafeEncryptedString::class,
+            'barber_note' => SafeEncryptedString::class,
+            'payout_account_number' => SafeEncryptedString::class,
+            'payout_account_name' => SafeEncryptedString::class,
         ];
+    }
+
+    /**
+     * @return BelongsTo<Barber, $this>
+     */
+    public function barber(): BelongsTo
+    {
+        return $this->belongsTo(Barber::class);
     }
 
     /**

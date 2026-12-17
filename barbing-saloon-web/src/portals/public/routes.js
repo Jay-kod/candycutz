@@ -8,6 +8,7 @@ export default [
 	{ path: '/contact', name: 'public-contact', component: () => import('../../modules/public/pages/ContactPage.vue'), meta: { public: true } },
 	{ path: '/directions', name: 'directions', redirect: '/customer/dashboard/directions' },
 	{ path: '/privacy', name: 'privacy', component: () => import('../../modules/public/pages/PrivacyPage.vue'), meta: { public: true } },
+	{ path: '/refund-policy', name: 'refund-policy', component: () => import('../../modules/public/pages/RefundPolicyPage.vue'), meta: { public: true } },
 	{ path: '/terms', name: 'terms', component: () => import('../../modules/public/pages/TermsPage.vue'), meta: { public: true } },
 	{
 		path: '/legal',

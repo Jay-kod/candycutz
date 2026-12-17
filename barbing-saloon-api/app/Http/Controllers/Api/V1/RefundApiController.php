@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Content\Actions\UpdateSettings;
+use App\Domain\Notification\NotificationDispatcher;
 use App\Domain\Payment\Actions\DecideRefundRequest;
 use App\Domain\Payment\Actions\ProcessRefund;
 use App\Domain\Payment\Actions\RequestRefund;
 use App\Domain\Payment\Services\RefundPolicyEngine;
+use App\Domain\Shared\Services\AuditLogger;
 use App\Http\Requests\Payment\CompleteManualRefundRequest;
 use App\Http\Requests\Payment\DecideRefundRequest as DecideRefundHttpRequest;
 use App\Http\Requests\Payment\RequestRefundRequest;
@@ -17,6 +19,7 @@ use App\Http\Resources\RefundRequestResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Appointment;
 use App\Models\RefundRequest;
+use App\Support\Crypto\EncryptedFileVault;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -108,6 +111,7 @@ class RefundApiController
             reasonText: $request->validated('reason_text'),
             isCompassionate: (bool) $request->boolean('is_compassionate', false),
             evidence: $request->file('evidence'),
+            payoutDetails: $request->only(['payout_bank_name', 'payout_bank_code', 'payout_account_number', 'payout_account_name']),
         );
 
         if (! $refundRequest) {
@@ -175,19 +179,125 @@ class RefundApiController
         return ApiResponse::success($engine->getPolicy(), 'Refund policy settings updated.');
     }
 
+    public function updatePayoutDetails(Request $request, int $id): JsonResponse
+    {
+        $refund = RefundRequest::findOrFail($id);
+        $this->authorize('updatePayoutDetails', $refund);
+
+        $validated = $request->validate([
+            'payout_bank_name' => ['required', 'string', 'max:191'],
+            'payout_bank_code' => ['nullable', 'string', 'max:32'],
+            'payout_account_number' => ['required', 'regex:/^\d{10}$/'],
+            'payout_account_name' => ['required', 'string', 'max:191'],
+        ]);
+
+        $refund->update($validated);
+
+        AuditLogger::log('refund.payout_details_updated', 'refunds', $refund, [], [
+            'payout_bank_name' => $validated['payout_bank_name'],
+            'account_last4' => substr($validated['payout_account_number'], -4),
+        ]);
+
+        return ApiResponse::success(
+            new RefundRequestResource($refund->fresh(['appointment.service', 'appointment.barber.user', 'payment', 'decider'])),
+            'Refund payout bank details saved securely.'
+        );
+    }
+
+    public function barberIndex(Request $request): JsonResponse
+    {
+        $barber = $request->user()->barber;
+        if (! $barber) {
+            return ApiResponse::error('Authenticated user is not an active barber.', [], 403, 'FORBIDDEN_ROLE');
+        }
+
+        $baseQuery = RefundRequest::query()->where(function ($q) use ($barber): void {
+            $q->where('barber_id', $barber->id)
+                ->orWhereHas('appointment', fn ($aq) => $aq->where('barber_id', $barber->id));
+        });
+
+        $query = (clone $baseQuery)
+            ->with(['appointment.service', 'appointment.barber.user', 'customer', 'payment', 'decider'])
+            ->latest();
+
+        if ($request->filled('status') && $request->string('status')->toString() !== 'all') {
+            $query->where('status', $request->string('status')->toString());
+        }
+
+        $refunds = $query->paginate(min(50, max(10, (int) $request->integer('per_page', 20))));
+
+        return ApiResponse::success([
+            'items' => RefundRequestResource::collection($refunds->items()),
+            'meta' => [
+                'current_page' => $refunds->currentPage(),
+                'last_page' => $refunds->lastPage(),
+                'total' => $refunds->total(),
+            ],
+            'stats' => [
+                'pending_input' => (clone $baseQuery)->where('status', 'pending')->whereNull('barber_responded_at')->count(),
+                'processing' => (clone $baseQuery)->where('status', 'processing')->count(),
+                'completed' => (clone $baseQuery)->where('status', 'completed')->count(),
+                'total_refunded_impact_minor' => (int) (clone $baseQuery)->where('status', 'completed')->sum('refund_amount_minor'),
+            ],
+        ]);
+    }
+
+    public function barberRespond(Request $request, int $id): JsonResponse
+    {
+        $refund = RefundRequest::with(['appointment.barber.user', 'barber'])->findOrFail($id);
+        $this->authorize('respondAsBarber', $refund);
+
+        $validated = $request->validate([
+            'barber_note' => ['required', 'string', 'max:1000'],
+            'barber_recommendation' => ['required', 'string', 'in:confirm_refund,dispute,neutral'],
+        ]);
+
+        $refund->update([
+            'barber_id' => $refund->barber_id ?: $refund->appointment?->barber_id,
+            'barber_note' => trim($validated['barber_note']),
+            'barber_recommendation' => $validated['barber_recommendation'],
+            'barber_responded_at' => now(),
+        ]);
+
+        AuditLogger::log('refund.barber_responded', 'refunds', $refund, [], [
+            'barber_recommendation' => $validated['barber_recommendation'],
+        ]);
+
+        NotificationDispatcher::refundBarberResponded($refund->fresh(['appointment.barber.user', 'customer']));
+
+        return ApiResponse::success(
+            new RefundRequestResource($refund->fresh(['appointment.service', 'appointment.barber.user', 'customer', 'payment', 'decider'])),
+            'Barber statement submitted to admin for final review.'
+        );
+    }
+
     public function evidence(int $id): StreamedResponse
     {
         $refund = RefundRequest::findOrFail($id);
-        $this->authorize('view', $refund);
+        $this->authorize('viewEvidence', $refund);
 
         $path = $refund->supporting_evidence;
         if (! $path || ! Storage::disk('local')->exists($path)) {
             abort(404, 'Supporting evidence not found.');
         }
 
+        $bytes = app(EncryptedFileVault::class)->readDecryptedBytes($path, 'local');
         $filename = basename($path);
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        $mimeType = match ($ext) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'application/octet-stream',
+        };
 
-        return Storage::disk('local')->response($path, $filename, [
+        return response()->streamDownload(function () use ($bytes): void {
+            echo $bytes;
+        }, $filename, [
+            'Content-Type' => $mimeType,
+            'Content-Length' => (string) strlen($bytes),
+            'Content-Disposition' => 'inline; filename="evidence-'.$filename.'"',
             'Cache-Control' => 'private, no-store, must-revalidate',
             'X-Content-Type-Options' => 'nosniff',
         ]);

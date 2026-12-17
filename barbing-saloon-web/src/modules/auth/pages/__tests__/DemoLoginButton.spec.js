@@ -71,10 +71,10 @@ describe('Demo Login button visibility across portals', () => {
     expect(barberWrapper.find('[data-testid="demo-login-btn"]').exists()).toBe(false);
   });
 
-  it('populates Admin and Super Admin credentials on click without auto-submitting', async () => {
+  it('populates Admin and Super Admin demo identifiers on click without exposing plaintext passwords or auto-submitting', async () => {
     const cases = [
-      { path: '/admin/login', expectedEmail: 'webadmin@candycutz.com', expectedPass: 'admin123' },
-      { path: '/superadmin/login', expectedEmail: 'superadmin@candycutz.com', expectedPass: 'superadmin123' },
+      { path: '/admin/login', expectedEmail: 'webadmin@candycutz.com', expectedPass: '••••••••••••' },
+      { path: '/superadmin/login', expectedEmail: 'superadmin@candycutz.com', expectedPass: '••••••••••••' },
     ];
 
     for (const item of cases) {

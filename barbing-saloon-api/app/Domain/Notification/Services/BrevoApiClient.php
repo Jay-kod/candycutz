@@ -25,6 +25,7 @@ class BrevoApiClient
                 'mail_from',
                 'mail_from_name',
             ])
+            ->get()
             ->pluck('value', 'key');
 
         $apiKey = trim((string) ($settings['brevo_api_key'] ?? config('services.brevo.key') ?? ''));

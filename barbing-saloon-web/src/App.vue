@@ -12,6 +12,7 @@
     </router-view>
     <ConfirmModal />
     <ToastNotification />
+    <StepUpAuthModal />
     <BackToTop />
     <CookieConsentBanner />
     <CookiePreferencesModal />
@@ -24,6 +25,7 @@ import NavigationProgressBar from './core/components/NavigationProgressBar.vue';
 const ConfirmModal = defineAsyncComponent(() => import('./core/components/ConfirmModal.vue'));
 const SystemConnectionBanner = defineAsyncComponent(() => import('./core/components/SystemConnectionBanner.vue'));
 const ToastNotification = defineAsyncComponent(() => import('./core/components/ToastNotification.vue'));
+const StepUpAuthModal = defineAsyncComponent(() => import('./core/components/security/StepUpAuthModal.vue'));
 const BackToTop = defineAsyncComponent(() => import('./core/components/BackToTop.vue'));
 const CookieConsentBanner = defineAsyncComponent(() => import('@/shared/components/CookieConsentBanner.vue'));
 const CookiePreferencesModal = defineAsyncComponent(() => import('@/shared/components/CookiePreferencesModal.vue'));

@@ -20,9 +20,30 @@
             <span v-else>No Automatic Refund Eligible (0%)</span>
           </p>
           <p class="opacity-90">{{ eligibility.reason }}</p>
+          <div
+            v-if="eligibility.is_paid"
+            class="mt-2 pt-2 border-t border-current/15 grid grid-cols-2 gap-1 text-[11px]"
+          >
+            <span class="opacity-75">Service Principal</span>
+            <span class="text-right font-mono font-semibold">₦{{ Number(eligibility.service_principal_amount ?? eligibility.paid_amount ?? 0).toLocaleString() }}</span>
+            <template v-if="Number(eligibility.gateway_fee_amount || 0) > 0">
+              <span class="opacity-75">Paystack Fee (Non-refundable)</span>
+              <span class="text-right font-mono">₦{{ Number(eligibility.gateway_fee_amount || 0).toLocaleString() }}</span>
+            </template>
+          </div>
           <p v-if="eligibility.requires_approval" class="text-[11px] font-medium">
             Compassionate requests are reviewed by our salon team before payout.
           </p>
+          <div class="pt-1">
+            <a
+              href="/refund-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[11px] font-semibold underline underline-offset-2 opacity-85 hover:opacity-100"
+            >
+              View Refund &amp; Fee Policy
+            </a>
+          </div>
         </div>
       </div>
 
@@ -59,6 +80,39 @@
             @change="onFileChange"
           />
           <p v-if="fileError" class="mt-1 text-xs font-medium text-rose-600">{{ fileError }}</p>
+        </div>
+
+        <div
+          v-if="eligibility?.is_paid && (eligibility?.eligible || isCompassionate) && eligibility?.payment_provider === 'manual_transfer'"
+          class="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 space-y-2.5 dark:border-zinc-700/70 dark:bg-zinc-800/40"
+        >
+          <div>
+            <p class="text-xs font-semibold text-zinc-900 dark:text-white">Refund Destination Bank Account (Optional)</p>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Encrypted with AES-256 at rest for manual refund remittance. You can also add this later from My Refunds.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input
+              v-model="payoutBankName"
+              type="text"
+              placeholder="Bank name (e.g. GTBank)"
+              class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+            />
+            <input
+              v-model="payoutAccountNumber"
+              type="text"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="10-digit account number"
+              class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs font-mono text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+            />
+          </div>
+          <input
+            v-model="payoutAccountName"
+            type="text"
+            placeholder="Account holder full name"
+            class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+          />
+          <p v-if="payoutError" class="text-[11px] font-medium text-rose-600">{{ payoutError }}</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3 pt-2 md:flex md:justify-end md:gap-2">
@@ -98,6 +152,10 @@ const reasonCategory = ref('changed_mind')
 const reasonText = ref('')
 const evidenceFile = ref(null)
 const fileError = ref('')
+const payoutBankName = ref('')
+const payoutAccountNumber = ref('')
+const payoutAccountName = ref('')
+const payoutError = ref('')
 const eligibility = ref(null)
 const loadingPreview = ref(false)
 let previewSeq = 0
@@ -147,6 +205,10 @@ watch(
     reasonText.value = ''
     evidenceFile.value = null
     fileError.value = ''
+    payoutBankName.value = ''
+    payoutAccountNumber.value = ''
+    payoutAccountName.value = ''
+    payoutError.value = ''
     loadEligibility()
   },
   { immediate: true }
@@ -173,6 +235,14 @@ function onFileChange(event) {
 
 function submitCancel() {
   if (!props.booking || fileError.value) return
+  payoutError.value = ''
+
+  const acctNum = payoutAccountNumber.value.replace(/\D/g, '')
+  if (payoutAccountNumber.value.trim() && acctNum.length !== 10) {
+    payoutError.value = 'Payout account number must be 10 digits.'
+    return
+  }
+
   const payload = new FormData()
   payload.append('reason_category', reasonCategory.value)
   if (reasonText.value.trim()) {
@@ -183,6 +253,11 @@ function submitCancel() {
   }
   if (evidenceFile.value) {
     payload.append('evidence', evidenceFile.value)
+  }
+  if (payoutBankName.value.trim() && acctNum.length === 10 && payoutAccountName.value.trim()) {
+    payload.append('payout_bank_name', payoutBankName.value.trim())
+    payload.append('payout_account_number', acctNum)
+    payload.append('payout_account_name', payoutAccountName.value.trim())
   }
   emit('confirm', { appointmentId: props.booking.id, payload })
 }

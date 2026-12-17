@@ -64,4 +64,26 @@ export const refundApi = {
     const res = await api.get(`/refunds/${id}/evidence`, { responseType: 'blob' })
     return res.data
   },
+
+  async updatePayoutDetails(id, payload) {
+    const res = await api.patch(`/customer/refunds/${id}/payout-details`, payload)
+    return unwrap(res)
+  },
+
+  // Public refund policy
+  async getPublicPolicy() {
+    const res = await api.get('/refund-policy')
+    return unwrap(res)
+  },
+
+  // Barber endpoints
+  async listBarberRefunds(params = {}) {
+    const res = await api.get('/barber/refunds', { params })
+    return unwrap(res)
+  },
+
+  async respondAsBarber(id, payload) {
+    const res = await api.post(`/barber/refunds/${id}/respond`, payload)
+    return unwrap(res)
+  },
 }

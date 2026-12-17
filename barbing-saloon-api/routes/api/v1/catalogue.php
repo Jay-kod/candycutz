@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\FeatureFlagApiController;
 use App\Http\Controllers\Api\V1\GalleryApiController;
 use App\Http\Controllers\Api\V1\GalleryCategoryApiController;
 use App\Http\Controllers\Api\V1\PublicApiController;
+use App\Http\Controllers\Api\V1\RefundApiController;
 use App\Http\Controllers\Api\V1\ServiceApiController;
 use App\Http\Controllers\Api\V1\ServiceCategoryRequestApiController;
 use App\Http\Controllers\Api\V1\ServiceZoneApiController;
@@ -33,6 +34,7 @@ Route::middleware(PublicCacheHeaders::class.':60,300')->group(function () {
     Route::get('/blog/{slug}', [BlogApiController::class, 'show']);
     Route::get('/working-hours', [PublicApiController::class, 'workingHours']);
     Route::get('/feature-flags', [FeatureFlagApiController::class, 'publicIndex']);
+    Route::get('/refund-policy', [RefundApiController::class, 'policy']);
 });
 Route::get('/available-slots', [PublicApiController::class, 'availableSlots']);
 Route::post('/contact', [PublicApiController::class, 'contact']);
@@ -48,6 +50,7 @@ Route::prefix('public')->group(function () {
     Route::get('/settings', [PublicApiController::class, 'settings']);
     Route::get('/animations', [PublicApiController::class, 'animations']);
     Route::middleware(PublicCacheHeaders::class.':60,300')->group(function () {
+        Route::get('/refund-policy', [RefundApiController::class, 'policy']);
         Route::get('/services', [ServiceApiController::class, 'index']);
         Route::get('/service-categories', [ServiceApiController::class, 'categories']);
         Route::get('/services/{idOrSlug}', [ServiceApiController::class, 'show']);

@@ -2,6 +2,10 @@ import client from '@/shared/api/client';
 
 export const authApi = {
   login: (credentials) => client.post('/auth/login', credentials),
+  demoLogin: (role) => client.post('/auth/demo-login', { role }),
+  verifyLogin2fa: (data) => client.post('/auth/verify-2fa', data),
+  requestStepUpOtp: () => client.post('/auth/step-up/request-otp'),
+  verifyStepUp: (data) => client.post('/auth/step-up/verify', data),
   register: (data) => client.post('/auth/register', data),
   logout: (token = null) =>
     client.post(

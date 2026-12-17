@@ -12,6 +12,7 @@ use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\IdempotencyMiddleware;
 use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\RequestContextMiddleware;
+use App\Http\Middleware\RequireStepUpAuth;
 use App\Http\Middleware\SanitizeInputStrings;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\Errors\ApiExceptionRenderer;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'feature' => FeatureGateMiddleware::class,
             'ingress.shield' => BlockMaliciousIngress::class,
             'sanitize.strings' => SanitizeInputStrings::class,
+            'step.up' => RequireStepUpAuth::class,
         ]);
 
         $middleware->api(prepend: [
@@ -60,6 +62,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(append: [
+            ForceHttps::class,
+            SecurityHeaders::class,
             CheckAppVersion::class,
             EnsureUserActive::class,
             EnsureConsentAccepted::class,

@@ -12,6 +12,7 @@ use App\Events\UserRegistered;
 use App\Models\Address;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Crypto\BlindIndex;
 use Exception;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Database\QueryException;
@@ -118,7 +119,16 @@ class SocialLogin
                 $addressData,
                 &$createdUser
             ): User {
-                $user = User::where('provider_id', $providerId)
+                $providerIdHash = BlindIndex::hash($providerId, 'user_provider_id');
+                $user = User::query()
+                    ->where(function ($query) use ($providerId, $providerIdHash): void {
+                        if ($providerIdHash !== null) {
+                            $query->where('provider_id_bidx', $providerIdHash)
+                                ->orWhere('provider_id', $providerId);
+                        } else {
+                            $query->where('provider_id', $providerId);
+                        }
+                    })
                     ->when($provider, fn ($query) => $query->where('auth_provider', $provider))
                     ->lockForUpdate()
                     ->first();
@@ -229,8 +239,16 @@ class SocialLogin
             $user = $email !== ''
                 ? User::whereRaw('LOWER(email) = ?', [$email])->first()
                 : null;
+            $providerIdHash = BlindIndex::hash($providerId, 'user_provider_id');
             $user ??= User::where('auth_provider', $provider)
-                ->where('provider_id', $providerId)
+                ->where(function ($query) use ($providerId, $providerIdHash): void {
+                    if ($providerIdHash !== null) {
+                        $query->where('provider_id_bidx', $providerIdHash)
+                            ->orWhere('provider_id', $providerId);
+                    } else {
+                        $query->where('provider_id', $providerId);
+                    }
+                })
                 ->first();
 
             if (! $user) {

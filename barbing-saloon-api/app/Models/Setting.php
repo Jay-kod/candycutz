@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\Crypto\SafeEncryptedString;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -11,6 +13,16 @@ use Illuminate\Support\Facades\Cache;
 class Setting extends Model
 {
     use HasFactory;
+
+    public const SECRET_KEYS = [
+        'paystack_secret_key',
+        'stripe_secret_key',
+        'brevo_api_key',
+        'resend_api_key',
+        'mail_password',
+        'google_client_secret',
+        'webhook_signing_secret',
+    ];
 
     public const PAGE_HERO_PAGES = [
         'home',
@@ -66,11 +78,63 @@ class Setting extends Model
         'group' => 'general',
     ];
 
+    public static function isSecretKey(string $key): bool
+    {
+        return in_array($key, self::SECRET_KEYS, true);
+    }
+
+    public static function getValue(string $key, mixed $default = null): mixed
+    {
+        $setting = self::query()->where('key', $key)->first();
+
+        return $setting !== null && $setting->value !== null ? $setting->value : $default;
+    }
+
+    /**
+     * Encrypt secret settings at rest and decrypt transparently on model read.
+     *
+     * @return Attribute<mixed, mixed>
+     */
+    protected function value(): Attribute
+    {
+        return Attribute::make(
+            get: function (mixed $raw, array $attributes): mixed {
+                $key = (string) ($attributes['key'] ?? $this->key ?? '');
+                if ($key !== '' && self::isSecretKey($key)) {
+                    return SafeEncryptedString::decryptValue($raw);
+                }
+
+                return $raw;
+            },
+            set: function (mixed $newValue, array $attributes): ?string {
+                $key = (string) ($attributes['key'] ?? $this->key ?? '');
+                if ($newValue === null) {
+                    return null;
+                }
+
+                $stringVal = (string) $newValue;
+                if ($key !== '' && self::isSecretKey($key)) {
+                    return SafeEncryptedString::encryptValue($stringVal);
+                }
+
+                return $stringVal;
+            }
+        );
+    }
+
     protected static function booted(): void
     {
         static::creating(function (self $setting) {
-            if (empty($setting->group)) {
+            if (self::isSecretKey((string) ($setting->key ?? ''))) {
+                $setting->group = 'secrets';
+            } elseif (empty($setting->group)) {
                 $setting->group = self::resolveGroupForKey($setting->key ?? '');
+            }
+        });
+
+        static::saving(function (self $setting) {
+            if (self::isSecretKey((string) ($setting->key ?? ''))) {
+                $setting->group = 'secrets';
             }
         });
 
@@ -109,6 +173,10 @@ class Setting extends Model
 
     public static function resolveGroupForKey(string $key): string
     {
+        if (self::isSecretKey($key)) {
+            return 'secrets';
+        }
+
         if (str_starts_with($key, 'page_hero_')) {
             return 'hero';
         }

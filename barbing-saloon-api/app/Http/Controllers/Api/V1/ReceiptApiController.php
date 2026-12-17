@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Responses\ApiResponse;
 use App\Models\Appointment;
 use App\Models\User;
+use App\Support\Crypto\EncryptedFileVault;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -52,9 +54,11 @@ class ReceiptApiController
         $this->authorizeReceiptAccess($appointment, $user);
 
         $receiptPath = (string) ($appointment->payment?->receipt_image ?: $appointment->payment?->receipt_url);
-        $filePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, storage_path('app/'.ltrim($receiptPath, '/\\')));
+        $cleanPath = ltrim($receiptPath, '/\\');
+        $filePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, storage_path('app/'.$cleanPath));
+        $exists = $receiptPath !== '' && (Storage::disk('local')->exists($cleanPath) || (file_exists($filePath) && is_file($filePath)));
 
-        if ($receiptPath === '' || ! file_exists($filePath) || ! is_file($filePath)) {
+        if (! $exists) {
             return ApiResponse::error('Receipt file not found for this appointment.', [], 404);
         }
 
@@ -90,15 +94,24 @@ class ReceiptApiController
     protected function serveReceipt(Appointment $appointment): StreamedResponse
     {
         $receiptPath = (string) ($appointment->payment?->receipt_image ?: $appointment->payment?->receipt_url);
-        $filePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, storage_path('app/'.ltrim($receiptPath, '/\\')));
+        $cleanPath = ltrim($receiptPath, '/\\');
+        $filePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, storage_path('app/'.$cleanPath));
 
-        if ($receiptPath === '' || ! file_exists($filePath) || ! is_file($filePath)) {
+        $bytes = null;
+        if ($cleanPath !== '' && Storage::disk('local')->exists($cleanPath)) {
+            $bytes = app(EncryptedFileVault::class)->readDecryptedBytes($cleanPath, 'local');
+        } elseif ($cleanPath !== '' && file_exists($filePath) && is_file($filePath)) {
+            $raw = file_get_contents($filePath);
+            $bytes = $raw !== false ? $raw : null;
+        }
+
+        if ($bytes === null) {
             abort(404, 'Receipt file does not exist on storage.');
         }
 
-        $fileName = basename($filePath);
-        $fileSize = filesize($filePath);
-        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        $fileName = basename($cleanPath);
+        $fileSize = strlen($bytes);
+        $ext = strtolower(pathinfo($cleanPath, PATHINFO_EXTENSION));
         $mimeType = match ($ext) {
             'pdf' => 'application/pdf',
             'jpg', 'jpeg' => 'image/jpeg',
@@ -107,12 +120,8 @@ class ReceiptApiController
             default => 'application/octet-stream',
         };
 
-        return response()->streamDownload(function () use ($filePath) {
-            $stream = fopen($filePath, 'rb');
-            if ($stream !== false) {
-                fpassthru($stream);
-                fclose($stream);
-            }
+        return response()->streamDownload(function () use ($bytes) {
+            echo $bytes;
         }, $fileName, [
             'Content-Type' => $mimeType,
             'Content-Length' => (string) $fileSize,

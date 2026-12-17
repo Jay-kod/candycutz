@@ -34,6 +34,7 @@ class PaystackGateway implements PaymentGateway
         $cachedCreds = Cache::remember('paystack_gateway_credentials', 1800, function () {
             return Setting::query()
                 ->whereIn('key', ['paystack_secret_key', 'paystack_public_key'])
+                ->get()
                 ->pluck('value', 'key')
                 ->toArray();
         });
@@ -53,9 +54,9 @@ class PaystackGateway implements PaymentGateway
             throw PaymentException::providerUnavailable('Paystack payment service is temporarily paused by circuit breaker due to upstream connection failures.');
         }
 
-        // Paystack uses kobo (convert Naira to kobo if under 100,000 threshold)
-        $rawAmount = (float) ($payment->amount_minor ?: $payment->amount);
-        $amountKobo = ($rawAmount > 0 && $rawAmount < 100000) ? (int) round($rawAmount * 100) : (int) $rawAmount;
+            $amountKobo = ($payment->amount_minor > 0 && ($payment->amount_minor >= 100000 || (int) $payment->amount_minor !== (int) $payment->amount))
+                ? (int) $payment->amount_minor
+                : ((($raw = (float) ($payment->amount_minor ?: $payment->amount)) > 0 && $raw < 100000) ? (int) round($raw * 100) : (int) $raw);
         $email = $payment->customer->email ?? $payment->customer_email ?? 'customer@candycutz.com';
         $reference = $payment->transaction_ref ?? $payment->reference ?? 'TXN_'.strtoupper(uniqid());
 
@@ -246,13 +247,64 @@ class PaystackGateway implements PaymentGateway
         $this->circuitBreaker->recordSuccess('paystack');
 
         $data = $response->json('data') ?? [];
+        $paystackStatus = strtolower((string) ($data['status'] ?? 'processed'));
+
+        $mappedStatus = match ($paystackStatus) {
+            'processed' => 'success',
+            'pending', 'processing' => 'pending',
+            'failed', 'needs-attention' => 'failed',
+            default => 'pending',
+        };
 
         return new GatewayResult(
             reference: $reference,
-            status: 'success',
+            status: $mappedStatus,
             amount_kobo: (int) ($data['amount'] ?? $amountMinor),
             gateway: 'paystack',
             gateway_event_id: (string) ($data['id'] ?? ''),
+            error_message: $mappedStatus === 'failed'
+                ? (string) ($data['customer_note'] ?? $data['merchant_note'] ?? $response->json('message') ?? 'Paystack refund failed.')
+                : null,
+            raw_payload: $data,
+        );
+    }
+
+    public function verifyRefund(string $refundId): GatewayResult
+    {
+        if (empty($this->secretKey)) {
+            throw PaymentException::notConfigured('Paystack secret key is not configured.');
+        }
+
+        $response = Http::withToken($this->secretKey)
+            ->acceptJson()
+            ->timeout(15)
+            ->get("{$this->baseUrl}/refund/".rawurlencode($refundId));
+
+        if ($response->failed() || ! ($response->json('status') ?? false)) {
+            return new GatewayResult(
+                reference: $refundId,
+                status: 'pending',
+                amount_kobo: 0,
+                gateway: 'paystack',
+                error_message: (string) ($response->json('message') ?? 'Unable to verify refund status.'),
+                raw_payload: $response->json() ?? [],
+            );
+        }
+
+        $data = $response->json('data') ?? [];
+        $paystackStatus = strtolower((string) ($data['status'] ?? 'pending'));
+        $mappedStatus = match ($paystackStatus) {
+            'processed' => 'success',
+            'failed', 'needs-attention' => 'failed',
+            default => 'pending',
+        };
+
+        return new GatewayResult(
+            reference: (string) ($data['transaction_reference'] ?? $data['transaction']['reference'] ?? $refundId),
+            status: $mappedStatus,
+            amount_kobo: (int) ($data['amount'] ?? 0),
+            gateway: 'paystack',
+            gateway_event_id: (string) ($data['id'] ?? $refundId),
             raw_payload: $data,
         );
     }
@@ -292,15 +344,15 @@ class PaystackGateway implements PaymentGateway
 
         $event = $payload['event'] ?? 'unknown';
         $data = $payload['data'] ?? [];
-        $reference = $data['reference'] ?? '';
+        $reference = (string) ($data['reference'] ?? $data['transaction_reference'] ?? ($data['transaction']['reference'] ?? ''));
         $amount = (int) ($data['amount'] ?? 0);
         $eventId = (string) ($data['id'] ?? '');
 
-        // Map Paystack event to standardized status
+        // Map Paystack charge & refund events to standardized status
         $status = match ($event) {
-            'charge.success' => 'success',
-            'charge.failed' => 'failed',
-            default => 'pending', // e.g. charge.dispute.create
+            'charge.success', 'refund.processed' => 'success',
+            'charge.failed', 'refund.failed', 'refund.needs-attention' => 'failed',
+            default => 'pending', // e.g. refund.pending, refund.processing, charge.dispute.create
         };
 
         return new WebhookEvent(

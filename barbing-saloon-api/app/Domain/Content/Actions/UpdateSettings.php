@@ -34,14 +34,14 @@ class UpdateSettings
                 $settingKey = (string) $setting['key'];
                 $newValue = $setting['value'] ?? null;
 
-                if (in_array($settingKey, ['resend_api_key', 'brevo_api_key', 'mail_password'], true) && is_string($newValue) && str_starts_with($newValue, '••••••••')) {
+                if (Setting::isSecretKey($settingKey) && is_string($newValue) && str_starts_with($newValue, '••••••••')) {
                     continue;
                 }
 
                 $this->persistSetting($settingKey, $newValue, $setting['group'] ?? null);
                 $savedFlat[$settingKey] = $newValue;
             } elseif (is_string($key)) {
-                if (in_array($key, ['resend_api_key', 'brevo_api_key', 'mail_password'], true) && is_string($setting) && str_starts_with($setting, '••••••••')) {
+                if (Setting::isSecretKey($key) && is_string($setting) && str_starts_with($setting, '••••••••')) {
                     continue;
                 }
 

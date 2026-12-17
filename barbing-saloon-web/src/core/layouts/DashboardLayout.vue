@@ -154,7 +154,7 @@ const groupedNavItems = computed(() => {
 
   const barberSections = {
     'Operations': ['Dashboard', 'Appointments', 'Walk-In', 'Schedule'],
-    'Services & Portfolio': ['Services', 'Service Categories', 'Gallery', 'Reviews', 'Payments', 'Bank Details', 'Bank & Payments', 'Blog'],
+    'Services & Portfolio': ['Services', 'Service Categories', 'Gallery', 'Reviews', 'Payments', 'Refunds', 'Bank Details', 'Bank & Payments', 'Blog'],
     'Activity & Insights': ['Notifications', 'Analytics', 'Reports'],
   };
 

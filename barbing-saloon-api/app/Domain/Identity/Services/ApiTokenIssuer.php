@@ -15,7 +15,8 @@ class ApiTokenIssuer
         $isAdmin = in_array($role, ['admin', 'super_admin'], true);
         $normalizedClient = $client === 'mobile' ? 'mobile' : 'web';
         $abilities = ["client:{$normalizedClient}"];
-        $expiresAt = $isAdmin ? now()->addHours(12) : now()->addDays(30);
+        $adminHours = max(1, (int) config('security.admin_token_hours', 4));
+        $expiresAt = $isAdmin ? now()->addHours($adminHours) : now()->addDays(30);
 
         return $user->createToken($name, $abilities, $expiresAt);
     }

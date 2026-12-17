@@ -104,7 +104,7 @@ class PaymentConfirmer
                 // Extract provider details from payload
                 $providerTxId = (string) ($payload['id'] ?? $payment->provider_transaction_id ?? '');
                 $channel = (string) ($payload['channel'] ?? $payment->channel ?? 'card');
-                $feesKobo = (int) ($payload['fees'] ?? $payment->fees_minor ?? 0);
+                $feesKobo = (int) ($payment->fees_minor ?: ($payload['fees'] ?? 0));
                 $gatewayResponse = (string) ($payload['gateway_response'] ?? 'Successful');
 
                 // Transition payment state machine to successful

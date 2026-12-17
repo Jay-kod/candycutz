@@ -110,25 +110,27 @@ class ProcessRefund
         try {
             $gateway = $this->paymentService->resolveGateway($claim['provider']);
             $gatewayResult = $gateway->refund($claim['payment'], $claim['amount_minor'], $claim['reason']);
-            if (! $gatewayResult->isSuccessful()) {
-                $gatewayError = $gatewayResult->error_message ?? 'Gateway refund failed.';
+            if ($gatewayResult->isFailed()) {
+                $gatewayError = $gatewayResult->error_message ?? ($gatewayResult->raw_payload['message'] ?? 'Gateway refund failed.');
             }
         } catch (\Throwable $e) {
             $gatewayError = $e->getMessage() ?: 'Gateway refund exception.';
         }
 
         $completedAmountNaira = null;
-        $updated = DB::transaction(function () use ($claim, $gatewayResult, $gatewayError, &$completedAmountNaira): RefundRequest {
+        $pendingInitiatedAmountNaira = null;
+        $updated = DB::transaction(function () use ($claim, $gatewayResult, $gatewayError, &$completedAmountNaira, &$pendingInitiatedAmountNaira): RefundRequest {
             /** @var RefundRequest $locked */
             $locked = RefundRequest::lockForUpdate()->findOrFail($claim['refund']->id);
             if ($locked->status === 'completed') {
                 return $locked->fresh(['appointment', 'payment', 'customer', 'decider']);
             }
 
-            if ($gatewayError !== null || $gatewayResult === null) {
+            if ($gatewayError !== null || $gatewayResult === null || $gatewayResult->isFailed()) {
                 $locked->update([
                     'status' => 'failed',
-                    'decision_note' => trim(($locked->decision_note ? $locked->decision_note."\n" : '')."Gateway error: {$gatewayError}"),
+                    'gateway_status' => $gatewayResult?->raw_payload['status'] ?? 'failed',
+                    'decision_note' => trim(($locked->decision_note ? $locked->decision_note."\n" : '')."Gateway error: ".($gatewayError ?? 'Gateway refund failed.')),
                 ]);
 
                 AuditLogger::log('refund.failed', 'refunds', $locked, [], [
@@ -141,13 +143,37 @@ class ProcessRefund
 
             $appointment = Appointment::lockForUpdate()->findOrFail($locked->appointment_id);
             $payment = $locked->payment_id ? Payment::lockForUpdate()->find($locked->payment_id) : null;
+            $refundRef = $gatewayResult->gateway_event_id ?: ('RF-'.strtoupper(Str::random(10)));
+
+            // Async gateway states (e.g. Paystack 'pending' / 'processing'): await webhook refund.processed
+            if (! $gatewayResult->isSuccessful()) {
+                $rawGatewayState = strtolower((string) ($gatewayResult->raw_payload['status'] ?? 'pending'));
+                $locked->update([
+                    'status' => 'processing',
+                    'gateway_refund_ref' => $refundRef,
+                    'gateway_status' => $claim['provider'].'_'.$rawGatewayState,
+                ]);
+                $appointment->update([
+                    'payment_status' => AppointmentPaymentStatus::refund_pending->value,
+                ]);
+
+                AuditLogger::log('refund.gateway_pending', 'refunds', $locked, [], [
+                    'gateway_refund_ref' => $refundRef,
+                    'gateway_status' => $rawGatewayState,
+                    'provider' => $claim['provider'],
+                ]);
+
+                $pendingInitiatedAmountNaira = round($locked->refund_amount_minor / 100, 2);
+
+                return $locked->fresh(['appointment', 'payment', 'customer', 'decider']);
+            }
 
             $this->finalizeCompletedRefund(
                 $locked,
                 $appointment,
                 $payment,
                 $claim['provider'],
-                $gatewayResult->gateway_event_id ?: ('RF-'.strtoupper(Str::random(10))),
+                $refundRef,
                 $gatewayResult->raw_payload
             );
 
@@ -156,7 +182,9 @@ class ProcessRefund
             return $locked->fresh(['appointment', 'payment', 'customer', 'decider']);
         }, 3);
 
-        if ($updated->appointment && $completedAmountNaira !== null) {
+        if ($updated->appointment && $pendingInitiatedAmountNaira !== null) {
+            NotificationDispatcher::refundInitiated($updated->appointment, $pendingInitiatedAmountNaira, $updated->reason_text);
+        } elseif ($updated->appointment && $completedAmountNaira !== null) {
             NotificationDispatcher::refundCompleted($updated->appointment, $completedAmountNaira);
         }
 
@@ -231,6 +259,7 @@ class ProcessRefund
             'payment_id' => $payment?->id,
             'status' => 'completed',
             'gateway_refund_ref' => $refundRef,
+            'gateway_status' => 'processed',
             'refunded_at' => $now,
         ]);
 

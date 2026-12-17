@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Payment\Actions\ReconcileGatewayRefund;
 use App\Domain\Payment\Gateways\PaystackGateway;
 use App\Domain\Payment\Services\PaymentConfirmer;
 use App\Domain\Payment\Services\PaymentService;
@@ -84,7 +85,9 @@ class PaymentWebhookApiController
 
         // 3. Process event
         try {
-            if ($event->isSuccessful()) {
+            if (str_starts_with((string) $event->event_type, 'refund.')) {
+                app(ReconcileGatewayRefund::class)->execute($event);
+            } elseif ($event->isSuccessful()) {
                 $payloadData = $event->raw_payload['data'] ?? $event->raw_payload;
                 $this->paymentConfirmer->confirm(
                     $event->reference,

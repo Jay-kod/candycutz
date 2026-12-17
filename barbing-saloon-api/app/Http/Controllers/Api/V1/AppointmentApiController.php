@@ -144,13 +144,25 @@ class AppointmentApiController
         $appointment = Appointment::findOrFail($id);
         $this->authorize('cancel', $appointment);
 
+        $actor = $request->user();
+        $actorRole = $actor->role instanceof UserRole ? $actor->role->value : (string) $actor->role;
+        $isStaffActor = in_array($actorRole, [UserRole::barber->value, UserRole::admin->value, UserRole::super_admin->value], true)
+            && (int) $appointment->customer_id !== (int) $actor->id;
+
+        $reasonCategory = $request->validated('reason_category')
+            ?: ($isStaffActor ? 'barber_cancelled' : 'changed_mind');
+        if ($isStaffActor && $reasonCategory === 'changed_mind') {
+            $reasonCategory = 'barber_cancelled';
+        }
+
         $result = $cancelAppointment->execute(
             appointment: $appointment,
-            actor: $request->user(),
-            reason: (string) ($request->validated('reason') ?: 'Customer requested cancellation'),
-            reasonCategory: (string) ($request->validated('reason_category') ?: 'changed_mind'),
+            actor: $actor,
+            reason: (string) ($request->validated('reason') ?: ($isStaffActor ? 'Cancelled by barber/salon' : 'Customer requested cancellation')),
+            reasonCategory: (string) $reasonCategory,
             requestCompassionate: (bool) $request->boolean('request_compassionate', false),
             evidence: $request->file('evidence'),
+            payoutDetails: $request->only(['payout_bank_name', 'payout_bank_code', 'payout_account_number', 'payout_account_name']),
         );
 
         $payload = (new AppointmentResource($result->appointment))->resolve($request);
@@ -160,12 +172,28 @@ class AppointmentApiController
         return ApiResponse::success($payload, 'Appointment cancelled successfully.');
     }
 
-    public function updateStatus(UpdateAppointmentStatusRequest $request, int $id): JsonResponse
+    public function updateStatus(UpdateAppointmentStatusRequest $request, int $id, CancelAppointment $cancelAppointment): JsonResponse
     {
         $appointment = Appointment::findOrFail($id);
         $this->authorize('manageForBarber', $appointment);
 
         $reason = $request->reason ?? "Status updated to {$request->status}";
+
+        if ($request->status === AppointmentStatus::cancelled->value) {
+            $result = $cancelAppointment->execute(
+                appointment: $appointment,
+                actor: $request->user(),
+                reason: $reason,
+                reasonCategory: 'barber_cancelled',
+            );
+
+            $payload = (new AppointmentResource($result->appointment))->resolve($request);
+            $payload['refund_eligibility'] = $result->eligibility->toArray();
+            $payload['refund_request'] = $result->refundRequest ? (new RefundRequestResource($result->refundRequest))->resolve($request) : null;
+
+            return ApiResponse::success($payload, 'Appointment cancelled and 100% refund triggered.');
+        }
+
         $this->bookingService->transitionStatus($appointment, $request->status, $request->user(), $reason);
         $appointment->load(['service.category', 'barber.user', 'serviceZone']);
 

@@ -76,6 +76,8 @@ class RefundPolicyEngine
 
         $payment = $appointment->payment;
         $paidMinor = $this->resolvePaidMinor($appointment, $payment);
+        $gatewayFeeMinor = max(0, (int) ($payment->fees_minor ?? 0));
+        $servicePrincipalMinor = max(0, $paidMinor - $gatewayFeeMinor);
         $provider = $payment ? ($payment->provider ?: $payment->payment_method) : ($appointment->payment_method ?: null);
 
         $isPaid = $paidMinor > 0 && $this->isPaymentRefundableState($appointment, $payment);
@@ -104,6 +106,7 @@ class RefundPolicyEngine
         // Remaining refundable balance (guards against partial already refunded)
         $alreadyRefundedMinor = (int) ($payment->refunded_minor ?? 0);
         $refundableCapMinor = max(0, $paidMinor - $alreadyRefundedMinor);
+        $customerRefundableCapMinor = max(0, min($refundableCapMinor, $servicePrincipalMinor - $alreadyRefundedMinor));
 
         if ($refundableCapMinor <= 0) {
             return new RefundEligibility(
@@ -117,47 +120,71 @@ class RefundPolicyEngine
                 hoursUntilAppointment: $hoursUntil,
                 paymentProvider: $provider,
                 isPaid: true,
+                servicePrincipalMinor: $servicePrincipalMinor,
+                gatewayFeeMinor: $gatewayFeeMinor,
             );
         }
 
-        // Compassionate path (illness / emergency)
+        // Compassionate path (illness / emergency) — applies to full service principal
         if ($isCompassionate || in_array($reasonCategory, ['illness', 'emergency'], true)) {
             if (! $policy[self::KEY_COMPASSIONATE_ENABLED]) {
                 // Fall back to standard time-based rules when compassionate mode is disabled
-                return $this->evaluateStandardWindow($policy, $hoursUntil, $paidMinor, $refundableCapMinor, $provider, $reasonCategory);
+                return $this->evaluateStandardWindow(
+                    $policy,
+                    $hoursUntil,
+                    $paidMinor,
+                    $servicePrincipalMinor,
+                    $gatewayFeeMinor,
+                    $customerRefundableCapMinor,
+                    $provider,
+                    $reasonCategory
+                );
             }
 
             return new RefundEligibility(
-                eligible: true,
+                eligible: $customerRefundableCapMinor > 0,
                 percentage: 100,
-                refundAmountMinor: $refundableCapMinor,
+                refundAmountMinor: $customerRefundableCapMinor,
                 originalAmountMinor: $paidMinor,
-                reason: 'Compassionate refund (100% subject to admin review) for illness or emergency.',
+                reason: 'Compassionate refund (100% of service amount subject to admin review) for illness or emergency.',
                 requiresApproval: true,
                 type: 'compassionate',
                 hoursUntilAppointment: $hoursUntil,
                 paymentProvider: $provider,
                 isPaid: true,
+                servicePrincipalMinor: $servicePrincipalMinor,
+                gatewayFeeMinor: $gatewayFeeMinor,
             );
         }
 
-        // Shop/barber-initiated cancellation always qualifies for 100%
+        // Shop/barber-initiated cancellation always qualifies for 100% of total paid (including gateway charge)
         if ($reasonCategory === 'barber_cancelled') {
             return new RefundEligibility(
                 eligible: true,
                 percentage: 100,
                 refundAmountMinor: $refundableCapMinor,
                 originalAmountMinor: $paidMinor,
-                reason: '100% refund because the appointment was cancelled by the barber or salon.',
+                reason: '100% full refund because the appointment was cancelled by the barber or salon.',
                 requiresApproval: false,
-                type: 'standard',
+                type: 'barber_cancelled',
                 hoursUntilAppointment: $hoursUntil,
                 paymentProvider: $provider,
                 isPaid: true,
+                servicePrincipalMinor: $servicePrincipalMinor,
+                gatewayFeeMinor: $gatewayFeeMinor,
             );
         }
 
-        return $this->evaluateStandardWindow($policy, $hoursUntil, $paidMinor, $refundableCapMinor, $provider, $reasonCategory);
+        return $this->evaluateStandardWindow(
+            $policy,
+            $hoursUntil,
+            $paidMinor,
+            $servicePrincipalMinor,
+            $gatewayFeeMinor,
+            $customerRefundableCapMinor,
+            $provider,
+            $reasonCategory
+        );
     }
 
     /**
@@ -200,6 +227,8 @@ class RefundPolicyEngine
         array $policy,
         float $hoursUntil,
         int $paidMinor,
+        int $servicePrincipalMinor,
+        int $gatewayFeeMinor,
         int $refundableCapMinor,
         ?string $provider,
         string $reasonCategory,
@@ -207,24 +236,29 @@ class RefundPolicyEngine
         $fullHours = (int) $policy[self::KEY_FULL_HOURS];
         $partialHours = (int) $policy[self::KEY_PARTIAL_HOURS];
         $partialPercent = (int) $policy[self::KEY_PARTIAL_PERCENT];
+        $baseMinor = $servicePrincipalMinor > 0 ? $servicePrincipalMinor : $paidMinor;
 
         if ($hoursUntil >= $fullHours) {
             return new RefundEligibility(
-                eligible: true,
+                eligible: $refundableCapMinor > 0,
                 percentage: 100,
                 refundAmountMinor: $refundableCapMinor,
                 originalAmountMinor: $paidMinor,
-                reason: "Cancelled {$fullHours}+ hours before appointment: 100% automatic refund applies.",
+                reason: $gatewayFeeMinor > 0
+                    ? "Cancelled {$fullHours}+ hours before appointment: 100% of service amount applies (non-refundable gateway processing fee excluded)."
+                    : "Cancelled {$fullHours}+ hours before appointment: 100% automatic refund applies.",
                 requiresApproval: false,
                 type: 'standard',
                 hoursUntilAppointment: $hoursUntil,
                 paymentProvider: $provider,
                 isPaid: true,
+                servicePrincipalMinor: $servicePrincipalMinor,
+                gatewayFeeMinor: $gatewayFeeMinor,
             );
         }
 
         if ($hoursUntil >= $partialHours && $partialPercent > 0) {
-            $calculatedMinor = (int) round($paidMinor * ($partialPercent / 100));
+            $calculatedMinor = (int) round($baseMinor * ($partialPercent / 100));
             $refundMinor = min($refundableCapMinor, max(0, $calculatedMinor));
 
             return new RefundEligibility(
@@ -232,12 +266,14 @@ class RefundPolicyEngine
                 percentage: $partialPercent,
                 refundAmountMinor: $refundMinor,
                 originalAmountMinor: $paidMinor,
-                reason: "Cancelled {$partialHours}–{$fullHours} hours before appointment: {$partialPercent}% automatic refund applies.",
+                reason: "Cancelled {$partialHours}–{$fullHours} hours before appointment: {$partialPercent}% automatic refund of service amount applies.",
                 requiresApproval: false,
                 type: 'standard',
                 hoursUntilAppointment: $hoursUntil,
                 paymentProvider: $provider,
                 isPaid: true,
+                servicePrincipalMinor: $servicePrincipalMinor,
+                gatewayFeeMinor: $gatewayFeeMinor,
             );
         }
 
@@ -256,6 +292,8 @@ class RefundPolicyEngine
             hoursUntilAppointment: $hoursUntil,
             paymentProvider: $provider,
             isPaid: true,
+            servicePrincipalMinor: $servicePrincipalMinor,
+            gatewayFeeMinor: $gatewayFeeMinor,
         );
     }
 

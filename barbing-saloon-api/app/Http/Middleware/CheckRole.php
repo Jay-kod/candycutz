@@ -22,8 +22,22 @@ class CheckRole
 
         $role = $user->role->value ?? $user->role;
 
-        // Super Admin has full administrative access to admin endpoints
+        // Super Admin has administrative access; record a security trail on mutating operations
         if ($role === 'super_admin') {
+            if (! $request->isMethod('get') && ! $request->isMethod('head')) {
+                \App\Domain\Shared\Services\AuditLogger::log(
+                    'super_admin.privileged_mutation',
+                    'Authorization',
+                    null,
+                    [],
+                    [
+                        'method' => $request->method(),
+                        'path' => $request->path(),
+                        'required_roles' => $roles,
+                    ]
+                );
+            }
+
             return $next($request);
         }
 

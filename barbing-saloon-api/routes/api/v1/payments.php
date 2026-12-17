@@ -30,10 +30,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/barber/appointments/{id}/collect-payment', [PaymentApiController::class, 'collectPaymentAtVenue'])->whereNumber('id');
     Route::post('/barber/bookings/{id}/collect-payment', [PaymentApiController::class, 'collectPaymentAtVenue'])->whereNumber('id');
 
-    // Customer Refund Eligibility, Requests & Evidence
+    // Customer Refund Eligibility, Requests, Payout Bank Details & Evidence
     Route::get('/appointments/{id}/refund-eligibility', [RefundApiController::class, 'eligibility'])->whereNumber('id');
     Route::get('/customer/refunds', [RefundApiController::class, 'myRefunds']);
     Route::post('/refunds', [RefundApiController::class, 'store']);
+    Route::patch('/customer/refunds/{id}/payout-details', [RefundApiController::class, 'updatePayoutDetails'])->whereNumber('id');
     Route::get('/refunds/{id}', [RefundApiController::class, 'show'])->whereNumber('id');
     Route::get('/refunds/{id}/evidence', [RefundApiController::class, 'evidence'])->whereNumber('id');
+
+    // Barber Refund Visibility & Statement Submission (read + note only; Admin makes final decision)
+    Route::middleware('check.role:barber,admin,super_admin')->group(function () {
+        Route::get('/barber/refunds', [RefundApiController::class, 'barberIndex']);
+        Route::post('/barber/refunds/{id}/respond', [RefundApiController::class, 'barberRespond'])->whereNumber('id');
+    });
 });

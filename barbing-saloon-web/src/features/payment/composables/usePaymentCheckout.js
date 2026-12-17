@@ -538,6 +538,54 @@ export function usePaymentCheckout() {
     }
   });
 
+  const formatNaira = (val) => {
+    const num = Number(val || 0);
+    return `₦${num.toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  };
+
+  const calculatePaystackFeeNaira = (baseNaira) => {
+    const kobo = Math.round(Math.max(0, Number(baseNaira || 0)) * 100);
+    if (kobo <= 0) return 0;
+    const grossNoFlat = Math.ceil(kobo / 0.985);
+    if (grossNoFlat < 250000) {
+      return Math.max(0, grossNoFlat - kobo) / 100;
+    }
+    const grossWithFlat = Math.ceil((kobo + 10000) / 0.985);
+    return Math.max(0, Math.min(200000, grossWithFlat - kobo)) / 100;
+  };
+
+  const isOnlineGatewayChannel = computed(() => {
+    return selectedChannel.value === 'card' || selectedChannel.value === 'paystack';
+  });
+
+  const serviceAmount = computed(() => {
+    if (appointment.value?.service_amount_minor != null) {
+      return Number(appointment.value.service_amount_minor) / 100;
+    }
+    return Number(rawAmount.value || 0);
+  });
+
+  const gatewayFee = computed(() => {
+    if (!isOnlineGatewayChannel.value) {
+      return 0;
+    }
+    if (appointment.value?.gateway_fee_minor != null) {
+      return Number(appointment.value.gateway_fee_minor) / 100;
+    }
+    return calculatePaystackFeeNaira(serviceAmount.value);
+  });
+
+  const totalPayableAmount = computed(() => {
+    if (isOnlineGatewayChannel.value && appointment.value?.total_with_fee_minor != null) {
+      return Number(appointment.value.total_with_fee_minor) / 100;
+    }
+    return Math.round((serviceAmount.value + gatewayFee.value) * 100) / 100;
+  });
+
+  const formattedServiceAmount = computed(() => formatNaira(serviceAmount.value));
+  const formattedGatewayFee = computed(() => formatNaira(gatewayFee.value));
+  const formattedTotalPayable = computed(() => formatNaira(totalPayableAmount.value));
+
   return {
     loading,
     submitting,
@@ -556,6 +604,13 @@ export function usePaymentCheckout() {
     paymentResult,
     rawAmount,
     formattedAmount,
+    isOnlineGatewayChannel,
+    serviceAmount,
+    gatewayFee,
+    totalPayableAmount,
+    formattedServiceAmount,
+    formattedGatewayFee,
+    formattedTotalPayable,
     reference,
     transactionCode,
     secondsRemaining,

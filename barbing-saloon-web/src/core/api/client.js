@@ -4,6 +4,7 @@ import { recordClientError, addBreadcrumb } from './errorReporter';
 import { API_BASE_URL } from '@/core/utils/url';
 import { getTabToken } from '@/core/auth/tabSession';
 import { useConnectionStatus } from '../composables/useConnectionStatus';
+import { getActiveStepUpToken, clearStepUpToken, requestStepUpVerification } from '../security/stepUpStore';
 
 const APP_VERSION = '1.0.0';
 
@@ -92,10 +93,14 @@ export function setupApiClient() {
         config.headers['X-Request-Id'] = generateRequestId();
       }
 
-      // Attach tab-isolated session token
+      // Attach tab-isolated session token & active admin step-up token
       const token = getTabToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+      }
+      const stepUpToken = getActiveStepUpToken();
+      if (stepUpToken && !config.headers['X-Step-Up-Token']) {
+        config.headers['X-Step-Up-Token'] = stepUpToken;
       }
 
       // Breadcrumb tracking
@@ -161,6 +166,28 @@ export function setupApiClient() {
         await new Promise((resolve) => setTimeout(resolve, delay));
         if (!config.signal?.aborted) {
           return api(config);
+        }
+      }
+
+      // Automatic 2FA step-up verification on HTTP 428 STEP_UP_AUTH_REQUIRED
+      const errCode = error.response?.data?.error?.code;
+      if (
+        status === 428 &&
+        errCode === 'STEP_UP_AUTH_REQUIRED' &&
+        !config.__stepUpRetried &&
+        typeof window !== 'undefined'
+      ) {
+        try {
+          clearStepUpToken();
+          const newStepUpToken = await requestStepUpVerification(
+            error.response?.data?.message || 'Two-factor verification is required for this sensitive admin action.'
+          );
+          config.__stepUpRetried = true;
+          config.headers = config.headers || {};
+          config.headers['X-Step-Up-Token'] = newStepUpToken;
+          return api(config);
+        } catch {
+          // Proceed to reject if user cancelled step-up verification
         }
       }
 

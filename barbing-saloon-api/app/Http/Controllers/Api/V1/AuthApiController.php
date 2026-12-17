@@ -11,6 +11,7 @@ use App\Domain\Identity\Actions\RegisterCustomer;
 use App\Domain\Identity\Actions\RequestPasswordReset;
 use App\Domain\Identity\Actions\ResetPassword;
 use App\Domain\Identity\Actions\SocialLogin;
+use App\Domain\Identity\Services\ApiTokenIssuer;
 use App\Domain\Shared\Enums\UserRole;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Http\Requests\Api\V1\Auth\LoginRequest;
@@ -18,6 +19,7 @@ use App\Http\Requests\Api\V1\Auth\RegisterRequest;
 use App\Http\Resources\Api\V1\AuthUserResource;
 use App\Http\Resources\BarberResource;
 use App\Http\Responses\ApiResponse;
+use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Events\Verified;
@@ -49,11 +51,66 @@ class AuthApiController
     {
         $payload = $action->execute($request->validated());
 
+        if (! empty($payload['requires_2fa'])) {
+            return ApiResponse::success([
+                'requires_2fa' => true,
+                'challenge_token' => $payload['challenge_token'],
+                'masked_email' => $payload['masked_email'],
+            ], 'Two-factor verification code sent to your email.');
+        }
+
         return ApiResponse::success([
             'user' => new AuthUserResource($payload['user']),
             'token' => $payload['token'],
             'barber' => $payload['user']->barber ? new BarberResource($payload['user']->barber) : null,
         ], 'Login successful');
+    }
+
+    public function demoLogin(Request $request, ApiTokenIssuer $tokenIssuer): JsonResponse
+    {
+        if (! (bool) config('security.demo_login_allowed', true)) {
+            return ApiResponse::error('Demo authentication is disabled in this environment.', [], 403, 'DEMO_LOGIN_DISABLED');
+        }
+
+        $validated = $request->validate([
+            'role' => ['required', 'string', 'in:customer,barber,admin,super_admin'],
+        ]);
+
+        $role = $validated['role'];
+        $globalEnabled = filter_var(Setting::getValue('demo_login_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
+        $roleEnabled = filter_var(Setting::getValue("demo_login_{$role}_enabled", $globalEnabled ? '1' : '0'), FILTER_VALIDATE_BOOLEAN);
+
+        if (! $roleEnabled) {
+            return ApiResponse::error('Demo login is currently disabled for this portal.', [], 403, 'DEMO_LOGIN_DISABLED');
+        }
+
+        $candidateEmails = match ($role) {
+            'super_admin' => ['superadmin@candycutz.com', 'websuperadmin@candycutz.com'],
+            'admin' => ['webadmin@candycutz.com', 'admin@candycutz.com'],
+            'barber' => ['obo@barber.com', 'mark@barber.com'],
+            default => ['kefas@customer.com', 'customer@candycutz.com'],
+        };
+
+        $user = User::with('barber')
+            ->whereIn('email', $candidateEmails)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $user) {
+            return ApiResponse::error('No active demo account is available for this role.', [], 404, 'DEMO_ACCOUNT_MISSING');
+        }
+
+        $client = $request->header('X-Client', 'web');
+        $clientType = str_contains((string) $client, 'mobile') ? 'mobile' : 'web';
+        $token = $tokenIssuer->issue($user, "{$clientType}:demo-{$role}", $clientType)->plainTextToken;
+
+        AuditLogger::log('auth.demo_login', 'Auth', $user, [], ['role' => $role]);
+
+        return ApiResponse::success([
+            'user' => new AuthUserResource($user),
+            'token' => $token,
+            'barber' => $user->barber ? new BarberResource($user->barber) : null,
+        ], 'Demo login successful');
     }
 
     public function socialLogin(Request $request, SocialLogin $action): JsonResponse

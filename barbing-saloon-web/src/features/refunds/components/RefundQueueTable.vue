@@ -27,6 +27,7 @@
           <option value="standard">Time-Based Standard</option>
           <option value="compassionate">Compassionate (Illness / Emergency)</option>
           <option value="no_show_dispute">No-Show Appeal Refund</option>
+          <option value="barber_cancelled">Barber / Salon Cancelled</option>
         </select>
       </div>
     </div>
@@ -41,6 +42,7 @@
             <th class="px-4 py-3">Booking</th>
             <th class="px-4 py-3">Customer</th>
             <th class="px-4 py-3">Type &amp; Reason</th>
+            <th class="px-4 py-3">Barber Note</th>
             <th class="px-4 py-3">Refund Amount</th>
             <th class="px-4 py-3">Status</th>
             <th class="px-4 py-3 text-right">Actions</th>
@@ -73,14 +75,40 @@
               </button>
             </td>
             <td class="px-4 py-3">
+              <template v-if="item.barber_recommendation">
+                <span :class="recommendationClass(item.barber_recommendation)" class="inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase">
+                  {{ formatRecommendation(item.barber_recommendation) }}
+                </span>
+                <p v-if="item.barber_note" class="mt-1 max-w-[180px] truncate text-[11px] text-zinc-600 dark:text-zinc-400" :title="item.barber_note">
+                  {{ item.barber_note }}
+                </p>
+              </template>
+              <span v-else-if="item.status === 'pending'" class="text-[11px] italic text-zinc-400">
+                Awaiting barber note
+              </span>
+              <span v-else class="text-[11px] text-zinc-400">—</span>
+            </td>
+            <td class="px-4 py-3">
               <p class="font-semibold text-zinc-900 dark:text-white">₦{{ Number(item.refund_amount || 0).toLocaleString() }} ({{ item.refund_percentage }}%)</p>
               <p class="text-[11px] text-zinc-500">Paid: ₦{{ Number(item.original_amount || 0).toLocaleString() }}</p>
+              <p v-if="Number(item.gateway_fee || 0) > 0" class="text-[10px] text-zinc-400">Fee: ₦{{ Number(item.gateway_fee || 0).toLocaleString() }}</p>
               <p class="text-[10px] uppercase text-zinc-400">{{ item.payment?.provider || 'manual_transfer' }}</p>
+              <p
+                v-if="isManualProvider(item)"
+                class="text-[10px]"
+                :class="item.has_payout_details ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'"
+              >
+                {{ item.has_payout_details ? `Bank: ${item.payout_bank_name}` : 'No customer bank yet' }}
+              </p>
             </td>
             <td class="px-4 py-3">
               <span :class="badgeClass(item.status)" class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize">
                 {{ item.status }}
               </span>
+              <p v-if="item.gateway_status" class="mt-0.5 text-[10px] uppercase text-zinc-500">{{ item.gateway_status }}</p>
+              <p v-if="item.sla_deadline_at && ['pending', 'processing'].includes(item.status)" class="mt-0.5 text-[10px] text-zinc-500">
+                SLA: {{ new Date(item.sla_deadline_at).toLocaleDateString() }}
+              </p>
               <p v-if="item.gateway_refund_ref" class="mt-1 font-mono text-[10px] text-zinc-400">{{ item.gateway_refund_ref }}</p>
             </td>
             <td class="px-4 py-3 text-right">
@@ -122,6 +150,21 @@ defineProps({
 })
 
 defineEmits(['update:statusFilter', 'update:typeFilter', 'review', 'complete-manual', 'view-evidence'])
+
+function isManualProvider(item) {
+  const provider = String(item?.payment?.provider || 'manual_transfer').toLowerCase()
+  return !['paystack', 'stripe'].includes(provider)
+}
+
+function formatRecommendation(rec) {
+  return String(rec || '').replace(/_/g, ' ')
+}
+
+function recommendationClass(rec) {
+  if (rec === 'confirm_refund') return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+  if (rec === 'dispute') return 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+  return 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+}
 
 function badgeClass(status) {
   switch (status) {

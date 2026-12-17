@@ -10,6 +10,7 @@ use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Models\Appointment;
 use App\Models\AppointmentStatusHistory;
 use App\Models\Payment;
+use App\Support\Crypto\EncryptedFileVault;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -36,10 +37,28 @@ class UploadReceipt
             ]);
         }
 
-        // 2. Store to private disk securely with random unguessable UUID filename
-        $extension = $file->guessExtension() ?: 'bin';
+        // 2. Optimize images to crisp WebP, then encrypt at rest with AES-256 Encrypt-then-MAC
+        $extension = strtolower((string) ($file->guessExtension() ?: 'bin'));
         $uuidName = (string) Str::uuid().'.'.$extension;
-        $path = $file->storeAs("receipts/{$appointment->id}", $uuidName, 'local');
+        if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $rawPath = (string) $file->storeAs("receipts/{$appointment->id}", $uuidName, 'local');
+            $optimized = app(SecureImageUpload::class)->optimizeStoredFile(
+                disk: 'local',
+                rawPath: $rawPath,
+                maxDim: 1600,
+                quality: 90,
+                generateThumbnail: false,
+                deleteOriginal: true,
+            );
+            $path = $optimized['path'] ?? $rawPath;
+            app(EncryptedFileVault::class)->encryptStoredFile($path, 'local');
+        } else {
+            $path = app(EncryptedFileVault::class)->storeUploadedEncrypted(
+                $file,
+                "receipts/{$appointment->id}/{$uuidName}",
+                'local'
+            );
+        }
 
         // 3. Find or initialize payment
         $payment = Payment::firstOrCreate(
@@ -60,21 +79,6 @@ class UploadReceipt
             ManualTransferState::receipt_uploaded,
             ['receipt_path' => $path, 'actor_id' => $appointment->customer_id]
         );
-
-        if (is_string($path) && in_array(strtolower($extension), ['jpg', 'jpeg', 'png', 'webp'], true)) {
-            app(SecureImageUpload::class)->dispatchOptimization(
-                rawPath: $path,
-                disk: 'local',
-                modelClass: Payment::class,
-                modelKey: $payment->id,
-                attribute: 'receipt_url',
-                prefixStorage: false,
-                actorUserId: $appointment->customer_id,
-                maxDim: 1600,
-                quality: 90,
-                generateThumbnail: false,
-            );
-        }
 
         // If appointment was in draft state, transition to pending awaiting verification
         $statusVal = $appointment->status instanceof \BackedEnum ? $appointment->status->value : (string) $appointment->status;

@@ -506,10 +506,17 @@ class PaymentApiController
             $s = $appointment->service;
             $c = $appointment->customer;
 
+            $rawApptAmount = (int) ($appointment->grand_total ?: ($s ? $s->price : 30000));
+            $principalMinor = $this->pricingService->toKobo($rawApptAmount);
+            $paystackFeeMinor = $this->pricingService->calculateGatewayFeeMinor($principalMinor, 'paystack');
+
             $appointmentData = [
                 'id' => $appointment->id,
                 'booking_reference' => $appointment->booking_reference ?: ('CC-'.str_pad((string) $appointment->id, 5, '0', STR_PAD_LEFT)),
-                'amount' => $appointment->grand_total ?: ($s ? $s->price : 30000),
+                'amount' => $rawApptAmount,
+                'service_amount_minor' => $principalMinor,
+                'gateway_fee_minor' => $paystackFeeMinor,
+                'total_with_fee_minor' => $principalMinor + $paystackFeeMinor,
                 'status' => $appointment->status->value ?? (string) $appointment->status,
                 'payment_status' => $appointment->payment_status->value ?? (string) $appointment->payment_status,
                 'deposit_paid' => (bool) $appointment->deposit_paid,

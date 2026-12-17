@@ -43,7 +43,7 @@
           :title="gatewayTitle"
           :reference="reference"
           :transaction-code="transactionCode"
-          :formatted-amount="formattedAmount"
+          :formatted-amount="formattedTotalPayable"
           :appointment="appointment"
           :appointment-id="appointmentId"
           @close="promptExit"
@@ -136,6 +136,9 @@
                 :selected-channel="selectedChannel"
                 :formatted-time-remaining="formattedTimeRemaining"
                 :submitting="submitting"
+                :formatted-service-amount="formattedServiceAmount"
+                :formatted-gateway-fee="formattedGatewayFee"
+                :formatted-total-payable="formattedTotalPayable"
                 @copy="copyToClipboard"
                 @confirm="submitPayment"
                 @cancel="promptExit"
@@ -234,6 +237,9 @@ const {
   paymentResult,
   rawAmount,
   formattedAmount,
+  formattedServiceAmount,
+  formattedGatewayFee,
+  formattedTotalPayable,
   reference,
   transactionCode,
   formattedTimeRemaining,
