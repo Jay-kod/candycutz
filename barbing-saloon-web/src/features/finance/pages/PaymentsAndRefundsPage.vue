@@ -40,6 +40,7 @@
       <FinanceKpiGrid
         :kpis="overview.kpis"
         :queues="overview.queues"
+        :outcomes="overview.outcomes || {}"
         @quick-filter="applyQuickFilter"
       />
 
@@ -72,6 +73,7 @@
         :payments="payments"
         :meta="paymentsMeta"
         :filters="filters"
+        :outcomes="overview.outcomes || {}"
         :loading="loadingPayments"
         :acting-id="actingPaymentId"
         :lock-status="activeTab === 'transfers'"
@@ -225,7 +227,7 @@ function switchTab(tabId) {
   }
 }
 
-function applyQuickFilter({ tab, status }) {
+function applyQuickFilter({ tab, status, outcome }) {
   activeTab.value = tab;
   if (tab === 'refunds') {
     refundStatusFilter.value = status || 'all';
@@ -235,6 +237,7 @@ function applyQuickFilter({ tab, status }) {
     fetchWebhooks(1);
   } else {
     filters.value.status = status || '';
+    filters.value.outcome = outcome || '';
     fetchPayments(1);
   }
 }

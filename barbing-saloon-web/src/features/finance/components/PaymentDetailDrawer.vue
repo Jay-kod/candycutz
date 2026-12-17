@@ -21,6 +21,30 @@
         <div class="flex justify-between border-t border-theme-border pt-2"><span class="font-bold text-theme-text">Net Salon Revenue</span><span class="font-black text-emerald-500">₦{{ fmt(payment.net_amount) }}</span></div>
       </div>
 
+      <!-- Session Outcome Banner (Separates Clean Completed Sessions vs Issues/No-Shows) -->
+      <div
+        class="rounded-xl border p-3.5 text-xs space-y-1"
+        :class="payment.has_issue
+          ? 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+          : payment.session_state === 'session_completed'
+          ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+          : payment.session_state === 'refunded'
+          ? 'border-slate-400/35 bg-slate-500/10 text-theme-text'
+          : 'border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300'"
+      >
+        <p class="font-bold flex items-center gap-1.5">
+          <span>{{ payment.has_issue ? '⚠' : payment.session_state === 'session_completed' ? '✓' : payment.session_state === 'refunded' ? '↩' : '●' }}</span>
+          <span>{{ payment.session_label || 'Active Record' }}</span>
+        </p>
+        <p v-if="payment.has_issue && payment.issue_detail" class="opacity-90">{{ payment.issue_detail }}</p>
+        <p v-else-if="payment.session_state === 'session_completed'" class="opacity-90">
+          Session completed cleanly with no recorded issues. Refund actions are disabled for completed clean bookings.
+        </p>
+        <p v-else-if="payment.session_state === 'scheduled_clean'" class="opacity-90">
+          Booking is active with zero issues reported. Refund controls only appear if a no-show, cancellation, or dispute occurs.
+        </p>
+      </div>
+
       <!-- Receipt Preview (Encrypted Vault Stream) -->
       <div v-if="payment.has_receipt" class="rounded-xl border border-theme-border bg-theme-bg p-4 space-y-2">
         <p class="text-xs font-bold text-theme-text">Encrypted Transfer Receipt Proof</p>
@@ -80,8 +104,8 @@
         </button>
       </div>
 
-      <!-- Direct Step-Up Refund Trigger -->
-      <div v-if="['successful', 'verified', 'partially_refunded'].includes(payment.status)" class="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-2.5">
+      <!-- Direct Step-Up Refund Trigger (Only visible for No-Show / Cancelled / Flagged / Issue rows) -->
+      <div v-if="payment.can_refund === true" class="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-2.5">
         <p class="text-xs font-bold text-rose-500">Issue Refund (Protected by 2FA Step-Up)</p>
         <div class="grid grid-cols-2 gap-2">
           <input v-model.number="refundNaira" type="number" min="1" placeholder="Amount (₦)" class="rounded-xl border border-theme-border bg-theme-surface px-3 py-2 text-xs font-mono text-theme-text" />

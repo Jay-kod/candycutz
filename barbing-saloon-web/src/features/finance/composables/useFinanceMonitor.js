@@ -39,6 +39,12 @@ export function useFinanceMonitor() {
       failed_webhooks: 0,
       unpaid_walk_ins_today: 0,
     },
+    outcomes: {
+      session_completed: 0,
+      scheduled_clean: 0,
+      has_issue: 0,
+      refunded: 0,
+    },
     synced_at: null,
   });
 
@@ -55,6 +61,7 @@ export function useFinanceMonitor() {
     status: '',
     provider: '',
     source: '',
+    outcome: '',
     search: '',
     date_from: '',
     date_to: '',
@@ -103,6 +110,7 @@ export function useFinanceMonitor() {
       if (filters.value.status) params.status = filters.value.status;
       if (filters.value.provider) params.provider = filters.value.provider;
       if (filters.value.source) params.source = filters.value.source;
+      if (filters.value.outcome) params.outcome = filters.value.outcome;
       if (filters.value.search?.trim()) params.search = filters.value.search.trim();
       if (filters.value.date_from) params.date_from = filters.value.date_from;
       if (filters.value.date_to) params.date_to = filters.value.date_to;

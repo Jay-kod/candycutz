@@ -1,59 +1,80 @@
 <template>
   <div class="rounded-2xl border border-theme-border bg-theme-surface shadow-sm overflow-hidden">
     <!-- Filter Bar -->
-    <div class="p-4 border-b border-theme-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2 flex-1">
-        <input
-          type="text"
-          :value="filters.search"
-          @input="onFilterChange('search', $event.target.value)"
-          placeholder="Search reference, CUS/WALK-IN, client name..."
-          class="w-full sm:w-64 rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:border-admin/50"
-        />
+    <div class="p-4 border-b border-theme-border space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <input
+            type="text"
+            :value="filters.search"
+            @input="onFilterChange('search', $event.target.value)"
+            placeholder="Search reference, CUS/WALK-IN, client name..."
+            class="w-full sm:w-64 rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs text-theme-text placeholder:text-theme-text-muted focus:outline-none focus:border-admin/50"
+          />
 
-        <select
-          v-if="!lockStatus"
-          :value="filters.status"
-          @change="onFilterChange('status', $event.target.value)"
-          class="rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs text-theme-text"
-        >
-          <option value="">All Statuses</option>
-          <option value="awaiting_review">Awaiting Verification</option>
-          <option value="pending_gateway">Open Gateway Checkouts</option>
-          <option value="successful_all">Verified / Paid</option>
-          <option value="refunded_all">Refunded / Partial</option>
-          <option value="failed_all">Failed / Rejected</option>
-        </select>
+          <select
+            v-if="!lockStatus"
+            :value="filters.status"
+            @change="onFilterChange('status', $event.target.value)"
+            class="rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs text-theme-text"
+          >
+            <option value="">All Statuses</option>
+            <option value="awaiting_review">Awaiting Verification</option>
+            <option value="pending_gateway">Open Gateway Checkouts</option>
+            <option value="successful_all">Verified / Paid</option>
+            <option value="refunded_all">Refunded / Partial</option>
+            <option value="failed_all">Failed / Rejected</option>
+          </select>
 
-        <select
-          :value="filters.provider"
-          @change="onFilterChange('provider', $event.target.value)"
-          class="rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs text-theme-text"
-        >
-          <option value="">All Providers</option>
-          <option value="paystack">Paystack Online</option>
-          <option value="manual_transfer">Manual Bank Transfer</option>
-          <option value="venue">Desk / Walk-In (Cash/POS)</option>
-        </select>
+          <select
+            :value="filters.provider"
+            @change="onFilterChange('provider', $event.target.value)"
+            class="rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs text-theme-text"
+          >
+            <option value="">All Providers</option>
+            <option value="paystack">Paystack Online</option>
+            <option value="manual_transfer">Manual Bank Transfer</option>
+            <option value="venue">Desk / Walk-In (Cash/POS)</option>
+          </select>
 
-        <select
-          :value="filters.source"
-          @change="onFilterChange('source', $event.target.value)"
-          class="rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs text-theme-text"
+          <select
+            :value="filters.source"
+            @change="onFilterChange('source', $event.target.value)"
+            class="rounded-xl border border-theme-border bg-theme-bg px-3 py-2 text-xs text-theme-text"
+          >
+            <option value="">All Booking Types</option>
+            <option value="online">Online Bookings</option>
+            <option value="walk_in">Walk-In Intake</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          @click="$emit('refresh')"
+          class="rounded-xl border border-theme-border bg-theme-bg hover:bg-theme-surface-hover px-3 py-2 text-xs font-semibold text-theme-text cursor-pointer self-start lg:self-auto"
         >
-          <option value="">All Booking Types</option>
-          <option value="online">Online Bookings</option>
-          <option value="walk_in">Walk-In Intake</option>
-        </select>
+          Refresh Ledger
+        </button>
       </div>
 
-      <button
-        type="button"
-        @click="$emit('refresh')"
-        class="rounded-xl border border-theme-border bg-theme-bg hover:bg-theme-surface-hover px-3 py-2 text-xs font-semibold text-theme-text cursor-pointer self-start lg:self-auto"
+      <!-- Direct Outcome Separation Pills -->
+      <div
+        v-if="!lockStatus"
+        class="flex flex-wrap items-center gap-2 pt-2 border-t border-theme-border/60 w-full"
       >
-        Refresh Ledger
-      </button>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-theme-text-muted mr-1">Session Filter:</span>
+        <button
+          v-for="opt in outcomeOptions"
+          :key="opt.id"
+          type="button"
+          @click="onFilterChange('outcome', opt.id)"
+          class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-all cursor-pointer"
+          :class="filters.outcome === opt.id ? opt.activeClass : 'border-theme-border bg-theme-bg text-theme-text-muted hover:text-theme-text'"
+        >
+          <span>{{ opt.label }}</span>
+          <span v-if="opt.count !== null" class="font-mono text-[10px] opacity-85">({{ opt.count }})</span>
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="p-8 text-center text-xs text-theme-text-muted">Synchronizing payment ledger...</div>
@@ -68,9 +89,10 @@
           <tr>
             <th class="px-4 py-3 text-left font-bold">Reference &amp; Client</th>
             <th class="px-4 py-3 text-left font-bold">Service &amp; Stylist</th>
+            <th class="px-4 py-3 text-left font-bold">Session Outcome</th>
             <th class="px-4 py-3 text-left font-bold">Channel &amp; Sync</th>
             <th class="px-4 py-3 text-right font-bold">Breakdown (₦)</th>
-            <th class="px-4 py-3 text-left font-bold">Status</th>
+            <th class="px-4 py-3 text-left font-bold">Payment Status</th>
             <th class="px-4 py-3 text-right font-bold">Actions</th>
           </tr>
         </thead>
@@ -78,7 +100,8 @@
           <tr
             v-for="p in payments"
             :key="p.id"
-            class="hover:bg-theme-surface-hover transition-colors cursor-pointer"
+            class="transition-colors cursor-pointer"
+            :class="rowHighlightClass(p)"
             @click="$emit('inspect', p)"
           >
             <td class="px-4 py-3">
@@ -103,6 +126,24 @@
               <p class="font-semibold text-theme-text">{{ p.appointment?.service?.name || 'Service' }}</p>
               <p class="text-[10px] text-theme-text-muted">
                 {{ p.appointment?.barber?.name || 'Unassigned' }} • {{ p.appointment?.appointment_date || '' }}
+              </p>
+            </td>
+
+            <td class="px-4 py-3">
+              <span
+                class="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold"
+                :class="outcomeBadgeClass(p)"
+              >
+                {{ outcomeBadgeIcon(p) }} {{ p.session_label || 'Completed' }}
+              </span>
+              <p v-if="p.has_issue && p.issue_detail" class="text-[10px] text-rose-500 mt-0.5 truncate max-w-[180px]">
+                {{ p.issue_detail }}
+              </p>
+              <p v-else-if="p.session_state === 'session_completed'" class="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">
+                Clean • No refund needed
+              </p>
+              <p v-else-if="p.session_state === 'scheduled_clean'" class="text-[10px] text-theme-text-muted mt-0.5">
+                No issue reported
               </p>
             </td>
 
@@ -198,16 +239,50 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   payments: { type: Array, default: () => [] },
   meta: { type: Object, default: () => ({ current_page: 1, last_page: 1, total: 0 }) },
   filters: { type: Object, required: true },
+  outcomes: { type: Object, default: () => ({ session_completed: 0, scheduled_clean: 0, has_issue: 0, refunded: 0 }) },
   loading: { type: Boolean, default: false },
   actingId: { type: [Number, String], default: null },
   lockStatus: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update:filter', 'refresh', 'inspect', 'verify', 'sync', 'page']);
+
+const outcomeOptions = computed(() => [
+  { id: '', label: 'All Sessions', count: null, activeClass: 'border-admin bg-admin text-white' },
+  { id: 'session_completed', label: '✓ Completed Clean', count: props.outcomes?.session_completed ?? 0, activeClass: 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
+  { id: 'scheduled_clean', label: '● Active / Confirmed', count: props.outcomes?.scheduled_clean ?? 0, activeClass: 'border-sky-500 bg-sky-500/15 text-sky-600 dark:text-sky-400' },
+  { id: 'has_issue', label: '⚠ Issues & No-Shows', count: props.outcomes?.has_issue ?? 0, activeClass: 'border-rose-500 bg-rose-500/15 text-rose-600 dark:text-rose-400' },
+  { id: 'refunded', label: '↩ Refunded', count: props.outcomes?.refunded ?? 0, activeClass: 'border-slate-500 bg-slate-500/15 text-slate-600 dark:text-slate-300' },
+]);
+
+const rowHighlightClass = (p) => {
+  if (p.has_issue) return 'border-l-4 border-l-rose-500 bg-rose-500/[0.03] hover:bg-rose-500/[0.07]';
+  if (p.session_state === 'session_completed') return 'border-l-4 border-l-emerald-500 hover:bg-theme-surface-hover';
+  if (p.session_state === 'scheduled_clean') return 'border-l-4 border-l-sky-500/60 hover:bg-theme-surface-hover';
+  return 'hover:bg-theme-surface-hover';
+};
+
+const outcomeBadgeClass = (p) => {
+  if (p.has_issue) return 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30';
+  if (p.session_state === 'session_completed') return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+  if (p.session_state === 'scheduled_clean') return 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30';
+  if (p.session_state === 'refunded') return 'bg-slate-500/15 text-slate-500 border border-slate-500/30';
+  return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
+};
+
+const outcomeBadgeIcon = (p) => {
+  if (p.has_issue) return '⚠';
+  if (p.session_state === 'session_completed') return '✓';
+  if (p.session_state === 'scheduled_clean') return '●';
+  if (p.session_state === 'refunded') return '↩';
+  return '•';
+};
 
 const onFilterChange = (key, val) => {
   emit('update:filter', { key, value: val });

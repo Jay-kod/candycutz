@@ -148,7 +148,8 @@ it('reconciles batch pending payments/refunds, unifies admin refund with RefundR
         'service_id' => $service->id,
         'grand_total' => 8000,
         'total_price' => 8000,
-        'status' => 'confirmed',
+        'status' => 'cancelled',
+        'cancellation_reason' => 'Rescheduled at salon request',
         'payment_status' => AppointmentPaymentStatus::paid,
     ]);
     $payment = Payment::create([
@@ -327,4 +328,126 @@ it('defaults manual transfers to awaiting_verification with inline receipt, fixe
     $this->actingAs($admin)->postJson("/api/v1/admin/webhook-events/{$ev->id}/replay")->assertOk();
     expect($rfReq->fresh()->status)->toBe('completed');
     expect($ev->fresh()->status)->toBe('processed');
+});
+
+it('separates completed clean sessions from no-show and issue rows and blocks direct refunds on completed sessions', function () {
+    Setting::updateOrCreate(['key' => 'admin_step_up_required'], ['value' => '1', 'group' => 'security']);
+    Setting::updateOrCreate(['key' => 'admin_step_up_allow_password'], ['value' => '1', 'group' => 'security']);
+
+    $admin = User::factory()->admin()->create(['password' => Hash::make('AdminPass123!')]);
+    $customer = User::factory()->customer()->create();
+    $barber = Barber::factory()->create();
+    $cat = ServiceCategory::create(['name' => 'Signature', 'slug' => 'sig-out', 'display_order' => 1]);
+    $service = Service::create([
+        'name' => 'Executive Cut',
+        'slug' => 'exec-cut-out',
+        'description' => 'Executive cut',
+        'price' => 5000,
+        'duration_minutes' => 45,
+        'category_id' => $cat->id,
+        'is_active' => true,
+    ]);
+
+    // 1. Clean Completed Session -> can_refund = false, no issue
+    $completedAppt = Appointment::factory()->create([
+        'customer_id' => $customer->id,
+        'barber_id' => $barber->id,
+        'service_id' => $service->id,
+        'appointment_date' => Carbon::today()->toDateString(),
+        'grand_total' => 5000,
+        'total_price' => 5000,
+        'status' => 'completed',
+        'payment_status' => AppointmentPaymentStatus::paid,
+    ]);
+    $completedPay = Payment::create([
+        'appointment_id' => $completedAppt->id,
+        'customer_id' => $customer->id,
+        'provider' => 'paystack',
+        'reference' => 'PS-CLEAN-01',
+        'amount' => 5000,
+        'amount_minor' => 500000,
+        'status' => PaymentStatus::successful,
+        'paid_at' => now(),
+    ]);
+
+    // 2. Confirmed Active Future Session -> can_refund = false, scheduled_clean
+    $confirmedAppt = Appointment::factory()->create([
+        'customer_id' => $customer->id,
+        'barber_id' => $barber->id,
+        'service_id' => $service->id,
+        'appointment_date' => Carbon::tomorrow()->toDateString(),
+        'grand_total' => 5000,
+        'total_price' => 5000,
+        'status' => 'confirmed',
+        'payment_status' => AppointmentPaymentStatus::paid,
+    ]);
+    Payment::create([
+        'appointment_id' => $confirmedAppt->id,
+        'customer_id' => $customer->id,
+        'provider' => 'paystack',
+        'reference' => 'PS-ACTIVE-02',
+        'amount' => 5000,
+        'amount_minor' => 500000,
+        'status' => PaymentStatus::successful,
+        'paid_at' => now(),
+    ]);
+
+    // 3. No-Show Session -> has_issue = true, can_refund = true
+    $noShowAppt = Appointment::factory()->create([
+        'customer_id' => $customer->id,
+        'barber_id' => $barber->id,
+        'service_id' => $service->id,
+        'appointment_date' => Carbon::today()->toDateString(),
+        'grand_total' => 5000,
+        'total_price' => 5000,
+        'status' => 'no_show',
+        'no_show_marked_at' => now(),
+        'payment_status' => AppointmentPaymentStatus::paid,
+    ]);
+    Payment::create([
+        'appointment_id' => $noShowAppt->id,
+        'customer_id' => $customer->id,
+        'provider' => 'paystack',
+        'reference' => 'PS-NOSHOW-03',
+        'amount' => 5000,
+        'amount_minor' => 500000,
+        'status' => PaymentStatus::successful,
+        'paid_at' => now(),
+    ]);
+
+    $overview = $this->actingAs($admin)->getJson('/api/v1/admin/payments/overview');
+    $overview->assertOk()
+        ->assertJsonPath('data.outcomes.session_completed', 1)
+        ->assertJsonPath('data.outcomes.scheduled_clean', 1)
+        ->assertJsonPath('data.outcomes.has_issue', 1);
+
+    // Filter completed clean only
+    $cleanList = $this->actingAs($admin)->getJson('/api/v1/admin/payments?outcome=session_completed');
+    $cleanList->assertOk()
+        ->assertJsonPath('data.total', 1)
+        ->assertJsonPath('data.data.0.reference', 'PS-CLEAN-01')
+        ->assertJsonPath('data.data.0.has_issue', false)
+        ->assertJsonPath('data.data.0.can_refund', false);
+
+    // Filter issues & no-shows only
+    $issueList = $this->actingAs($admin)->getJson('/api/v1/admin/payments?outcome=has_issue');
+    $issueList->assertOk()
+        ->assertJsonPath('data.total', 1)
+        ->assertJsonPath('data.data.0.reference', 'PS-NOSHOW-03')
+        ->assertJsonPath('data.data.0.has_issue', true)
+        ->assertJsonPath('data.data.0.issue_type', 'no_show')
+        ->assertJsonPath('data.data.0.can_refund', true);
+
+    // Attempting direct refund on completed clean session is rejected with 422 SESSION_COMPLETED_NO_ISSUE
+    $stepRes = $this->actingAs($admin)->postJson('/api/v1/auth/step-up/verify', ['password' => 'AdminPass123!']);
+    $stepToken = $stepRes->json('data.step_up_token');
+
+    $this->actingAs($admin)
+        ->withHeader('X-Step-Up-Token', $stepToken)
+        ->postJson("/api/v1/admin/payments/{$completedPay->id}/refund", [
+            'amount_minor' => 500000,
+            'reason' => 'Should not refund completed clean session',
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'SESSION_COMPLETED_NO_ISSUE');
 });

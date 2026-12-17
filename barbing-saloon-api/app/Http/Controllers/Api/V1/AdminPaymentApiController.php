@@ -34,6 +34,17 @@ use Illuminate\Support\Facades\Log;
 
 class AdminPaymentApiController
 {
+    /** @var list<string> */
+    private const DETAIL_RELATIONS = [
+        'appointment.customer',
+        'appointment.barber.user',
+        'appointment.service',
+        'appointment.latestRefundRequest',
+        'appointment.noShowRecord',
+        'customer',
+        'verifiedBy',
+    ];
+
     public function __construct(
         protected PaymentConfirmer $paymentConfirmer,
         protected PaymentStateMachine $stateMachine,
@@ -159,6 +170,25 @@ class AdminPaymentApiController
             ->whereNotIn('status', ['cancelled', 'no_show'])
             ->count();
 
+        $outcomeCounts = [
+            'session_completed' => 0,
+            'scheduled_clean' => 0,
+            'has_issue' => 0,
+            'refunded' => 0,
+        ];
+
+        Payment::query()
+            ->with(['appointment.latestRefundRequest', 'appointment.noShowRecord', 'appointment.service'])
+            ->orderBy('id')
+            ->chunkById(200, function ($chunk) use (&$outcomeCounts): void {
+                foreach ($chunk as $p) {
+                    $state = AdminPaymentResource::resolveSessionOutcome($p)['session_state'];
+                    if (isset($outcomeCounts[$state])) {
+                        $outcomeCounts[$state]++;
+                    }
+                }
+            });
+
         $autoConfirmManual = filter_var(
             Setting::getValue('payment_auto_confirm', '0'),
             FILTER_VALIDATE_BOOLEAN
@@ -205,20 +235,14 @@ class AdminPaymentApiController
                 'failed_webhooks' => $failedWebhooks,
                 'unpaid_walk_ins_today' => $unpaidWalkInsToday,
             ],
+            'outcomes' => $outcomeCounts,
             'synced_at' => now()->toIso8601String(),
         ], 'Payments & refunds overview retrieved.');
     }
 
     public function index(Request $request): JsonResponse
     {
-        $query = Payment::with([
-            'appointment.customer',
-            'appointment.barber.user',
-            'appointment.service',
-            'appointment.latestRefundRequest',
-            'customer',
-            'verifiedBy',
-        ])->orderByDesc('created_at')->orderByDesc('id');
+        $query = Payment::with(self::DETAIL_RELATIONS)->orderByDesc('created_at')->orderByDesc('id');
 
         if ($status = trim((string) $request->input('status', ''))) {
             $statusMap = [
@@ -256,6 +280,52 @@ class AdminPaymentApiController
             $query->whereDate('created_at', '<=', (string) $dateTo);
         }
 
+        if ($outcome = trim((string) $request->input('outcome', ''))) {
+            $todayDate = Carbon::today()->toDateString();
+            if ($outcome === 'refunded') {
+                $query->where('status', PaymentStatus::refunded->value);
+            } elseif ($outcome === 'has_issue') {
+                $query->where('status', '!=', PaymentStatus::refunded->value)
+                    ->where(function ($oq) use ($todayDate) {
+                        $oq->whereIn('status', [
+                            'failed', 'rejected', 'abandoned', 'expired',
+                            'partially_refunded', 'awaiting_verification',
+                            'receipt_uploaded', 'under_review', 'awaiting_transfer',
+                        ])
+                            ->orWhere(fn ($fq) => $fq->whereNotNull('flagged_reason')->where('flagged_reason', '!=', ''))
+                            ->orWhereHas('appointment', function ($aq) use ($todayDate) {
+                                $aq->whereIn('status', ['no_show', 'cancelled'])
+                                    ->orWhereNotNull('no_show_marked_at')
+                                    ->orWhereHas('noShowRecord')
+                                    ->orWhereHas('refundRequests', fn ($rq) => $rq->whereIn('status', ['pending', 'approved', 'processing', 'failed']))
+                                    ->orWhere(function ($overdue) use ($todayDate) {
+                                        $overdue->whereDate('appointment_date', '<', $todayDate)
+                                            ->whereIn('status', ['pending', 'confirmed']);
+                                    });
+                            });
+                    });
+            } elseif ($outcome === 'session_completed') {
+                $query->whereIn('status', ['successful', 'verified'])
+                    ->where(fn ($fq) => $fq->whereNull('flagged_reason')->orWhere('flagged_reason', ''))
+                    ->whereHas('appointment', function ($aq) {
+                        $aq->where('status', AppointmentStatus::completed->value)
+                            ->whereNull('no_show_marked_at')
+                            ->whereDoesntHave('noShowRecord')
+                            ->whereDoesntHave('refundRequests', fn ($rq) => $rq->whereIn('status', ['pending', 'approved', 'processing', 'failed']));
+                    });
+            } elseif ($outcome === 'scheduled_clean') {
+                $query->whereIn('status', ['successful', 'verified'])
+                    ->where(fn ($fq) => $fq->whereNull('flagged_reason')->orWhere('flagged_reason', ''))
+                    ->whereHas('appointment', function ($aq) use ($todayDate) {
+                        $aq->whereIn('status', ['confirmed', 'in_progress', 'checked_in'])
+                            ->whereDate('appointment_date', '>=', $todayDate)
+                            ->whereNull('no_show_marked_at')
+                            ->whereDoesntHave('noShowRecord')
+                            ->whereDoesntHave('refundRequests', fn ($rq) => $rq->whereIn('status', ['pending', 'approved', 'processing', 'failed']));
+                    });
+            }
+        }
+
         if ($search = trim((string) $request->input('search', ''))) {
             $query->where(function ($q) use ($search) {
                 $q->where('reference', 'like', "%{$search}%")
@@ -281,22 +351,14 @@ class AdminPaymentApiController
 
     public function show(int $id): JsonResponse
     {
-        $payment = Payment::with([
-            'appointment.customer',
-            'appointment.barber.user',
-            'appointment.service',
-            'appointment.latestRefundRequest',
-            'customer',
-            'verifiedBy',
-            'transactions',
-        ])->findOrFail($id);
+        $payment = Payment::with(array_merge(self::DETAIL_RELATIONS, ['transactions']))->findOrFail($id);
 
         return ApiResponse::success(new AdminPaymentResource($payment), 'Payment details retrieved.');
     }
 
     public function reverify(Request $request, int $id): JsonResponse
     {
-        $payment = Payment::with(['appointment.customer', 'appointment.barber.user', 'appointment.service', 'appointment.latestRefundRequest', 'customer', 'verifiedBy'])->findOrFail($id);
+        $payment = Payment::with(self::DETAIL_RELATIONS)->findOrFail($id);
         $provider = strtolower((string) ($payment->provider ?: $payment->payment_method ?: 'paystack'));
 
         if (in_array($provider, ['venue', 'manual_transfer'], true)) {
@@ -343,7 +405,7 @@ class AdminPaymentApiController
         }
 
         return ApiResponse::success(
-            new AdminPaymentResource($payment->fresh(['appointment.customer', 'appointment.barber.user', 'appointment.service', 'appointment.latestRefundRequest', 'customer', 'verifiedBy'])),
+            new AdminPaymentResource($payment->fresh(self::DETAIL_RELATIONS)),
             'Payment synchronized with gateway.'
         );
     }
@@ -459,7 +521,7 @@ class AdminPaymentApiController
             'payout_account_name' => 'nullable|string|max:120',
         ]);
 
-        $payment = Payment::with('appointment')->findOrFail($id);
+        $payment = Payment::with(['appointment.noShowRecord', 'appointment.latestRefundRequest', 'appointment.service'])->findOrFail($id);
         $user = $request->user();
 
         $statusEnum = $payment->status instanceof PaymentStatus
@@ -476,6 +538,16 @@ class AdminPaymentApiController
 
         if (! $payment->appointment) {
             return ApiResponse::error('Payment is missing a linked appointment record.', [], 422, 'NO_APPOINTMENT');
+        }
+
+        $outcome = AdminPaymentResource::resolveSessionOutcome($payment);
+        if ($outcome['session_state'] === 'session_completed') {
+            return ApiResponse::error(
+                'Completed sessions without a recorded issue or refund request cannot be refunded directly.',
+                ['session_state' => 'session_completed'],
+                422,
+                'SESSION_COMPLETED_NO_ISSUE'
+            );
         }
 
         $totalPaidMinor = AdminPaymentResource::resolveMinorAmount($payment);
@@ -569,14 +641,7 @@ class AdminPaymentApiController
             );
         }
 
-        $freshPayment = $payment->fresh([
-            'appointment.customer',
-            'appointment.barber.user',
-            'appointment.service',
-            'appointment.latestRefundRequest',
-            'customer',
-            'verifiedBy',
-        ]);
+        $freshPayment = $payment->fresh(self::DETAIL_RELATIONS);
 
         return ApiResponse::success(
             new AdminPaymentResource($freshPayment),
@@ -734,7 +799,7 @@ class AdminPaymentApiController
         }
 
         return ApiResponse::success(
-            new AdminPaymentResource($payment->load(['appointment.customer', 'appointment.barber.user', 'appointment.service', 'appointment.latestRefundRequest', 'customer', 'verifiedBy'])),
+            new AdminPaymentResource($payment->load(self::DETAIL_RELATIONS)),
             $txResult['was_already_successful'] ? 'Payment already verified.' : 'Payment verified successfully.'
         );
     }
@@ -767,7 +832,7 @@ class AdminPaymentApiController
         );
 
         return ApiResponse::success(
-            new AdminPaymentResource($payment->fresh(['appointment.customer', 'appointment.barber.user', 'appointment.service', 'appointment.latestRefundRequest', 'customer', 'verifiedBy'])),
+            new AdminPaymentResource($payment->fresh(self::DETAIL_RELATIONS)),
             'Barber reassigned successfully.'
         );
     }
@@ -798,7 +863,7 @@ class AdminPaymentApiController
         });
 
         return ApiResponse::success(
-            new AdminPaymentResource($payment->fresh(['appointment.customer', 'appointment.barber.user', 'appointment.service', 'appointment.latestRefundRequest', 'customer', 'verifiedBy'])),
+            new AdminPaymentResource($payment->fresh(self::DETAIL_RELATIONS)),
             'Payment rejected.'
         );
     }

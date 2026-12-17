@@ -7,6 +7,7 @@ namespace App\Http\Resources\Api\V1;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Shared\Enums\AppointmentSource;
 use App\Models\Payment;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -62,6 +63,7 @@ class AdminPaymentResource extends JsonResource
 
         $seq = $appointment?->walk_in_sequence ? (int) $appointment->walk_in_sequence : null;
         $walkInCounter = $seq ? sprintf('#%03d', $seq) : null;
+        $outcome = self::resolveSessionOutcome($this->resource);
 
         return [
             'id' => $this->id,
@@ -88,6 +90,12 @@ class AdminPaymentResource extends JsonResource
             'net_amount' => round($netAmountMinor / 100, 2),
             'status' => $statusVal,
             'gateway_sync_state' => $syncState,
+            'session_state' => $outcome['session_state'],
+            'session_label' => $outcome['session_label'],
+            'has_issue' => $outcome['has_issue'],
+            'issue_type' => $outcome['issue_type'],
+            'issue_detail' => $outcome['issue_detail'],
+            'can_refund' => $outcome['can_refund'],
             'gateway_response' => $this->gateway_response,
             'failure_reason' => $this->failure_reason ?: $this->error_message,
             'flagged_reason' => $this->flagged_reason,
@@ -186,5 +194,147 @@ class AdminPaymentResource extends JsonResource
         }
 
         return (int) round($fallbackNaira * 100);
+    }
+
+    /**
+     * Classify the booking/payment outcome and determine whether direct refund controls apply.
+     * Clean completed or active sessions hide direct refund actions; only No-Shows or flagged/cancelled/issue rows qualify.
+     *
+     * @return array{session_state: string, session_label: string, has_issue: bool, issue_type: ?string, issue_detail: ?string, can_refund: bool}
+     */
+    public static function resolveSessionOutcome(Payment $payment): array
+    {
+        $appointment = $payment->relationLoaded('appointment') ? $payment->appointment : null;
+        $service = $appointment && $appointment->relationLoaded('service') ? $appointment->service : null;
+        $noShowRecord = $appointment && $appointment->relationLoaded('noShowRecord') ? $appointment->noShowRecord : null;
+        $latestRefund = $appointment && $appointment->relationLoaded('latestRefundRequest') ? $appointment->latestRefundRequest : null;
+
+        $payStatus = $payment->status instanceof PaymentStatus
+            ? $payment->status->value
+            : (string) $payment->status;
+
+        $apptStatus = $appointment
+            ? ($appointment->status instanceof \BackedEnum ? (string) $appointment->status->value : (string) $appointment->status)
+            : '';
+
+        $servicePriceNaira = (float) ($service?->price ?? $appointment?->grand_total ?? $appointment?->total_price ?? 0);
+        $totalPaidMinor = self::resolveMinorAmount($payment, $servicePriceNaira);
+        $refundedMinor = (int) ($payment->refunded_minor ?? 0);
+        $remainingRefundableMinor = max(0, $totalPaidMinor - $refundedMinor);
+        $isPaidOrPartial = in_array($payStatus, ['successful', 'verified', 'partially_refunded'], true);
+
+        $isPaystackRefundInFlight = $latestRefund !== null
+            && $latestRefund->status === 'processing'
+            && str_starts_with((string) ($latestRefund->gateway_status ?? ''), 'paystack_');
+
+        if ($payStatus === PaymentStatus::refunded->value) {
+            return [
+                'session_state' => 'refunded',
+                'session_label' => 'Refund Settled',
+                'has_issue' => false,
+                'issue_type' => null,
+                'issue_detail' => $latestRefund?->reason_text ?: ($payment->flagged_reason ? null : null),
+                'can_refund' => false,
+            ];
+        }
+
+        $issueType = null;
+        $sessionLabel = null;
+        $issueDetail = null;
+
+        $isNoShow = $apptStatus === 'no_show'
+            || ($appointment !== null && $appointment->no_show_marked_at !== null)
+            || $noShowRecord !== null;
+
+        if ($isNoShow) {
+            $issueType = 'no_show';
+            $sessionLabel = ($noShowRecord?->appealed && $noShowRecord?->appeal_outcome === null)
+                ? 'No-Show (Appeal Pending)'
+                : ($appointment?->deposit_forfeited ? 'No-Show (Forfeited)' : 'No-Show Recorded');
+            $issueDetail = $noShowRecord?->appeal_reason ?: $noShowRecord?->reason ?: 'Customer was marked no-show.';
+        } elseif ($apptStatus === 'cancelled') {
+            $issueType = 'cancelled';
+            $sessionLabel = 'Session Cancelled';
+            $issueDetail = $appointment?->cancellation_reason ?: 'Appointment was cancelled.';
+        } elseif ($latestRefund !== null && in_array($latestRefund->status, ['pending', 'approved', 'processing', 'failed'], true)) {
+            $issueType = 'refund_requested';
+            $sessionLabel = match ($latestRefund->status) {
+                'failed' => 'Refund Failed',
+                'processing' => 'Refund Processing',
+                'approved' => 'Refund Approved',
+                default => $latestRefund->type === 'compassionate' ? 'Compassionate Claim' : 'Refund Requested',
+            };
+            $issueDetail = $latestRefund->reason_text ?: $latestRefund->decision_note ?: 'Active refund request on record.';
+        } elseif (! empty($payment->flagged_reason)) {
+            $issueType = 'payment_flagged';
+            $sessionLabel = 'Flagged Payment';
+            $issueDetail = (string) $payment->flagged_reason;
+        } elseif ($payStatus === PaymentStatus::partially_refunded->value) {
+            $issueType = 'partially_refunded';
+            $sessionLabel = 'Partially Refunded';
+            $issueDetail = 'Partial refund recorded; remaining refundable balance exists.';
+        } elseif (in_array($payStatus, ['failed', 'rejected', 'abandoned', 'expired'], true)) {
+            $issueType = 'payment_failed';
+            $sessionLabel = 'Payment Failed';
+            $issueDetail = $payment->failure_reason ?: $payment->error_message ?: $payment->gateway_response ?: 'Transaction did not settle.';
+        } elseif (in_array($payStatus, ['awaiting_verification', 'receipt_uploaded', 'under_review', 'awaiting_transfer'], true)) {
+            $issueType = 'verification_needed';
+            $sessionLabel = 'Needs Verification';
+            $issueDetail = 'Manual transfer proof awaiting staff approval.';
+        } elseif (
+            $appointment !== null
+            && $appointment->appointment_date !== null
+            && Carbon::parse($appointment->appointment_date)->lt(Carbon::today())
+            && in_array($apptStatus, ['pending', 'confirmed'], true)
+            && $isPaidOrPartial
+        ) {
+            $issueType = 'overdue_uncompleted';
+            $sessionLabel = 'Past Date • Not Completed';
+            $issueDetail = 'Appointment date passed without being marked completed.';
+        }
+
+        if ($issueType !== null) {
+            $canRefund = $isPaidOrPartial && $remainingRefundableMinor > 0 && ! $isPaystackRefundInFlight;
+
+            return [
+                'session_state' => 'has_issue',
+                'session_label' => (string) $sessionLabel,
+                'has_issue' => true,
+                'issue_type' => $issueType,
+                'issue_detail' => $issueDetail,
+                'can_refund' => $canRefund,
+            ];
+        }
+
+        if ($apptStatus === 'completed' && $isPaidOrPartial) {
+            return [
+                'session_state' => 'session_completed',
+                'session_label' => 'Session Completed',
+                'has_issue' => false,
+                'issue_type' => null,
+                'issue_detail' => null,
+                'can_refund' => false,
+            ];
+        }
+
+        if (in_array($apptStatus, ['confirmed', 'in_progress', 'checked_in'], true) && $isPaidOrPartial) {
+            return [
+                'session_state' => 'scheduled_clean',
+                'session_label' => $apptStatus === 'in_progress' ? 'In Chair • Active' : 'Confirmed • On Track',
+                'has_issue' => false,
+                'issue_type' => null,
+                'issue_detail' => null,
+                'can_refund' => false,
+            ];
+        }
+
+        return [
+            'session_state' => 'checkout_open',
+            'session_label' => 'Checkout In Progress',
+            'has_issue' => false,
+            'issue_type' => null,
+            'issue_detail' => null,
+            'can_refund' => false,
+        ];
     }
 }

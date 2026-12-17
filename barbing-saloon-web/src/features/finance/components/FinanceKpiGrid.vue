@@ -43,6 +43,24 @@
     <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
+        @click="$emit('quick-filter', { tab: 'ledger', outcome: 'has_issue' })"
+        class="inline-flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-300 cursor-pointer transition-colors"
+      >
+        <span>⚠ Issues &amp; No-Shows:</span>
+        <span class="font-mono font-black">{{ outcomes?.has_issue || 0 }}</span>
+      </button>
+
+      <button
+        type="button"
+        @click="$emit('quick-filter', { tab: 'ledger', outcome: 'session_completed' })"
+        class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300 cursor-pointer transition-colors"
+      >
+        <span>✓ Completed Clean:</span>
+        <span class="font-mono font-black">{{ outcomes?.session_completed || 0 }}</span>
+      </button>
+
+      <button
+        type="button"
         @click="$emit('quick-filter', { tab: 'transfers', status: 'awaiting_review' })"
         class="inline-flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-300 cursor-pointer transition-colors"
       >
@@ -86,6 +104,7 @@
 defineProps({
   kpis: { type: Object, required: true },
   queues: { type: Object, required: true },
+  outcomes: { type: Object, default: () => ({}) },
 });
 
 defineEmits(['quick-filter']);
