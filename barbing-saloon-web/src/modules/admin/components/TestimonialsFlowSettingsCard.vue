@@ -132,10 +132,19 @@
 
     <!-- 3. Live Interactive Mini-Preview Strip -->
     <div class="mt-6 pt-5 border-t border-theme-border">
-      <div class="flex items-center justify-between mb-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <span class="text-xs font-bold uppercase tracking-wider text-theme-text-muted flex items-center gap-2">
-          <span class="size-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          Live Admin Preview (Hover to pause)
+          <span
+            class="size-2 rounded-full"
+            :class="livePreviewCards.length > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-theme-text-muted/40'"
+          ></span>
+          Live Website Preview
+          <span class="rounded-full border border-theme-border bg-theme-surface-subtle px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-theme-text">
+            {{ livePreviewCards.length }} {{ livePreviewCards.length === 1 ? 'review' : 'reviews' }} live
+          </span>
+          <span v-if="livePreviewCards.length > 0" class="hidden sm:inline font-normal normal-case tracking-normal text-theme-text-muted/80">
+            (Hover to pause)
+          </span>
         </span>
         <span class="text-[11px] text-theme-text-muted">
           Direction: <strong class="text-theme-text">{{ flowDirection === 'left' ? '← Left' : '→ Right' }}</strong> | Speed: <strong class="text-theme-text">{{ flowSpeed }}s</strong>
@@ -143,19 +152,41 @@
       </div>
 
       <TestimonialsFlowPreview
-        :cards="previewCards"
+        v-if="livePreviewCards.length > 0"
+        :cards="livePreviewCards"
         :speed="flowSpeed"
         :direction="flowDirection"
       />
+
+      <div
+        v-else
+        class="rounded-2xl border border-dashed border-theme-border bg-theme-bg/70 px-5 py-7 text-center"
+      >
+        <p class="text-sm font-semibold text-theme-text">
+          No reviews are currently live on the website
+        </p>
+        <p class="mt-1 text-xs text-theme-text-muted max-w-md mx-auto">
+          Approve a customer review below and click <strong class="text-theme-text">Feature on Ribbon</strong> to preview it here and display it on the homepage.
+        </p>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { getActivePinia } from 'pinia';
 import { adminApi } from '@/shared/api/old_adminApi';
+import { usePublicContentStore } from '@/core/stores/publicContent.store';
 import { useToast } from '../../../core/composables/useToast';
 import TestimonialsFlowPreview from './TestimonialsFlowPreview.vue';
+
+const props = defineProps({
+  testimonials: {
+    type: Array,
+    default: () => [],
+  },
+});
 
 const toast = useToast();
 
@@ -170,32 +201,21 @@ const speedPresets = [
   { label: 'Gentle (80s)', value: 80 },
 ];
 
-const previewCards = [
-  {
-    author: 'Guillermo Rauch',
-    role: 'CEO, Vercel',
-    source: 'x.com',
-    text: 'CandyCutz is why I still have a fresh look. Flawless fades and precision line-up every time.',
-  },
-  {
-    author: 'Ibrahim Suleiman',
-    role: 'Verified Client',
-    source: 'x.com',
-    text: 'The fade was clean, precise, and exactly the style I asked for. Best barbershop in Keffi.',
-  },
-  {
-    author: 'Elon Musk',
-    role: 'CEO, X.com',
-    source: 'x.com',
-    text: 'Ultra-clean cuts with incredible attention to detail. Fast booking and razor-sharp styling.',
-  },
-  {
-    author: 'Tim Cook',
-    role: 'CEO, Apple',
-    source: 'x.com',
-    text: 'Clean lines, immaculate craft, and consistent excellence from start to finish.',
-  },
-];
+const livePreviewCards = computed(() =>
+  (Array.isArray(props.testimonials) ? props.testimonials : [])
+    .filter((item) => item?.is_approved === true && item?.is_featured === true && Boolean(item?.review || item?.comment))
+    .map((item) => {
+      const serviceName = item.service?.name || item.service_name || '';
+      return {
+        id: item.id,
+        author: item.client_name || item.customer_name || 'CandyCutz Client',
+        role: serviceName ? `Client • ${serviceName}` : 'Verified Client',
+        rating: Number(item.rating) || 5,
+        avatar: item.client_avatar || item.avatar_url || item.avatar || null,
+        text: item.review || item.comment || '',
+      };
+    })
+);
 
 const getSpeedLabel = (seconds) => {
   if (seconds <= 25) return 'Fast Drift';
@@ -239,6 +259,9 @@ const saveFlowSettings = async () => {
         testimonials_flow_direction: flowDirection.value,
       },
     });
+    if (getActivePinia()) {
+      usePublicContentStore().clearSettingsCache();
+    }
     toast.success('Testimonial marquee flow settings saved!');
   } catch (err) {
     console.error('Failed to save testimonial flow settings:', err);

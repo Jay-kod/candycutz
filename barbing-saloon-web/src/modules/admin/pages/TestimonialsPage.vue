@@ -18,7 +18,7 @@
         <TestimonialsStats :stats="stats" />
 
         <!-- 3. Testimonial Flow Motion Controls (Speed & Direction) -->
-        <TestimonialsFlowSettingsCard />
+        <TestimonialsFlowSettingsCard :testimonials="testimonials" />
 
         <!-- 4. Status Tabs, Services & Rating Filters -->
         <TestimonialsFilters
