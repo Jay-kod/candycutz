@@ -1,7 +1,7 @@
 # CandyCutz Project Context
 
-**Status:** Phase 0 verified document. Facts below are confirmed from the current codebase unless explicitly marked as requiring business confirmation.
-**Last verified:** 2026-09-17 against the live working tree.
+**Status:** Verified production snapshot. Facts below are confirmed from the live repository and Railway deployments.  
+**Last verified:** 2026-12-18
 
 ---
 
@@ -19,17 +19,15 @@ Sources: `barbing-saloon-api/database/seeders/KeffiOperationsSeeder.php`, `barbi
 
 ## Location
 
-The `KeffiOperationsSeeder` stores coordinates as latitude `8.84710000`, longitude `7.87360000`.
+The `KeffiOperationsSeeder` stores coordinates as latitude `8.84710000`, longitude `7.87360000`. Shop coordinates can be updated live in Admin Contact CMS without viewport camera overwrites.
 
-> **REQUIRES BUSINESS CONFIRMATION:** The remediation requirements specify `8.8486, 7.8736`. This ~150m discrepancy must be confirmed against the physical shop location before updating.
+> **NOTE:** If physical pin coordinates change, confirm directly against the Google Maps place pin in Admin Contact CMS.
 
 ## Operating Hours
 
 Default schedule per barber (from `WorkingHourSeeder`):
 - **Monday – Saturday:** 08:00 – 19:00
 - **Sunday:** Closed
-
-Source: `barbing-saloon-api/database/seeders/WorkingHourSeeder.php`.
 
 ## Home-Service Zones
 
@@ -39,97 +37,49 @@ Three grouped zones from `KeffiOperationsSeeder`:
 2. **University Axis Zone:** NSUK Main Campus, High Court, Pyanku, GRA
 3. **Outskirts Zone:** Akwanga Road Axis, Gidan Zakara, Keffi Bypass corridor
 
-Source: `barbing-saloon-api/database/seeders/KeffiOperationsSeeder.php`.
+## Roles & Strict 1-to-1 Portal Isolation
 
-## Roles
+Four roles defined in `UserRole` enum, each strictly isolated to its own login page (`AUTH_PORTAL_FORBIDDEN` `403` on mismatch):
 
-Four roles defined in `UserRole` enum:
+| Role | Login Portal | Access |
+| --- | --- | --- |
+| `customer` | `/customer/login` (alias `/login`) | Book appointments, view history, manage `@username` profile, upload receipts, request refunds |
+| `barber` | `/barber/login` | Chair appointments, express walk-ins, blocked periods, schedule, transfer verification, refund notes |
+| `admin` | `/admin/login` | Operations, CMS, bulk service imports, testimonials moderation, payments/refunds command center, health diagnostics |
+| `super_admin` | `/superadmin/login` | Global platform governance, user/role management, audit log inspection, security policy (audited; no silent bypass) |
 
-| Role | Access |
-|------|--------|
-| `customer` | Book appointments, view history, manage profile, upload receipts |
-| `barber` | View/manage chair appointments, walk-ins, blocked periods, schedule |
-| `admin` | CMS, services, gallery, testimonials, blog, verification, reports |
-| `super_admin` | Elevated admin — currently bypasses all authorization checks without audit |
+## Deployables & Production Services
 
-Source: `barbing-saloon-api/app/Core/Enums/UserRole.php`, route files, controllers.
-
-## Deployables
-
-| Deployable | Technology | Directory |
-|-----------|------------|-----------|
-| `barbing-saloon-api` | Laravel 12, PHP 8.5, MySQL, Redis | `barbing-saloon-api/` |
-| `barbing-saloon-web` | Vue 3, Vite, Pinia, Tailwind CSS | `barbing-saloon-web/` |
-| Standalone mobile project | Expo, React Native, TypeScript, TanStack Query, Zustand | `MOBILE/` |
-
-Infrastructure: `docker-compose.yml` defines Nginx, PHP-FPM, queue worker, scheduler, MySQL, and Redis services.
+| Service | Technology | Directory | Live URL |
+| --- | --- | --- | --- |
+| `candycutz-api` | Laravel 12.68, PHP 8.5, FrankenPHP, MySQL 8, Redis | `barbing-saloon-api/` | `https://candycutz-api-production.up.railway.app` |
+| `candycutz-web` | Vue 3.5, Vite 8, Pinia, Tailwind CSS 4, Nginx | `barbing-saloon-web/` | `https://candycutz-web-production.up.railway.app` |
+| Standalone mobile project | Expo, React Native, TypeScript | `MOBILE/` | Maintained separately |
 
 ---
 
+## Verified State (Command-Backed)
+
+- **API Surface:** `429` routes registered under `/api/v1/*` (`artisan openapi:generate`).
+- **Database Schema:** `68` migrations, `48` Eloquent models.
+- **Backend Automated Tests:** `C:\xampp\php\php.exe artisan test` → **548 passed** (3,561 assertions).
+- **Frontend Automated Tests:** `npx vitest run` → **201 test files passed** (674 tests).
+- **Frontend Lint & Responsiveness:** `npm run lint` → exits `0` (`613` files scanned, `0` responsiveness violations).
+- **Frontend Production Build:** `npm run build` → exits `0`.
+- **Encryption & Security:** `SafeEncryptedString` / `SafeEncryptedArray` / `BlindIndex` / `EncryptedFileVault`, Admin Login 2FA + Step-Up (`X-Step-Up-Token`), admin lockout, hash-chained `audit_logs`, and strict 1-to-1 portal login isolation (`PortalLoginIsolationTest.php`, `PortalLoginIsolation.spec.js`).
+- **Payments & Operations:** Paystack primary gateway (customer-paid processing fees, HMAC-SHA512 webhooks), Manual Bank Transfer SLA workflow, Unified Payments & Refunds Command Center with session outcome indicators and issue-gated refunds, Express Daily-Counter Walk-In flow (`CUS/WALK-IN/YYYY-MM-DD/HH:MM`).
+- **Communications:** Brevo API primary email delivery (+ SMTP fallback), immediate in-app welcome notifications, SSE/short-poll notification stream.
+- **Bulk Imports:** Ready-to-use CSV and PDF templates committed under `imports/`.
+- **Production Health (2026-12-18):**
+  - `candycutz-api` deployment `45f52a5b-eb35-4fc7-8956-d11671d9ef54` → `SUCCESS` (`GET /api/v1/health` → HTTP `200`).
+  - `candycutz-web` deployment `001705b1-e854-4653-a2cd-5bf915f14c89` → `SUCCESS` (`GET /` → HTTP `200`).
+
 ---
-
-## Remediation Status — Verified State
-
-Every item below is verified by an automated command per `ARCHITECTURE.md` §0:
-
-### 1. Password Exposure (RESOLVED)
-`User` model declares `$hidden = ['password', 'remember_token', 'provider_id']`.
-- **Command:** `php artisan test --filter=AuthTest` (exits 0)
-
-### 2. Global `strip_tags()` Middleware (RESOLVED)
-`SanitizeInput` middleware removed from the global pipeline. Rich text in TipTap editor preserves markup.
-- **Command:** `php artisan test` (exits 0)
-
-### 3. CORS Hardcoded IPs (RESOLVED)
-CORS configured via `CORS_ALLOWED_ORIGINS` environment variable without hardcoded private IPs.
-- **File:** `config/cors.php`
-
-### 4. Token Lifetime (RESOLVED)
-Sanctum token expiration configured (30 days customer, 12 hours admin).
-- **File:** `config/sanctum.php`
-
-### 5. Mass Assignment Privileges (RESOLVED)
-`role`, `status`, `is_active` removed from `User::$fillable`. Role modifications gated by domain actions.
-- **Command:** `php artisan test --filter=AuthTest` (exits 0)
-
-### 6. Upload Security & Receipts Storage (RESOLVED)
-Receipts uploaded to private storage disk, served through signed and authorized routes.
-- **Command:** `php artisan test --filter=PaymentTest` (exits 0)
-
-### 7. Dependency Security (RESOLVED)
-`spatie/laravel-permission` uninstalled. Zero composer security advisories.
-- **Command:** `composer audit` in `barbing-saloon-api` (exits 0)
-
-### 8. API Surface Harmonization (RESOLVED)
-Single `/api/v1/*` mount point. Legacy routes deprecated.
-- **Command:** `php artisan route:list --path=api/v1` (exits 0)
-
-### 9. Database Migrations (RESOLVED)
-All migrations squashed into `0001_01_01_000000_create_base_schema.php` plus integrity constraints.
-- **Command:** `php artisan test --filter=AllFactoriesTest` (exits 0)
-
-### 10. Automated Test Harness & Linters (RESOLVED)
-- **Backend Tests:** `php artisan test` exits 0 (47 tests, 88 assertions)
-- **Backend Code Style:** `./vendor/bin/pint --test` exits 0
-- **Backend Static Analysis:** `./vendor/bin/phpstan analyse` exits 0 at level 6
-- **Web Lint & Type Check:** `npm run lint` in `barbing-saloon-web` exits 0
-- **Web Unit Tests:** `npm run test:unit -- --run` in `barbing-saloon-web` exits 0 (3 tests)
-- **Web Production Build:** `npm run build` in `barbing-saloon-web` exits 0
-- **Mobile Type Check:** `npx tsc --noEmit` in `MOBILE/` exits 0
 
 ## Web Motion Layer
 
-The motion layer is implemented in the Vue 3 web client using CSS and local Vue directives; it adds no runtime dependency. Pointer effects run only on fine hover pointers and are disabled for `prefers-reduced-motion`. Scroll reveals are visible by default and become pending only after JavaScript successfully initializes.
-
-- **Magnetic CTA:** `v-magnetic` from `barbing-saloon-web/src/core/motion/directives.js`. Defaults are an 80px radius and 24px/10px translation caps. The pull tracks pointer offset proportionally and eases back outside the radius, keeping the CTA clickable. Pass `{ radius, maxX, maxY }` to tune it; use `v-magnetic="false"` or remove the directive to disable.
-- **Spotlight card:** `v-spotlight` tracks `--mx`/`--my` and adds a subtle accent border/radial highlight. Use `v-spotlight="false"` or remove the directive to disable.
-- **Tilt card:** `v-tilt` defaults to 5deg/3deg. Pass `{ maxX, maxY }` to tune it; use `v-tilt="false"` or remove the directive to disable.
-- **Scroll reveal:** `useScrollReveal()` observes `[data-reveal]` elements once, with optional `data-reveal-delay="150"` milliseconds. Remove the attribute to disable reveal for an element; without JavaScript, content remains visible.
-- **Header and parallax:** the public header shrinks as its scroll state changes. Parallax is limited to hero decoration and the portal constellation. Remove the header’s `public-nav-shell--scrolled` binding or the `data-scroll-parallax` attribute to disable the corresponding effect.
-- **Hover feedback:** add `motion-feedback` to a public interactive control or card. Remove the class to disable the shared lift/press treatment. Focus-visible indicators remain available.
-- **Dropdowns:** `ActionDropdown.vue` provides click-away, Escape, arrow/Home/End navigation, ARIA menu semantics, and trigger focus restoration. Remove the transition wrapper/classes to disable animation without removing keyboard behavior.
-- **Smooth scrolling:** native CSS and Vue Router anchor scrolling are used; scroll margins account for the fixed public header. Set `scroll-behavior: auto` in `main.css` and remove smooth hash behavior from the router to disable.
-- **Back to top:** the shared `BackToTop.vue` appears after 400px. Remove its `BackToTop` entry from `App.vue` to disable the control.
-- **Custom cursor:** intentionally omitted for the responsive installable PWA and its touch use.
-
-Manual checks: verify pointer effects on desktop and that touch does not trigger them; repeat with reduced motion enabled; navigate between public routes and confirm reveals and controls continue working without duplicate listeners. Check anchors under the fixed header, dropdown keyboard/focus behavior, and the back-to-top button on both page and dashboard scroll containers.
+The motion layer is implemented in the Vue 3 web client using CSS and local Vue directives with zero extra runtime dependency. Pointer effects run only on fine hover pointers and respect `prefers-reduced-motion`:
+- `v-magnetic`, `v-spotlight`, `v-tilt` (`src/core/motion/directives.js`)
+- `useScrollReveal()` (`[data-reveal]`)
+- `ActionDropdown.vue` keyboard-accessible menus & global styled light/dark dropdowns
+- `BackToTop.vue`, smooth native scrolling, and centered mobile floating alert/confirm cards

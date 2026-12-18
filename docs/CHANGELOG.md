@@ -4,6 +4,23 @@ All notable changes, architectural consolidations, and production hardening mile
 
 ---
 
+## [Production Hardening, Payments Command Center, Walk-In & Portal Isolation] - December 2026
+* **Scope:** Railway production deployment (`candycutz-api` + `candycutz-web`), strict portal isolation, encryption at rest, unified payments/refunds workflow, express walk-in flow, Brevo email, Google OAuth enrichment, and UI polish.
+* **Key Deliverables:**
+  * **Strict 1-to-1 Portal-Role Login Isolation (`6b91f7e7`):** Enforced exact role matching on `/customer/login`, `/barber/login`, `/admin/login`, and `/superadmin/login` across password, 2FA, demo, and Google social login. Mismatches return `403 AUTH_PORTAL_FORBIDDEN` (`"You do not have access to log in here."`), issue zero tokens/2FA challenges, log `auth.portal_mismatch`, display an error toast, and redirect to `/`. Verified with `PortalLoginIsolationTest.php` (27 cases) and `PortalLoginIsolation.spec.js`.
+  * **Session Outcome Indicators & Issue-Gated Refunds (`545c21ca`):** Separated clean completed/active sessions from `no_show`/issue rows in the Payments Monitor and hid direct refund buttons on successful sessions.
+  * **Unified Payments & Refunds Command Center + Express Daily-Counter Walk-In (`f8d7569e`):** Delivered `/admin/payments` & `/superadmin/payments` live Paystack ledger sync, transfer queue, refunds/payouts pipeline, and webhook health view; added daily-resetting Express Walk-In flow supporting quick anonymous (`CUS/WALK-IN/YYYY-MM-DD/HH:MM`) and named clients with nullable payment `customer_id`.
+  * **Multi-Layer Encryption, Admin 2FA Step-Up & Refunds Pipeline (`887cd781`):** Added `SafeEncryptedString`, `SafeEncryptedArray`, `BlindIndex`, and `EncryptedFileVault`; encrypted PII/bank columns with `*_bidx` blind indexes; added `security:encrypt-existing-records`; enabled Admin login lockout, optional login 2FA, Step-Up verification (`X-Step-Up-Token`), and hash-chained `audit_logs`; wired customer-paid Paystack fee accounting and admin-finalized refunds.
+  * **Testimonials Live-Only Preview & Cache Busting (`f913848c`, `8bbf0477`):** Fixed moderation cache invalidation across API and service worker, added bulk delete, and restricted admin preview to live approved/featured reviews.
+  * **Bulk Service Import & Templates (`1d35b7ce`, `ef91fc4f`):** Added PDF table/wrapped-line parsing, CSV/TXT import support, downloadable templates in `imports/`, and proper `.mjs` worker MIME/CSP headers.
+  * **Brevo Email & Welcome Notifications:** Implemented Brevo API email transport with SMTP fallback, upgraded Admin email delivery table with search/sort/pagination/mobile cards, and fixed immediate in-app welcome notifications for new accounts.
+  * **Google OAuth & People API Enrichment (`be88f2d1`, `5569a5bb`):** Hardened Google OAuth token verification and Client ID management; added best-effort import of full name, mobile phone, bio, high-res photo, gender, and primary address.
+  * **Performance & UI Polish:** Scaled FrankenPHP + OPcache + `PublicCacheHeaders` (`stale-while-revalidate`) + idle background prefetching; fixed exact Google Maps embed place pins; added `@`-prefixed username default and redesigned Customer Profile with collapsible Email/Privacy cards and inclusive gender; placed theme toggles on Barber profile and Admin header; rolled out global styled dropdowns and centered mobile floating alert/confirm cards for light and dark modes.
+  * **Documentation & OpenAPI Refresh:** Regenerated `openapi.json` and `API.md` across **429 `/api/v1/*` routes**, added `docs/SYSTEM-DOCUMENTATION.md`, overhauled `README.md`, and committed bulk import templates under `imports/`.
+  * **Verified Baseline:** `548` backend Pest tests (`3,561` assertions), `201` frontend Vitest files (`674` tests), `0` lint/responsiveness errors across `613` files.
+
+---
+
 ## [Our Shop CMS] - November 2026
 * **Scope:** Shop facilities CMS, public “Our Shop” page, service tool associations, and web CMS integration.
 * **Key Deliverables:**

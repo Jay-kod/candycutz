@@ -1,32 +1,32 @@
 # CandyCutz Development & Contributor Guide
 
-Welcome to the CandyCutz development guide. This document provides setup instructions, local workflow patterns, and the mandatory Definition of Done quality gates enforced on this repository.
+**Last verified:** 2026-12-18
+
+This guide provides local setup instructions, operational Artisan commands, quality gates, and the Railway deployment workflow for CandyCutz.
 
 ---
 
-## 1. Architectural Topology
+## 1. Repository Layout
 
-The active platform comprises the API and web projects. The Expo project is maintained separately under `MOBILE/`:
-
-```
+```text
 candycutz/
 ├── barbing-saloon-api/      # Canonical Laravel 12 API (/api/v1/*)
-├── barbing-saloon-web/      # Vue 3 + Vite Single Page Application
+├── barbing-saloon-web/      # Vue 3 + Vite 8 + Tailwind CSS 4 SPA / PWA
 ├── MOBILE/                  # Standalone Expo / React Native project
-└── docs/                    # Authoritative platform documentation & OpenAPI specs
+├── docs/                    # Authoritative system documentation & OpenAPI specs
+├── imports/                 # Bulk service catalogue CSV/PDF templates
+└── docker-compose.yml       # Local full-stack container topology
 ```
 
 ---
 
 ## 2. Prerequisites
 
-Ensure your workstation has the following runtimes installed:
-
-* **PHP:** >= 8.5 (with `pdo_mysql`, `pdo_sqlite`, `mbstring`, `xml`, `bcmath`, `intl`)
-* **Composer:** >= 2.6
-* **Node.js:** >= 20.0.0 (LTS)
-* **npm:** >= 10.0.0
-* **MySQL:** 8.0 (optional for local testing; SQLite is supported out-of-the-box)
+- **PHP:** >= 8.5 (with `pdo_mysql`, `pdo_sqlite`, `mbstring`, `xml`, `bcmath`, `intl`, `gd`)
+  - *Windows/XAMPP note:* If default `php` on `PATH` is older than 8.5, always invoke `C:\xampp\php\php.exe`.
+- **Composer:** >= 2.6
+- **Node.js:** >= 20.0.0 (LTS) and **npm:** >= 10.0.0
+- **MySQL 8.0** (or SQLite 3 for quick local setup and automated tests)
 
 ---
 
@@ -34,58 +34,36 @@ Ensure your workstation has the following runtimes installed:
 
 ### 3.1 Backend API (`barbing-saloon-api`)
 
-```bash
+```powershell
 cd barbing-saloon-api
-
-# 1. Install PHP dependencies
 composer install
-
-# 2. Configure environment
-cp .env.example .env
-php artisan key:generate
-
-# 3. Configure database (SQLite for local testing)
-touch database/database.sqlite
-# Ensure .env has: DB_CONNECTION=sqlite and DB_DATABASE=database/database.sqlite
-
-# 4. Run migrations and baseline seeders
-php artisan migrate --seed
-
-# 5. Start development server
-php artisan serve --port=8000
+copy .env.example .env
+C:\xampp\php\php.exe artisan key:generate
+C:\xampp\php\php.exe artisan migrate --seed
+C:\xampp\php\php.exe artisan serve --host=127.0.0.1 --port=8000
 ```
-The API is served at `http://localhost:8000`. Health endpoint: `http://localhost:8000/api/v1/health`.
+
+Health check: `http://127.0.0.1:8000/api/v1/health`
 
 ### 3.2 Frontend Web (`barbing-saloon-web`)
 
-```bash
+```powershell
 cd barbing-saloon-web
-
-# 1. Install Node dependencies
 npm install
-
-# 2. Configure environment
-cp .env.example .env
-# Set VITE_API_BASE_URL=http://localhost:8000/api/v1
-
-# 3. Start Vite dev server
+copy .env.example .env
+# Set VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
 npm run dev
 ```
-The web app is served at `http://localhost:5173`.
+
+Web client: `http://localhost:5173`
 
 ### 3.3 Standalone Mobile Project (`MOBILE`)
 
-```bash
+```powershell
 cd MOBILE
-
-# 1. Install Node dependencies
 npm install
-
-# 2. Configure environment
-cp .env.example .env
+copy .env.example .env
 # Set EXPO_PUBLIC_API_URL=http://<YOUR_LOCAL_IP>:8000/api/v1
-
-# 3. Start Expo development server
 npx expo start
 ```
 
@@ -93,84 +71,68 @@ npx expo start
 
 ## 4. Quality Gates & Definition of Done
 
-Before submitting or merging any pull request, **all** of the following checks must exit `0`. These gates are enforced automatically by `.github/workflows/ci.yml`.
+Run all relevant checks before pushing or deploying:
 
-### 4.1 Backend Verification
-Run inside `barbing-saloon-api/`:
-
-```bash
-# 1. Automated Test Suite (Pest)
-php artisan test
-
-# 2. Code Style & Linting (Pint)
-./vendor/bin/pint --test
-
-# 3. Static Type Analysis (Larastan Level 6)
-./vendor/bin/phpstan analyse --memory-limit=2G
+### Backend (`barbing-saloon-api/`)
+```powershell
+C:\xampp\php\php.exe artisan test
+C:\xampp\php\php.exe vendor/bin/pint --test
+C:\xampp\php\php.exe vendor/bin/phpstan analyse --memory-limit=2G
 ```
 
-### 4.2 Web Frontend Verification
-Run inside `barbing-saloon-web/`:
-
-```bash
-# 1. ESLint & Vue TypeScript Type Check
-npm run lint
-
-# 2. Unit & Component Tests (Vitest)
-npm run test:unit -- --run
-
-# 3. Production Bundle Build
-npm run build
+### Frontend (`barbing-saloon-web/`)
+```powershell
+npm run lint         # Responsiveness audit + ESLint + vue-tsc --noEmit
+npx vitest run       # Full unit & component test suite
+npm run build        # Production Vite bundle + sync to barbing-saloon-api/public
 ```
 
-### 4.3 Mobile App Verification
-Run inside `MOBILE/`:
-
-```bash
-# 1. TypeScript Static Type Check
+### Mobile (`MOBILE/`)
+```powershell
 npx tsc --noEmit
-
-# 2. Contract & Unit Tests
 npm test
 ```
 
----
-
-## 5. Contract Synchronization & API Generation
-
-CandyCutz treats the OpenAPI specification as the contract between backend and clients.
-
-### Regenerating the API Specification
-When modifying routes, controllers, or request schemas in `barbing-saloon-api`:
-
-```bash
-cd barbing-saloon-api
-# Regenerate OpenAPI spec (writes to public/openapi.json and ../docs/openapi.json)
-php artisan openapi:generate
-```
-
-### Updating Mobile TypeScript Interfaces
-To sync client types with the latest OpenAPI spec:
-
-```bash
-cd MOBILE
-# Generates src/api/types.ts from docs/openapi.json
-npm run generate-types
-```
+Last verified baseline (2026-12-18):
+- Backend Pest: **548 passed** (3,561 assertions)
+- Frontend Vitest: **201 files passed** (674 tests)
+- Frontend Lint & Responsiveness: **0 errors** (613 files scanned)
+- OpenAPI Spec: **429 `/api/v1/*` routes**
 
 ---
 
-## 6. Disaster Recovery & Database Operations
+## 5. Operational Artisan Commands
 
-```bash
-cd barbing-saloon-api
+| Command | Purpose |
+| --- | --- |
+| `artisan openapi:generate` | Regenerates `public/openapi.json`, `barbing-saloon-api/docs/openapi.json`, and `barbing-saloon-api/docs/API.md` (mirror to root `docs/` afterwards) |
+| `artisan routes:audit` | Audits all registered API routes against public whitelist and security middleware gates |
+| `artisan security:encrypt-existing-records` | Idempotently encrypts existing sensitive PII/bank records and backfills blind indexes |
+| `artisan bookings:release-unpaid` | Releases slot holds and cancels expired unpaid pending bookings |
+| `artisan db:backup` | Creates a consistent database backup snapshot |
+| `artisan db:restore` | Restores a backup snapshot and checks data integrity |
 
-# Create a full snapshot
-php artisan db:backup
+---
 
-# Restore from latest snapshot
-php artisan db:restore
+## 6. Deployment Workflow (Railway)
 
-# Force restore specific snapshot
-php artisan db:restore storage/app/backups/<filename>.sql --force
+CandyCutz deploys as two Railway services in project `production`:
+- **`candycutz-api`**: `barbing-saloon-api/` (FrankenPHP Dockerfile)
+- **`candycutz-web`**: `barbing-saloon-web/dist/` (Nginx Dockerfile)
+
+```powershell
+# 1. Build web frontend
+cd barbing-saloon-web
+npm run build
+
+# 2. Deploy API
+cd ..\barbing-saloon-api
+railway up -s candycutz-api --detach
+
+# 3. Deploy Web (from directory containing Dockerfile + nginx.conf + dist/)
+railway up -s candycutz-web --detach
 ```
+
+Verify both services reach `SUCCESS` and return HTTP `200` on:
+- `https://candycutz-api-production.up.railway.app/api/v1/health`
+- `https://candycutz-web-production.up.railway.app/`

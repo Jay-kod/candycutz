@@ -1,198 +1,104 @@
 # CandyCutz Database Architecture & Runbook
 
-This document is the authoritative guide to the CandyCutz database schema, relational structure, indexing strategy, concurrency controls, and disaster recovery procedures.
+**Last verified:** 2026-12-18  
+**Schema Snapshot:** 68 PHP migrations · 48 Eloquent models
+
+This document is the guide to the CandyCutz database schema, relational structure, field-level encryption and blind-index columns, indexing strategy, concurrency controls, and disaster recovery runbook.
 
 ---
 
 ## 1. Architectural Overview
 
-CandyCutz enforces a single canonical database tier supporting the monolithic Laravel backend (`barbing-saloon-api`). All clients (Web SPA, Customer Mobile App, Admin Dashboard) interface exclusively with this database via the versioned API (`/api/v1/*`).
+CandyCutz enforces a single canonical database tier owned by `barbing-saloon-api`. All clients (Web PWA, standalone Expo app under `MOBILE/`, and Admin dashboards) interface with this database strictly via `/api/v1/*`.
 
-* **Production Environment:** MySQL 8.0 (InnoDB engine, utf8mb4 collation).
-* **Testing & Local CI:** SQLite 3 (in-memory and file-based isolated snapshots).
-* **ORM:** Laravel Eloquent with strict type declarations, eager loading, and foreign key integrity.
+- **Production Database:** MySQL 8.0 (InnoDB engine, `utf8mb4` collation) on Railway.
+- **Automated Test Database:** SQLite 3 (in-memory isolated snapshots via `RefreshDatabase`).
+- **ORM:** Laravel Eloquent with explicit API Resources, encrypted casts, and foreign-key constraints.
 
 ---
 
-## 2. Relational Entity Graph
-
-```
-                                +-------------------+
-                                |       users       |
-                                +---------+---------+
-                                          |
-         +--------------------------------+--------------------------------+
-         |                                |                                |
-+--------v----------+            +--------v----------+            +--------v----------+
-|      barbers      |            |   appointments    |            |   device_tokens   |
-+--------+----------+            +--------+----------+            +-------------------+
-         |                                |
-         |                       +--------+--------+
-         |                       |                 |
-+--------v----------+   +--------v-------+  +------v-------+
-| barber_schedules  |   |  appointment_  |  |   payments   |
-+-------------------+   |    services    |  +------+-------+
-|  blocked_periods  |   +--------+-------+         |
-+-------------------+            |          +------v-------+
-                                 |          |payment_audits|
-                        +--------v-------+  +--------------+
-                        |    services    |
-                        +--------+-------+
-                                 |
-                        +--------v-------+
-                        |   categories   |
-                        +----------------+
-```
-
-### 2.1 Core Tables
+## 2. Core Table Groups
 
 1. **`users`**
-   * Primary authentication and identity table.
-   * Roles: `customer`, `barber`, `admin`.
-   * Enforces unique `email`, optional `phone`, hashed passwords, and email verification stamps.
+   - Roles: `customer`, `barber`, `admin`, `super_admin`.
+   - Unique `email`, `@`-prefixed `username`, `is_active`, `status`, `email_verified_at`, `two_factor_enabled`, `gender`.
+   - **Encrypted at rest:** `phone`, `real_name`, `provider_id` (`TEXT` columns using `SafeEncryptedString`).
+   - **Blind indexes:** `phone_bidx` (indexed), `provider_id_bidx` (unique composite `(auth_provider, provider_id_bidx)`).
 
-2. **`barbers`**
-   * Extends user profiles for barbers.
-   * Tracks `chair_status` (`available`, `busy`, `on_break`, `offline`), `bio`, `specialties`, and `rating`.
+2. **`barbers`, `working_hours`, `blocked_periods`**
+   - Extends user profiles for barbers with `chair_status` (`available`, `busy`, `on_break`, `offline`), bio, specialties, rating, and availability schedules.
+   - **Encrypted payout columns:** `account_name`, `account_number` (`TEXT`).
 
-3. **`barber_schedules` & `blocked_periods`**
-   * Defines operating hours per day-of-week and explicit calendar blocked intervals (vacations, maintenance).
-   * Used by `BookingService` to calculate dynamic appointment slot availability.
+3. **`services`, `service_categories`, `facilities`, `facility_service`**
+   - Service catalogue with durations, prices, featured flags, active status, sort ordering, and linked shop tools/facilities.
 
-4. **`services` & `service_categories`**
-   * Catalog of grooming services, durations (in minutes), prices, and category classifications.
+4. **`appointments` & `appointment_items`**
+   - Central reservation records with pessimistic row locking (`lockForUpdate()`) during booking creation.
+   - Lifecycle states: `draft`, `pending`, `confirmed`, `checked_in`, `in_progress`, `completed`, `cancelled`, `no_show`.
+   - Supports express daily-counter walk-ins via `walk_in_sequence` (resetting daily) and anonymous titles (`CUS/WALK-IN/YYYY-MM-DD/HH:MM`).
 
-5. **`appointments`**
-   * Central reservation record connecting a customer, barber, date, start/end time, and total price.
-   * State machine states: `pending`, `confirmed`, `in_progress`, `completed`, `cancelled`, `no_show`.
-   * Governed by concurrency locks during booking creation.
+5. **`payments`, `payment_transactions`, `payment_audits`, `refund_requests`**
+   - `payments`: Tracks service principal, customer-paid Paystack processing fees, total amount paid, gateway verification status, nullable `customer_id` (for anonymous express walk-ins), and SLA expiration timestamps for manual bank transfers.
+   - `payment_transactions`: Immutable gateway capture/refund ledger with unique event-ID idempotency constraints.
+   - `refund_requests`: End-to-end refund pipeline linking `customer_id`, optional `barber_id` (`barber_note`, `barber_recommendation`, `barber_responded_at`), admin decision/payout fields, and **encrypted payout bank columns** (`payout_account_number`, `payout_account_name`).
 
-6. **`payments` & `payment_audits`**
-   * Tracks financial transactions for appointments.
-   * Methods: `card` (Paystack), `manual_transfer`, `cash`.
-   * Statuses: `pending`, `awaiting_transfer`, `under_review`, `completed`, `failed`, `rejected`.
-   * Audit log captures state changes, verification timestamps, and rejection rationales.
+6. **`addresses`**
+   - Saved customer locations for Keffi home-service bookings. `landmark` is widened to `TEXT` and encrypted at rest.
 
-7. **`device_tokens` & `notifications`**
-   * Multi-device push notification tokens (Expo / FCM / APNS) tied to user IDs.
-   * Unique composite constraint on `(user_id, token)`.
+7. **`audit_logs`**
+   - Append-only security and operations log (`user_id`, `user_role`, `action`, `module`, `target_type`, `target_id`, `old_value`, `new_value`, `ip_address`, `user_agent`, `prev_hash`, `entry_hash`).
+   - Records cross-portal login attempts (`auth.portal_mismatch`), admin lockouts, 2FA events, Step-Up confirmations, and financial overrides.
 
-8. **`galleries`, `blog_posts`, `testimonials`**
-   * CMS content tables managed by administrators and displayed across web and mobile experiences.
+8. **`notifications`, `notification_deliveries`, `device_tokens`**
+   - In-app welcome/transactional notifications, Brevo/SMTP/push delivery audit records, and Expo/FCM/APNS tokens.
 
-9. **`facilities` and `facility_service`**
-   * The `facilities` table stores published shop tools, furniture, amenities, hygiene information, alt text, image dimensions, active status, and display order.
-   * `facility_service` is a composite-primary-key pivot linking facilities to services.
-   * Public facilities are indexed by `(is_active, category, sort_order)` and service detail lookups use the service-side relationship index.
+9. **`gallery`, `blog_posts`, `testimonials`, `settings`**
+   - CMS content, hero configurations, brand identity, testimonials moderation (`is_approved`, `is_featured`), feature flags, Google OAuth settings, and Brevo/SMTP runtime configuration.
 
 ---
 
-## 3. Indexing Strategy & Performance Rationale
+## 3. Recent Schema Milestones (December 2026)
 
-Every index in the schema is designed for specific query access patterns:
-
-| Table | Index Columns | Purpose |
-|---|---|---|
-| `working_hours` | `(barber_id, day_of_week)` | O(1) barber shift & availability resolution during booking slot calculation. |
-| `users` | `(role, status)` | High-throughput filtering of users by role (customers, barbers, admins) and status. |
-| `users` | `phone` | Fast phone-based authentication, guest customer lookup, and SMS dispatch. |
-| `barbers` | `(is_available, display_order)` | Public barber directory display with custom ordering. |
-| `barbers` | `chair_status` | Real-time chair availability filtering (`available`, `busy`, `on_break`, `offline`). |
-| `services` | `(is_active, category_id, display_order)` | Catalog browsing filtered by category and active status. |
-| `services` | `(is_active, is_featured)` | Homepage featured services showcase. |
-| `appointments` | `(barber_id, appointment_date, status)` | Fast slot computation and double-booking conflict checks in `BookingService`. |
-| `appointments` | `(customer_id, status)` | Optimized customer history and active booking lookups. |
-| `appointments` | `(appointment_date, status)` | Daily salon operational reports and admin dashboard metrics. |
-| `appointments` | `(client_phone, appointment_date)` | Guest customer booking lookups by phone. |
-| `appointments` | `(client_email, appointment_date)` | Guest customer booking lookups by email. |
-| `appointments` | `created_at` | Rapid pagination and reverse chronological sorting on appointment lists. |
-| `payments` | `transaction_ref` (UNIQUE) | Guaranteed idempotency on payment gateway webhooks and verification lookups. |
-| `payments` | `(appointment_id, status)` | Rapid resolution of booking payment state and receipt downloads. |
-| `payments` | `(status, created_at)` | Admin payment verification queue and reconciliation. |
-| `payments` | `(status, sla_expires_at)` | Manual bank transfer SLA expiration monitoring and alerting. |
-| `payments` | `(customer_id, created_at)` | Customer payment transaction history lookups. |
-| `payments` | `verified_by_user_id` | Audit trail lookups of manual transfer verifications by admin. |
-| `notifications` | `(recipient_id, is_read, created_at)` | Instant unread notifications badge calculation and chronological feed. |
-| `testimonials` | `(is_approved, is_featured)` | Public website testimonials carousel filter. |
-| `testimonials` | `(barber_id, is_approved)` | Barber-specific approved testimonials. |
-| `gallery` | `(is_featured, display_order)` | Homepage showcase gallery. |
-| `gallery` | `(category, display_order)` | Category-filtered portfolio browsing. |
-| `blog_posts` | `(status, published_at)` | Public blog listing sorted chronologically by published date. |
-| `audit_logs` | `(module, created_at)` | Module-specific audit log review. |
-| `audit_logs` | `(user_id, created_at)` | User-specific security audit trail. |
-| `device_tokens` | `(user_id, token)` / `token` (UNIQUE) | Prevents duplicate device registrations while enabling multi-device broadcast. |
-| `blocked_periods` | `(barber_id, start_datetime, end_datetime)` | Interval overlap querying during availability filtering. |
+| Migration | Purpose |
+| --- | --- |
+| `2026_11_26_000004_create_refund_requests_table.php` | Introduces end-to-end customer refund requests table |
+| `2026_12_17_000001_add_encryption_security_and_refund_workflow_columns.php` | Widens encrypted PII/bank columns to `TEXT`, adds `phone_bidx` & `provider_id_bidx` blind indexes, adds `users.two_factor_enabled`, and adds barber recommendation + encrypted payout bank columns to `refund_requests` |
+| `2026_12_17_150000_add_walk_in_sequence_and_nullable_payment_customer.php` | Adds daily-resetting walk-in sequence support and allows anonymous walk-in payments with nullable `customer_id` |
 
 ---
 
-## 4. Concurrency & Data Integrity Guarantees
+## 4. Indexing Strategy
 
-### 4.1 Double-Booking Prevention (`lockForUpdate`)
-`BookingService::createAppointment()` employs pessimistic row locking:
-```php
-DB::transaction(function () use ($data) {
-    // Acquire lock on barber's overlapping appointments
-    $conflicts = Appointment::where('barber_id', $data['barber_id'])
-        ->where('appointment_date', $data['date'])
-        ->whereIn('status', ['confirmed', 'in_progress'])
-        ->where(function ($q) use ($start, $end) {
-            $q->whereBetween('start_time', [$start, $end])
-              ->orWhereBetween('end_time', [$start, $end]);
-        })
-        ->lockForUpdate()
-        ->exists();
-
-    if ($conflicts) {
-        throw new BookingConflictException("The selected slot is no longer available.");
-    }
-
-    return Appointment::create($data);
-});
-```
-
-### 4.2 Webhook Idempotency
-`PaymentService` verifies webhook signatures and queries existing payment records by immutable `reference` before processing state changes, ensuring duplicate delivery produces zero unintended side effects.
+| Table | Key Indexes | Purpose |
+| --- | --- | --- |
+| `users` | `(role, status)`, `phone_bidx`, unique `(auth_provider, provider_id_bidx)` | Role filtering and fast blind-index lookups without storing plaintext PII indexes |
+| `working_hours` | `(barber_id, day_of_week)` | Fast barber shift lookup during slot calculation |
+| `services` | `(is_active, category_id, display_order)`, `(is_active, is_featured)` | Fast public catalogue and featured queries |
+| `appointments` | `(barber_id, appointment_date, status)`, `(customer_id, status)`, `(appointment_date, status)` | Slot locking, customer history, and daily salon operations |
+| `payments` | unique `transaction_ref`, `(appointment_id, status)`, `(status, created_at)`, `(status, sla_expires_at)` | Webhook idempotency, verification queue, and SLA monitoring |
+| `refund_requests` | `(barber_id, status)` | Fast barber recommendation queue and admin refund filtering |
+| `notifications` | `(recipient_id, is_read, created_at)` | Fast unread badge count and paginated notification feed |
+| `testimonials` | `(is_approved, is_featured)`, `(barber_id, is_approved)` | Ensures only live approved/featured reviews reach public endpoints |
+| `blog_posts` | `(status, published_at)` | Chronological published blog queries |
 
 ---
 
-## 5. Disaster Recovery Runbook
+## 5. Disaster Recovery & Operational Commands
 
-CandyCutz provides two production-grade Artisan commands for automated database lifecycle operations.
+```powershell
+cd barbing-saloon-api
 
-### 5.1 Backup Snapshot (`db:backup`)
-Creates a consistent snapshot of the active database.
+# Backfill encryption & blind indexes on existing plaintext records (idempotent)
+C:\xampp\php\php.exe artisan security:encrypt-existing-records
 
-```bash
-# Default backup to storage/app/backups/candycutz_backup_{timestamp}.sql
-php artisan db:backup
+# Create a consistent database backup snapshot
+C:\xampp\php\php.exe artisan db:backup
 
-# Custom filename and directory
-php artisan db:backup --filename=pre_migration_backup.sql --directory=/var/backups/candycutz
+# Restore from latest snapshot and verify integrity
+C:\xampp\php\php.exe artisan db:restore
+
+# Force restore a specific snapshot file
+C:\xampp\php\php.exe artisan db:restore storage/app/backups/<filename>.sql --force
 ```
 
-* **SQLite Implementation:** Executes SQLite transaction-safe export of schema, tables, and indexes.
-* **MySQL Implementation:** Executes `mysqldump` with transactional flags, falling back to buffered PDO table export if the system binary is absent.
-
-### 5.2 Disaster Recovery Restore (`db:restore`)
-Restores the database state from an existing snapshot with post-restore integrity checks.
-
-```bash
-# Restore from the latest available snapshot
-php artisan db:restore
-
-# Restore from a specified snapshot file (with bypass confirmation)
-php artisan db:restore storage/app/backups/candycutz_backup_2026-09-18_200000.sql --force
-```
-
-**Post-Restore Automated Verification:**
-* Verifies table enumeration in `sqlite_master` or `SHOW TABLES`.
-* Verifies core record counts (`users`, `appointments`).
-* Restores foreign key enforcement post-import.
-
-### 5.3 Automated Verification Evidence
-The disaster recovery drill is continuously tested in the test suite via `tests/Feature/DatabaseBackupRestoreTest.php`:
-1. Creates canary data in database.
-2. Executes `php artisan db:backup`.
-3. Mutates state (deletes canary record).
-4. Executes `php artisan db:restore --force`.
-5. Confirms the canary record and database schema are restored cleanly.
+Temporary and SQLite journal files are automatically excluded from backup listings.

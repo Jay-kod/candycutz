@@ -1732,6 +1732,53 @@
                 }
             }
         },
+        "/api/v1/admin/appointments/walk-in/next-ticket": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "GET Admin/appointments/walk In/next Ticket (walkInNextTicket)",
+                "description": "Handles GET request to `/api/v1/admin/appointments/walk-in/next-ticket` via `App\\Http\\Controllers\\Api\\V1\\AppointmentApiController@walkInNextTicket`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "get_api_v1_admin_appointments_walk_in_next_ticket",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/admin/appointments/{id}": {
             "get": {
                 "tags": [
@@ -2007,6 +2054,94 @@
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/CancelAppointmentRequest"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/appointments/{id}/collect-payment": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "POST Admin/appointments/{id}/collect Payment (collectPaymentAtVenue)",
+                "description": "Handles POST request to `/api/v1/admin/appointments/{id}/collect-payment` via `App\\Http\\Controllers\\Api\\V1\\PaymentApiController@collectPaymentAtVenue`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "post_api_v1_admin_appointments__id__collect_payment",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Identifier for id"
+                    }
+                ],
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateBookingRequest"
                             }
                         }
                     }
@@ -3135,6 +3270,84 @@
                         "BearerAuth": []
                     }
                 ]
+            }
+        },
+        "/api/v1/admin/brevo/test-connection": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "POST Admin/brevo/test Connection (testBrevoConnection)",
+                "description": "Handles POST request to `/api/v1/admin/brevo/test-connection` via `App\\Http\\Controllers\\Api\\V1\\AdminApiController@testBrevoConnection`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "post_api_v1_admin_brevo_test_connection",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/admin/consents": {
@@ -6150,6 +6363,131 @@
                 ]
             }
         },
+        "/api/v1/admin/payments/overview": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "GET Admin/payments/overview (overview)",
+                "description": "Handles GET request to `/api/v1/admin/payments/overview` via `App\\Http\\Controllers\\Api\\V1\\AdminPaymentApiController@overview`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "get_api_v1_admin_payments_overview",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/payments/reconcile-gateway": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "POST Admin/payments/reconcile Gateway (reconcileGateway)",
+                "description": "Handles POST request to `/api/v1/admin/payments/reconcile-gateway` via `App\\Http\\Controllers\\Api\\V1\\AdminPaymentApiController@reconcileGateway`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "post_api_v1_admin_payments_reconcile_gateway",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/payments/{id}": {
             "get": {
                 "tags": [
@@ -7450,6 +7788,53 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/admin/security/status": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "GET Admin/security/status (status)",
+                "description": "Handles GET request to `/api/v1/admin/security/status` via `App\\Http\\Controllers\\Api\\V1\\AdminSecurityApiController@status`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "get_api_v1_admin_security_status",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
             }
         },
         "/api/v1/admin/settings": {
@@ -10226,7 +10611,7 @@
                     "Booking"
                 ],
                 "summary": "POST Appointments/walk In (storeWalkIn)",
-                "description": "Handles POST request to `/api/v1/appointments/walk-in` via `\\App\\Http\\Controllers\\Api\\V1\\AppointmentApiController@storeWalkIn`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
+                "description": "Handles POST request to `/api/v1/appointments/walk-in` via `App\\Http\\Controllers\\Api\\V1\\AppointmentApiController@storeWalkIn`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
                 "operationId": "post_api_v1_appointments_walk_in",
                 "responses": {
                     "200": {
@@ -10295,6 +10680,53 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/appointments/walk-in/next-ticket": {
+            "get": {
+                "tags": [
+                    "Booking"
+                ],
+                "summary": "GET Appointments/walk In/next Ticket (walkInNextTicket)",
+                "description": "Handles GET request to `/api/v1/appointments/walk-in/next-ticket` via `App\\Http\\Controllers\\Api\\V1\\AppointmentApiController@walkInNextTicket`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
+                "operationId": "get_api_v1_appointments_walk_in_next_ticket",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
             }
         },
         "/api/v1/appointments/{id}": {
@@ -10993,6 +11425,59 @@
                         "BearerAuth": []
                     }
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/demo-login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "POST Auth/demo Login (demoLogin)",
+                "description": "Handles POST request to `/api/v1/auth/demo-login` via `App\\Http\\Controllers\\Api\\V1\\AuthApiController@demoLogin`.",
+                "operationId": "post_api_v1_auth_demo_login",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -11807,6 +12292,195 @@
                 }
             }
         },
+        "/api/v1/auth/step-up/request-otp": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "POST Auth/step Up/request Otp (requestStepUpOtp)",
+                "description": "Handles POST request to `/api/v1/auth/step-up/request-otp` via `App\\Http\\Controllers\\Api\\V1\\AdminSecurityApiController@requestStepUpOtp`.",
+                "operationId": "post_api_v1_auth_step_up_request_otp",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/step-up/verify": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "POST Auth/step Up/verify (verifyStepUp)",
+                "description": "Handles POST request to `/api/v1/auth/step-up/verify` via `App\\Http\\Controllers\\Api\\V1\\AdminSecurityApiController@verifyStepUp`.",
+                "operationId": "post_api_v1_auth_step_up_verify",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/verify-2fa": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "POST Auth/verify 2fa (verifyLogin2fa)",
+                "description": "Handles POST request to `/api/v1/auth/verify-2fa` via `App\\Http\\Controllers\\Api\\V1\\AdminSecurityApiController@verifyLogin2fa`.",
+                "operationId": "post_api_v1_auth_verify_2fa",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/availability": {
             "get": {
                 "tags": [
@@ -12126,7 +12800,7 @@
                     "Catalogue"
                 ],
                 "summary": "POST Barber/appointments/walk In (storeWalkIn)",
-                "description": "Handles POST request to `/api/v1/barber/appointments/walk-in` via `\\App\\Http\\Controllers\\Api\\V1\\AppointmentApiController@storeWalkIn`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
+                "description": "Handles POST request to `/api/v1/barber/appointments/walk-in` via `App\\Http\\Controllers\\Api\\V1\\AppointmentApiController@storeWalkIn`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
                 "operationId": "post_api_v1_barber_appointments_walk_in",
                 "responses": {
                     "200": {
@@ -12195,6 +12869,53 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/barber/appointments/walk-in/next-ticket": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "GET Barber/appointments/walk In/next Ticket (walkInNextTicket)",
+                "description": "Handles GET request to `/api/v1/barber/appointments/walk-in/next-ticket` via `App\\Http\\Controllers\\Api\\V1\\AppointmentApiController@walkInNextTicket`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
+                "operationId": "get_api_v1_barber_appointments_walk_in_next_ticket",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
             }
         },
         "/api/v1/barber/appointments/{id}/approve": {
@@ -13446,6 +14167,231 @@
                         }
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/barber/payments/{id}/verify": {
+            "post": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "POST Barber/payments/{id}/verify (verifyPayment)",
+                "description": "Handles POST request to `/api/v1/barber/payments/{id}/verify` via `App\\Http\\Controllers\\Api\\V1\\PaymentApiController@verifyPayment`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
+                "operationId": "post_api_v1_barber_payments__id__verify",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Identifier for id"
+                    }
+                ],
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/barber/refunds": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "GET Barber/refunds (barberIndex)",
+                "description": "Handles GET request to `/api/v1/barber/refunds` via `App\\Http\\Controllers\\Api\\V1\\RefundApiController@barberIndex`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
+                "operationId": "get_api_v1_barber_refunds",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/barber/refunds/{id}/respond": {
+            "post": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "POST Barber/refunds/{id}/respond (barberRespond)",
+                "description": "Handles POST request to `/api/v1/barber/refunds/{id}/respond` via `App\\Http\\Controllers\\Api\\V1\\RefundApiController@barberRespond`.\n\n**Authorized Roles:** `barber`, `admin`, `super_admin`",
+                "operationId": "post_api_v1_barber_refunds__id__respond",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Identifier for id"
+                    }
+                ],
                 "security": [
                     {
                         "BearerAuth": []
@@ -17465,6 +18411,65 @@
                 ]
             }
         },
+        "/api/v1/customer/refunds/{id}/payout-details": {
+            "patch": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "PATCH Customer/refunds/{id}/payout Details (updatePayoutDetails)",
+                "description": "Handles PATCH request to `/api/v1/customer/refunds/{id}/payout-details` via `App\\Http\\Controllers\\Api\\V1\\RefundApiController@updatePayoutDetails`.",
+                "operationId": "patch_api_v1_customer_refunds__id__payout_details",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Identifier for id"
+                    }
+                ],
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/customer/reviews": {
             "get": {
                 "tags": [
@@ -20034,6 +21039,28 @@
                 ]
             }
         },
+        "/api/v1/public/refund-policy": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "GET Public/refund Policy (policy)",
+                "description": "Handles GET request to `/api/v1/public/refund-policy` via `App\\Http\\Controllers\\Api\\V1\\RefundApiController@policy`.",
+                "operationId": "get_api_v1_public_refund_policy",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/public/service-categories": {
             "get": {
                 "tags": [
@@ -20185,6 +21212,28 @@
                 "summary": "GET Public/working Hours (workingHours)",
                 "description": "Handles GET request to `/api/v1/public/working-hours` via `App\\Http\\Controllers\\Api\\V1\\PublicApiController@workingHours`.",
                 "operationId": "get_api_v1_public_working_hours",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/refund-policy": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "GET Refund Policy (policy)",
+                "description": "Handles GET request to `/api/v1/refund-policy` via `App\\Http\\Controllers\\Api\\V1\\RefundApiController@policy`.",
+                "operationId": "get_api_v1_refund_policy",
                 "responses": {
                     "200": {
                         "description": "Operation completed successfully.",

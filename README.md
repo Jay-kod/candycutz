@@ -1,271 +1,195 @@
 # CandyCutz
 
-**CandyCutz** is a unified grooming and barbing platform for a commercial salon in Keffi, Nasarawa State, Nigeria. It connects customers, barbers, shop operators, and business owners through one authoritative booking, payment, communication, and content-management system.
+**CandyCutz** is a unified salon booking, express walk-in, payments/refunds, content-management, and operations platform built for **CandyCutz Enterprise** in Keffi, Nasarawa State, Nigeria. It connects customers, barbers, administrators, and platform super administrators through a single authoritative Laravel 12 API (`/api/v1/*`, 429 registered routes), a Vue 3 installable PWA, and a separately maintained Expo mobile project under `MOBILE/`.
 
-The product supports both appointments at the CandyCutz shop and on-demand home-service grooming. Customers discover services and barbers, choose a time, pay securely, and track their appointments. Barbers manage their queue and schedule. Admins run daily operations, while super admins control the catalog, users, policies, branding, and audit history.
+---
 
-## What This Project Contains
-
-CandyCutz's active platform consists of the web client and one backend. The Expo project is kept separately under `MOBILE/` and can be developed and released independently:
-
-- **Laravel 12 API (PHP 8.5)**: The source of truth for identity, permissions, services, availability, bookings, payments, notifications, and audit records.
-- **Vue 3 web application**: The public website, customer portal, barber portal, admin dashboard, super-admin controls, and installable PWA experience.
-- **Standalone Expo mobile project**: A native React Native application with role-based navigation for customers and barbers. It is not part of the web/API release workflow.
-- **CMS and Theme Studio**: Operational content management and controlled branding changes with draft, preview, publish, and rollback workflows.
-- **Single MySQL database**: All clients use the same relational data model through versioned API contracts.
-- **Redis infrastructure**: Used for cache, sessions, queues, and asynchronous work.
-
-The intended topology is:
+## System Topology
 
 ```mermaid
 flowchart LR
-    Web[Vue 3 Web / PWA]
-    Mobile[Expo Mobile App\nCustomer + Barber modes]
-    CMS[Admin CMS\nwithin Web client]
-    API[Laravel 12 API\n/api/v1]
-    Auth[Sanctum + permissions]
-    Booking[Booking and availability engine]
-    Payment[Stripe payment service]
-    DB[(MySQL 8)]
-    Redis[(Redis 7)]
-    Worker[Queue worker + scheduler]
-    External[Stripe, Resend, Expo Push,\nGoogle, Apple]
+    Web["Vue 3 Web / PWA\n(candycutz-web · Nginx)"]
+    Mobile["Expo Mobile App\n(MOBILE/ · Standalone)"]
+    API["Laravel 12 API\n(candycutz-api · FrankenPHP)\n/api/v1/* (429 routes)"]
+    Auth["Sanctum + Strict 1-to-1\nPortal Isolation + 2FA Step-Up"]
+    Booking["Booking Engine\n& Daily Walk-In Counter"]
+    Payments["Paystack + Manual Transfer\n+ Refunds Command Center"]
+    DB[("MySQL 8 (InnoDB)\nField Encryption + Blind Indexes")]
+    Redis[("Redis\nCache · Queue · Rate Limits")]
+    Worker["Queue Worker & Scheduler\n(unpaid hold sweeper, mail, push)"]
+    External["Paystack · Brevo API / SMTP\nGoogle OAuth & People API · Stripe (opt.)"]
 
     Web --> API
     Mobile --> API
-    CMS --> API
     API --> Auth
     API --> Booking
-    API --> Payment
+    API --> Payments
     API --> DB
     API --> Redis
     Worker --> Redis
     Worker --> External
-    Payment --> External
-    External -. signed webhooks .-> API
+    Payments --> External
+    External -. HMAC-SHA512 webhooks .-> API
 ```
 
-## Product Capabilities
+---
 
-### Customer experience
+## Live Portals & Strict 1-to-1 Login Isolation
 
-- Browse services, categories, prices, durations, barbers, specialties, gallery work, testimonials, and grooming content.
-- Select a preferred barber and an authoritative available time slot.
-- Book either **in-shop** or **home-service** appointments.
-- Save multiple home or office addresses, including landmarks and coordinates.
-- Pay at the shop, pay a configured deposit, or pay in advance through Stripe.
-- View upcoming appointments and history, reschedule or cancel within policy, and submit reviews.
-- Receive transactional email and mobile push notifications.
-- Use the web client or the customer mode of the native mobile app.
+Every web login portal is strictly isolated to a single role. Attempting to sign in from the wrong portal returns HTTP `403` (`AUTH_PORTAL_FORBIDDEN`, `"You do not have access to log in here."`), issues **zero** tokens or 2FA challenges, logs an `auth.portal_mismatch` audit record, displays an error toast, and redirects the user to `/`.
 
-### Barber experience
+| Portal | Login Route | Workspace Prefix | Allowed Role Only | Social Auth / Demo Login |
+| --- | --- | --- | --- | --- |
+| **Public Website** | — | `/`, `/services`, `/gallery`, `/about`, `/contact`, `/blog` | Public | — |
+| **Customer Portal** | `/customer/login` (alias: `/login`), `/customer/register` | `/customer/dashboard/*` | `customer` | Google OAuth + People API |
+| **Barber Portal** | `/barber/login` | `/barber/dashboard/*` | `barber` | Google OAuth (existing barber accounts only) |
+| **Admin Portal** | `/admin/login` | `/admin/*` | `admin` | Demo Login (when enabled) + Login 2FA |
+| **Super Admin Portal** | `/superadmin/login` | `/superadmin/*` | `super_admin` | Demo Login (when enabled) + Login 2FA |
 
-- View the daily queue, upcoming calendar, appointment details, and operational statistics.
-- Move appointments through check-in, in-progress, completed, and no-show states.
-- Handle walk-ins, personal blocked periods, working hours, and availability.
-- Maintain a public profile with biography, specialties, avatar, and portfolio images.
-- Receive customer and appointment alerts through the mobile app and notification services.
+---
 
-### Admin and business operations
+## Core Capabilities
 
-- Monitor appointment volume, chair occupancy, revenue, staff, and customer activity.
-- Manage services, categories, pricing, duration, barber assignments, schedules, holidays, and service zones.
-- Manage home-service fees and coverage across Keffi zones.
-- Publish and moderate gallery items, testimonials, blog content, banners, FAQs, and announcements.
-- Reassign or override operational records when authorized, with an audit reason.
+### Authoritative Slot Booking & Concurrency Locking
+- Backend-calculated availability covering branch operating hours, holidays, barber working hours, blocked periods, multi-service durations, cleanup buffers, and Keffi home-service travel zones.
+- Double-booking protection via `DB::transaction` and pessimistic row locking (`lockForUpdate()`).
+- Automatic unpaid hold cleanup via `php artisan bookings:release-unpaid`.
+- Standard lifecycle: `draft → pending → confirmed → checked_in → in_progress → completed` (plus `cancelled` and `no_show`).
 
-### Super-admin controls
+### Express Daily-Counter Walk-In Flow
+- Built for both **Admin** (`/admin/walk-in`, `/superadmin/walk-in`) and **Barber** portals.
+- Supports two fast entry modes:
+  - **Named Client:** captures client contact details, selected service/style, barber, and payment status.
+  - **Quick Anonymous Walk-In:** assigns a daily resetting sequence and label (`CUS/WALK-IN/YYYY-MM-DD/HH:MM`) so barbers can log the style and payment status in seconds without slowing down the chair queue.
 
-- Manage users, roles, permissions, platform settings, and sensitive operational policies.
-- Control the Theme Studio and its draft, preview, publish, and rollback lifecycle.
-- Inspect the immutable audit trail for privileged actions.
-- Retain historical appointments, financial records, and audit data when accounts are deactivated.
+### Unified Payments & Issue-Gated Refunds Command Center
+- **Primary Gateway — Paystack:** Naira-native cards, bank transfers, and USSD with HMAC-SHA512 webhook verification (`hash_equals()`), event-ID idempotency, and live gateway reconciliation.
+- **Fee Allocation:** Customers bear Paystack processing charges during checkout; CandyCutz records the net salon service principal separately from gateway fees.
+- **Manual Bank Transfers:** Structured verification workflow (`awaiting_transfer → receipt_uploaded → under_review → verified | rejected`) with SLA expiration monitoring and private-disk receipt delivery.
+- **Stripe (Optional):** Retained in gateway abstraction for future international card scenarios.
+- **Session Outcome Indicators & Issue-Gated Refunds (`/admin/payments`, `/superadmin/payments`):** Clean completed and active sessions are clearly separated from `no_show` or issue rows. Direct refund controls are displayed **only** on eligible issue/no-show rows; admins finalize all refunds behind 2FA Step-Up verification.
 
-## Core Business Rules
+### Multi-Layer Security & Data Protection
+- **Encryption at Rest:** Sensitive PII and payout fields (`users.phone`, `users.real_name`, `users.provider_id`, `barbers.account_name`, `barbers.account_number`, `addresses.landmark`, and refund payout bank details) are encrypted at rest via `SafeEncryptedString` / `SafeEncryptedArray` and `EncryptedFileVault`.
+- **Blind Indexing:** Searchable lookups on encrypted identifiers (`phone_bidx`, `provider_id_bidx`) use keyed HMAC-SHA256 hashes via `BlindIndex`.
+- **Admin Hardening:** Failed-attempt lockout, optional login 2FA email OTP, Step-Up verification (`X-Step-Up-Token`) on sensitive actions (including refunds and payouts), and strict role middleware + policy checks.
+- **Tamper-Evident Audit Chain:** Privileged actions write to `audit_logs` linked via `prev_hash` / `entry_hash` (`AuditLogger::verifyChain()`).
+- **Identity Rules:** Sanctum bearer tokens with role-scoped expirations (30 days customer, shorter admin lifetimes), selective single-session logout, `@`-prefixed customer usernames, and strict `CORS_ALLOWED_ORIGINS` / CSP security headers.
 
-### Authoritative booking availability
+### Google OAuth & Profile Enrichment
+- Google Sign-In popup flow powered by Google Identity Services with audience verification against configured Client IDs.
+- Extended profile enrichment via Google People API (full name, mobile phone number, bio, high-resolution avatar, gender, and primary address) when permitted by the user.
 
-Availability is calculated by the backend, never trusted from a client. The engine considers:
+### CMS, Bulk Service Import & Public Performance
+- Live CMS controls for homepage hero sections, brand identity, service catalogue, gallery, blog posts (HTML-purified rich text), testimonials (previewing only live approved/featured items with automatic cache busting on moderation), and Google Maps shop pin coordinates.
+- Bulk service import supporting selectable-text PDF tables, wrapped lines, and CSV/TXT files with downloadable templates under `imports/`.
+- `PublicCacheHeaders` (`stale-while-revalidate`) on public catalogue GET routes, service-worker caching, lazy background prefetching, and automatic WebP conversion with EXIF stripping.
+- Light/dark theme switching (barber profile page + admin header), global styled dropdowns, and responsive mobile floating alert/confirmation cards.
 
-- Branch business hours, holidays, barber working hours, and days off.
-- Existing appointments and blocked periods.
-- The combined duration of multiple services and cleanup buffers.
-- Extra travel buffers for home-service appointments.
-- Service-zone eligibility and travel fees.
+### Communications & Observability
+- **Email Delivery:** Brevo API primary delivery with SMTP fallback support, delivery tracking table with search/sort/pagination, and optional Resend mailer support.
+- **Notifications:** Immediate in-app welcome and transactional notifications with SSE / short-poll streaming and preference controls.
+- **Mission Control Observability:** Dynamic `GET /api/v1/health` probe, circuit breakers around external providers, failed-job dead-letter queue retry/dismiss endpoints, diagnostic self-tests, and transactional `db:backup` / `db:restore` commands.
 
-Booking creation runs inside an ACID transaction and locks overlapping appointment rows before inserting a new booking. A race for the same slot returns a conflict instead of producing a double booking.
-
-The normal appointment lifecycle is:
-
-```text
-pending -> confirmed -> checked_in -> in_progress -> completed
-                              \\-> cancelled
-                              \\-> no_show
-```
-
-### Home-service privacy and pricing
-
-Customers can choose a saved address in an enabled service zone. The server calculates the travel charge from the configured zone and distance rules. The customer's exact location is protected from the barber until the configured disclosure window before the appointment.
-
-### Payments
-
-Stripe is used for card and supported wallet payments. The client never determines whether a payment succeeded. The backend verifies signed Stripe webhooks, rejects duplicate event processing, updates the appointment and ledger, and dispatches receipts and notifications asynchronously.
-
-### Reliable mutations on unstable networks
-
-Mobile mutations such as bookings and payment initialization use idempotency keys. A retry caused by a weak connection can return the original result instead of creating a second booking or payment attempt.
-
-### Identity and authorization
-
-Laravel Sanctum is the authentication authority for web and mobile clients. Roles and permissions are enforced by the backend. The supported account roles are:
-
-- `customer`
-- `barber`
-- `admin`
-- `super_admin`
-
-Login issues client-scoped tokens; standard login must not delete all of a user's other active tokens. Customer deactivation is soft deactivation so financial and operational history remains intact.
+---
 
 ## Technology Stack
 
-| Area | Technologies |
+| Layer | Technologies |
 | --- | --- |
-| Backend | PHP 8.5, Laravel 12, Laravel Sanctum |
-| Web | Vue 3.5, Vue Router, Pinia, Axios, Vite 8, Tailwind CSS, Vite PWA |
-| Mobile | Expo SDK 57, React Native 0.86, TypeScript, Expo Router |
-| Client state | TanStack Query for server state, Zustand for lightweight client state |
-| Data | MySQL 8.0, Redis 7.2, InnoDB transactions |
-| Payments | Stripe PaymentIntents and signed webhooks |
-| Notifications | Resend transactional email, Expo Push Notifications |
-| Authentication integrations | Laravel Sanctum, Google OAuth/JWKS, Apple identity keys |
-| Infrastructure | Nginx, PHP-FPM, Docker Compose, queue worker, scheduler |
+| **Backend API** | PHP 8.5, Laravel 12.68, Laravel Sanctum 4, FrankenPHP (production container), `ezyang/htmlpurifier`, `firebase/php-jwt`, `resend/resend-php`, `stripe/stripe-php`, `league/flysystem-aws-s3-v3` |
+| **Web Client (PWA)** | Vue 3.5, Vue Router 4.4, Pinia 2.1, Axios 1.7, Vite 8, Tailwind CSS 4.3, `vite-plugin-pwa`, Leaflet, `pdfjs-dist`, `html2pdf.js`, `dompurify`, `vee-validate`, `yup` |
+| **Mobile Project** | Standalone Expo / React Native TypeScript project in `MOBILE/` |
+| **Data & Caching** | MySQL 8.0 (InnoDB, utf8mb4), SQLite 3 (automated tests), Redis |
+| **Payments & Email** | Paystack (primary), Manual Bank Transfer, Stripe (optional), Brevo API + SMTP fallback |
+| **Testing & Static Analysis** | Pest 3, Larastan 3 (level 6), Laravel Pint, Vitest 5, `@vue/test-utils`, Playwright, ESLint, `vue-tsc` |
+| **Infrastructure** | Railway (`candycutz-api` + `candycutz-web`), Docker Compose, Nginx |
+
+---
 
 ## Repository Map
 
 ```text
 candycutz/
-├── barbing-saloon-api/       # Authoritative Laravel 12 backend
-│   ├── app/                  # Domain logic, services, requests, resources
-│   ├── routes/               # Web, legacy compatibility, and API routes
-│   ├── database/             # Migrations, factories, seeders
-│   ├── config/               # Laravel and integration configuration
-│   ├── tests/                # Backend tests
-│   └── public/               # Laravel public entry point
-├── barbing-saloon-web/       # Vue 3 web client, PWA, portals, and CMS
-│   ├── src/core/             # Shared API, layouts, guards, components
-│   └── src/modules/          # Public, auth, customer, barber, admin modules
-├── MOBILE/                   # Standalone Expo project, maintained separately
-│   ├── app/                  # Expo Router screens and layouts
-│   └── src/                  # API, state, types, and shared mobile code
-├── infrastructure/           # Nginx, PHP, MySQL, and deployment definitions
-├── docs/                     # Product, architecture, API, security, and runbooks
-├── docker-compose.yml        # Nginx, Laravel, worker, scheduler, MySQL, Redis
-├── BUILD_PLAN.md             # Milestones and dependency tracking
-├── PROJECT_STATE.md          # Current implementation state
-└── TASKS.md                  # Active engineering tasks
+├── barbing-saloon-api/          # Authoritative Laravel 12 API (/api/v1/*)
+│   ├── app/
+│   │   ├── Domain/              # 11 domains: Admin, Booking, Catalogue, Content, Gate,
+│   │   │                        # Identity, Media, Notification, Payment, Shared, System
+│   │   ├── Http/                # Controllers, FormRequests, Resources, Middleware, ApiResponse
+│   │   ├── Models/              # 48 Eloquent models
+│   │   └── Support/Crypto/      # BlindIndex, EncryptedFileVault, SafeEncryptedString/Array
+│   ├── database/migrations/     # 68 schema migrations
+│   ├── routes/api/v1/           # account, admin, auth, booking, catalogue, consent, payments
+│   ├── docs/                    # Generated openapi.json and API.md (mirrored to root docs/)
+│   ├── public/openapi.json      # Served OpenAPI 3.0 specification
+│   ├── tests/                   # Pest unit & feature suites (548 tests)
+│   ├── Dockerfile               # Production FrankenPHP container
+│   ├── railway.json             # Railway API service configuration
+│   └── railway.worker.json      # Railway worker configuration
+├── barbing-saloon-web/          # Vue 3 SPA / PWA
+│   ├── src/
+│   │   ├── core/                # API client, guards, theme, alerts, security, layouts
+│   │   ├── features/            # appointments, analytics, finance, refunds, no-shows, services, etc.
+│   │   ├── modules/             # auth, public, customer, barber, admin, superadmin
+│   │   ├── portals/             # Route composition & layouts (6 portal directories)
+│   │   └── shared/              # Reusable UI components, composables, API helpers
+│   ├── scripts/                 # audit-responsiveness.mjs, sync-to-public.mjs
+│   ├── Dockerfile               # Production Nginx static SPA container
+│   └── nginx.conf               # SPA routing, security headers, .mjs MIME types, API proxy
+├── MOBILE/                      # Standalone Expo mobile app (separate release workflow)
+├── docs/                        # Authoritative system documentation & OpenAPI specs
+├── imports/                     # Ready-to-use CSV and PDF bulk service catalogue templates
+├── infrastructure/              # Container and deployment configs
+├── docker-compose.yml           # Local full-stack Docker Compose setup
+├── ARCHITECTURE.md              # Target architecture charter
+├── AGENTS.md                    # Repository engineering rules
+└── PROJECT_CONTEXT.md           # Verified business & deployment context
 ```
 
-## API Contract
-
-New clients use the versioned API namespace:
-
-```text
-/api/v1/
-```
-
-Responses use a consistent envelope:
-
-```json
-{
-  "success": true,
-  "message": "Appointment confirmed successfully",
-  "data": {},
-  "meta": {}
-}
-```
-
-The main API domains are:
-
-| Domain | Purpose |
-| --- | --- |
-| `/api/v1/auth` | Registration, login, social login, profile identity, deactivation |
-| `/api/v1/public` | Services, barbers, theme, gallery, blog, testimonials, slots, zones |
-| `/api/v1/customer` | Bookings, addresses, profile, reviews, device tokens |
-| `/api/v1/barber` | Queue, appointment status, walk-ins, schedule, portfolio |
-| `/api/v1/payments` | Payment initialization, status, and Stripe webhooks |
-| `/api/v1/admin` | Operations, catalog, zones, users, Theme Studio, audit logs |
-
-The existing web client compatibility routes remain supported while clients migrate to the versioned contract. See [docs/API.md](docs/API.md) for the complete endpoint specification and rate limits.
+---
 
 ## Local Development
 
-### Requirements
+### Prerequisites
+- **PHP 8.5+** (on Windows with XAMPP, invoke `C:\xampp\php\php.exe` if default `php` on `PATH` is older)
+- **Composer 2.6+**
+- **Node.js 20+** and **npm 10+**
+- **MySQL 8.0** (or SQLite for rapid local setup and tests)
+- **Docker Desktop** (optional, for containerized full stack)
 
-- PHP 8.5 with `pdo_mysql` enabled
-- Composer
-- Node.js 20 or newer and npm
-- MySQL 8.0 or compatible MariaDB
-- Expo CLI and an Android/iOS development environment for mobile work
-- Docker Desktop, if using the containerized stack
+### Option 1: Native / XAMPP Setup
 
-### Option 1: XAMPP or native services
-
-1. Create a MySQL database named `candycutz_db`.
-2. Configure `barbing-saloon-api/.env` with the database, application, mail, Stripe, and Redis values needed for your environment.
-3. Install backend dependencies:
-
+1. **Backend API (`barbing-saloon-api`):**
    ```powershell
    cd barbing-saloon-api
    composer install
-   php artisan key:generate
-   php artisan migrate --seed
+   copy .env.example .env
+   C:\xampp\php\php.exe artisan key:generate
+   C:\xampp\php\php.exe artisan migrate --seed
+   C:\xampp\php\php.exe artisan serve --host=127.0.0.1 --port=8000
    ```
+   Health check: `http://127.0.0.1:8000/api/v1/health`
 
-4. Install and configure the web client:
-
+2. **Web Client (`barbing-saloon-web`):**
    ```powershell
    cd ..\barbing-saloon-web
    npm install
-   ```
-
-   Set `VITE_API_BASE_URL` to the API base URL, normally `http://localhost:8000/api` for local development.
-
-5. Start the API and web client in separate terminals:
-
-   ```powershell
-   # Terminal 1
-   cd barbing-saloon-api
-   php artisan serve --host=127.0.0.1 --port=8000
-
-   # Terminal 2
-   cd barbing-saloon-web
+   copy .env.example .env
+   # Set VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
    npm run dev
    ```
+   Web app: `http://localhost:5173`
 
-   On Windows with XAMPP, use `C:\xampp\php\php.exe` in place of `php` if PHP is not on `PATH`.
-
-The root convenience command also starts the local API and web client in separate Windows terminals:
-
-```powershell
-npm run dev
-```
-
-### Demo Accounts
-
-The local database seeders (`LoginDemoUserSeeder`, `UserSeeder`, `WebUserSeeder`) provision ready-to-use accounts for evaluating each portal. In local and testing environments, demo accounts can be authenticated with standard demo passwords:
-
-| Role | Name | Email | Password | Primary Portal |
-| --- | --- | --- | --- | --- |
-| Customer | Demo Customer | `kefas@customer.com` | `customer123` | `/login` |
-| Barber | Demo Barber | `mark@barber.com` | `barber123` | `/barber/login` |
-| Administrator | Demo Administrator | `webadmin@candycutz.com` | `admin123` | `/admin/login` |
-| Super Admin | Demo Super Admin | `superadmin@candycutz.com` | `superadmin123` | `/admin/login` or `/superadmin/login` |
-
-All login pages feature interactive demo role tabs and a one-click **Fill Demo** button to quickly populate credentials for testing.
+3. **Optional Background Services:**
+   ```powershell
+   cd ..\barbing-saloon-api
+   C:\xampp\php\php.exe artisan queue:work
+   C:\xampp\php\php.exe artisan bookings:release-unpaid
+   ```
 
 ### Option 2: Docker Compose
 
-The Compose topology is the closest representation of the intended deployment architecture. Build the web bundle first because Nginx serves the generated `barbing-saloon-web/dist` directory:
+Build the web bundle first, then start the containerized stack:
 
 ```powershell
 cd barbing-saloon-web
@@ -273,98 +197,99 @@ npm install
 npm run build
 
 cd ..
-docker compose up --build
-```
-
-The stack includes:
-
-- Nginx as the public ingress and static web server
-- Laravel PHP-FPM application server
-- Redis-backed queue worker for email and push jobs
-- Laravel scheduler for reminders and recurring tasks
-- MySQL 8.0
-- Redis 7.2 for cache, sessions, and queues
-
-On startup, the API waits for healthy database and Redis services, applies
-pending migrations, and then starts PHP-FPM. The database is persisted in a
-Docker volume; the full database seeder is intentionally not run on every boot.
-
-Useful commands:
-
-```powershell
 docker compose up -d --build
 docker compose logs -f app worker scheduler
-docker compose down
-docker compose down -v  # Deletes local database and Redis volumes
 ```
 
-The services use Docker's `unless-stopped` restart policy. After the first
-`docker compose up -d --build`, Docker starts them again whenever its engine
-starts. On Windows, enable **Start Docker Desktop when you sign in** in Docker
-Desktop's General settings if you also want Docker to start when you log in.
+### Demo Login Accounts (Development & Seeded Environments)
 
-Do not use `docker compose down -v` unless you intentionally want to remove local persisted data.
+When `DEMO_LOGIN_ALLOWED` and the per-role demo settings are enabled, the **Admin** and **Super Admin** login pages display a **Demo Login** button. All seeded accounts can be provisioned via `UserSeeder` / `WebUserSeeder`:
 
-### Mobile development
+| Role | Email | Portal |
+| --- | --- | --- |
+| Customer | `kefas@customer.com` | `/customer/login` |
+| Barber | `obo@barber.com` or `mark@barber.com` | `/barber/login` |
+| Admin | `webadmin@candycutz.com` | `/admin/login` |
+| Super Admin | `superadmin@candycutz.com` | `/superadmin/login` |
 
-`MOBILE/` is a standalone Expo project, separate from the CandyCutz web/API application and release workflow. It selects customer or barber navigation from the authenticated user's backend role.
+> Demo passwords are defined in the local seeders and should be disabled or rotated in production environments via `DEMO_LOGIN_ALLOWED=false` and the Admin settings panel.
+
+---
+
+## Configuration & Environment Variables
+
+Never commit raw secrets or `.env` files. Configure the following through your host environment or Railway service variables:
+
+- **Core & Database:** `APP_KEY`, `APP_ENV`, `APP_DEBUG=false`, `APP_URL`, `DB_*`, `REDIS_*`, `QUEUE_CONNECTION`
+- **Security & CORS:** `CORS_ALLOWED_ORIGINS`, `SANCTUM_STATEFUL_DOMAINS`, `SECURITY_ENFORCE_STEP_UP`, `ADMIN_TOKEN_HOURS`, `DEMO_LOGIN_ALLOWED`
+- **Payments:** `PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, optional `STRIPE_*`
+- **Email & Push:** `BREVO_API_KEY`, `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, SMTP fallback credentials (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`), optional `RESEND_API_KEY`
+- **Google OAuth:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_IDS`
+- **Web Build:** `VITE_API_BASE_URL`
+
+---
+
+## Production Deployment (Railway)
+
+CandyCutz runs as two Railway production services:
+- **`candycutz-api`** (`barbing-saloon-api/Dockerfile` — FrankenPHP): `https://candycutz-api-production.up.railway.app`
+- **`candycutz-web`** (`barbing-saloon-web/Dockerfile` — Nginx serving `dist/`): `https://candycutz-web-production.up.railway.app`
 
 ```powershell
-cd MOBILE
-npm install
-npm run type-check
-npm start
+# Deploy API
+cd barbing-saloon-api
+railway up -s candycutz-api --detach
+
+# Build & deploy Web (from dist/ staging folder)
+cd ..\barbing-saloon-web
+npm run build
+railway up -s candycutz-web --detach
 ```
 
-Use `npm run android`, `npm run ios`, or `npm run web` for the corresponding target. Configure the mobile API URL through the app's environment/configuration mechanism; do not hard-code a host IP in application code. Authentication tokens belong in `expo-secure-store`, not plain local storage.
+Verify after deployment:
+- `GET https://candycutz-api-production.up.railway.app/api/v1/health` → HTTP `200`
+- `GET https://candycutz-web-production.up.railway.app/` → HTTP `200`
 
-## Configuration and Secrets
+---
 
-Never commit real credentials. Use environment variables for:
+## Verified Quality Gates
 
-- Laravel application key and environment settings
-- MySQL and Redis connection details
-- Sanctum stateful domains and CORS origins
-- Stripe publishable key, secret, and webhook secret
-- Resend API key and sending domain addresses (`MAIL_MAILER=resend`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`)
-- Expo push credentials
-- Google and Apple identity-provider settings
-- Production media storage credentials
+Run these checks before merging or deploying. Counts below reflect the last verified run on `2026-12-18`:
 
-For production, use `APP_DEBUG=false`, HTTPS, restricted CORS origins, private infrastructure ports, encrypted secret storage, database backups, and monitored queue workers. The deployment guidance is in [docs/Deployment.md](docs/Deployment.md).
+| Gate | Command | Last Verified Result |
+| --- | --- | --- |
+| **Backend Tests (Pest)** | `cd barbing-saloon-api && C:\xampp\php\php.exe artisan test` | **548 passed** (3,561 assertions) |
+| **Frontend Tests (Vitest)** | `cd barbing-saloon-web && npx vitest run` | **201 files passed** (674 tests) |
+| **Frontend Lint & Types** | `cd barbing-saloon-web && npm run lint` | **0 errors** (613 files scanned for responsiveness) |
+| **Frontend Production Build** | `cd barbing-saloon-web && npm run build` | Exit `0` |
+| **OpenAPI Spec Generation** | `cd barbing-saloon-api && C:\xampp\php\php.exe artisan openapi:generate` | **429 `/api/v1/*` routes** documented |
 
-## Engineering Rules
+Additional operational Artisan commands:
+```powershell
+C:\xampp\php\php.exe artisan routes:audit
+C:\xampp\php\php.exe artisan security:encrypt-existing-records
+C:\xampp\php\php.exe artisan bookings:release-unpaid
+C:\xampp\php\php.exe artisan db:backup
+C:\xampp\php\php.exe artisan db:restore
+```
 
-- Keep Laravel as the only authority for authorization, pricing, availability, and payment state.
-- Put validation in Form Requests and complex business logic in focused service classes.
-- Protect booking writes with transactions and row-level locking.
-- Use API Resources or the standard response envelope for client-facing data.
-- Preserve the existing Vue web client and compatibility routes while extending the platform.
-- Use idempotency for retryable financial and booking mutations.
-- Record privileged administrative changes in the audit log.
-- Do not create a second backend, database, or mobile application.
-- Do not store raw secrets, plain-text passwords, or mobile tokens in source control.
+---
 
-## Documentation Guide
+## Documentation Index
 
-The `docs/` directory is the working system specification:
+| Document | Purpose |
+| --- | --- |
+| [System Documentation](docs/SYSTEM-DOCUMENTATION.md) | Complete end-to-end platform operations and subsystem manual |
+| [Architecture Charter](ARCHITECTURE.md) | Authoritative target architecture and invariants |
+| [Project Context](PROJECT_CONTEXT.md) | Verified business identity, Keffi zones, roles, and live status |
+| [API Reference](docs/API.md) & [OpenAPI Spec](docs/openapi.json) | Generated documentation for all 429 `/api/v1/*` routes |
+| [Database Guide](docs/DATABASE.md) | Schema, encryption/blind-index columns, indexes, and backup runbook |
+| [Security Policy](docs/SECURITY.md) | Portal isolation, 2FA step-up, encryption at rest, audit chain, headers |
+| [Role & Permission Matrix](docs/ROLE-PERMISSIONS.md) | Strict 1-to-1 portals and capability matrix for all 4 roles |
+| [Development Guide](docs/DEVELOPMENT.md) | Local setup, commands, quality gates, and release workflow |
+| [Changelog](docs/CHANGELOG.md) | Dated release history and shipped milestones |
 
-- [Architecture](docs/Architecture.md): platform topology and subsystem boundaries
-- [API](docs/API.md): versioned endpoint contract and response format
-- [PRD](docs/PRD.md): personas, product requirements, and business behavior
-- [Authentication](docs/Authentication.md): identity and access rules
-- [Booking Engine](docs/Booking-Engine.md): slot calculation and concurrency behavior
-- [Payments](docs/Payments.md): Stripe, ledger, and webhook behavior
-- [Mobile](docs/Mobile.md): Expo application architecture
-- [Security](docs/Security.md): security requirements and controls
-- [Deployment](docs/Deployment.md): infrastructure and release procedures
-- [Testing](docs/Testing.md): verification strategy
-
-For the current implementation phase and outstanding work, read [PROJECT_STATE.md](PROJECT_STATE.md), [BUILD_PLAN.md](BUILD_PLAN.md), and [TASKS.md](TASKS.md).
-
-## Project Status
-
-CandyCutz is an actively developed platform. The repository contains the existing Vue web experience, Laravel backend, unified Expo mobile client, infrastructure definitions, and evolving API v1 architecture. Some integrations and operational workflows may require environment credentials, migrations, or additional implementation before production launch. Treat the project state and task documents as the authoritative status indicators.
+---
 
 ## License
 

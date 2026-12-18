@@ -1,0 +1,14 @@
+Service Name,Category,Description,Price (NGN),Duration (minutes),Active
+"Low Cut","Signature Haircuts","Hair cut short and even all over with the clippers, about the same length from front to back. Neat, simple and easy to keep.",1500,30,Yes
+"Skin Fade (Bald Fade)","Signature Haircuts","Sides and back shaved down to the skin at the bottom, then slowly getting longer going up, blending smoothly into the hair on top.",1500,40,Yes
+"Taper Fade","Signature Haircuts","Sides and back get gradually shorter toward the neck and around the ears, but are not shaved to the skin. A clean, softer blend with the top left longer.",1500,35,Yes
+"Afro (Shaped Afro)","Signature Haircuts","Hair on top kept full and round, with the hairline and edges cleaned up so the outline looks sharp and tidy.",1500,35,Yes
+"Mohawk","Signature Haircuts","Sides cut very short or faded, with a strip of longer hair left standing along the middle of the head from front to back.",1500,40,Yes
+"Children Haircut","Junior & Student Cuts","A neat, friendly haircut for children.",1000,25,Yes
+"Carving And Hair Trimming","Signature Haircuts","A light trim to keep your hair neat, plus carving: lines or patterns cut into the hair.",1500,35,Yes
+"Beards Shaving","Beard & Shave Lounge","Shaving your beard off for a clean, smooth face.",1500,25,Yes
+"Dye (Complete Hair Colour Change)","Special","Colouring all of your hair to a completely new colour, for example black, brown, gold or red.",8000,60,Yes
+"Hair Cut + Shave","Combo","A haircut and a beard shave in one visit.",3000,50,Yes
+"Hair Cut With Dye","Combo","A haircut and hair dye in one visit.",2000,60,Yes
+"Carving And Dye","Combo","Carved lines or patterns in your hair, plus dye.",1500,45,Yes
+"Home Services","Royal VIP Treatments","A barber comes to your home or location instead of you coming to the shop.",8000,90,Yes
