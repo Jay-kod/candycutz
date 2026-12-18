@@ -7,12 +7,14 @@ namespace App\Domain\Identity\Actions;
 use App\Domain\Identity\Services\ApiTokenIssuer;
 use App\Domain\Identity\Services\UsernameIdentityService;
 use App\Domain\Shared\Enums\UserRole;
+use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\Shared\Traits\HasAuditLog;
 use App\Events\UserRegistered;
 use App\Models\Address;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Crypto\BlindIndex;
+use App\Support\Errors\AuthException;
 use Exception;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Database\QueryException;
@@ -42,6 +44,7 @@ class SocialLogin
         $idToken = trim((string) ($data['id_token'] ?? ''));
         $accessToken = trim((string) ($data['access_token'] ?? ''));
         $deviceName = $data['device_name'] ?? 'web-client';
+        $portal = strtolower(trim((string) ($data['portal'] ?? '')));
 
         if ($idToken === '' && $accessToken === '') {
             throw new RuntimeException('Social ID token is required.');
@@ -117,6 +120,7 @@ class SocialLogin
                 $gender,
                 $bio,
                 $addressData,
+                $portal,
                 &$createdUser
             ): User {
                 $providerIdHash = BlindIndex::hash($providerId, 'user_provider_id');
@@ -147,6 +151,29 @@ class SocialLogin
                         }
 
                         $user = $emailUser;
+                    }
+                }
+
+                if (! $user && $portal !== '' && $portal !== 'customer') {
+                    throw AuthException::forbiddenPortal(
+                        'You do not have access to log in here.',
+                        ['portal' => $portal]
+                    );
+                }
+
+                if ($user && $portal !== '') {
+                    $userRole = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
+                    if ($userRole !== $portal) {
+                        AuditLogger::log('auth.portal_mismatch', 'Security', $user, [], [
+                            'portal' => $portal,
+                            'actual_role' => $userRole,
+                            'method' => 'social',
+                        ]);
+
+                        throw AuthException::forbiddenPortal(
+                            'You do not have access to log in here.',
+                            ['portal' => $portal]
+                        );
                     }
                 }
 
@@ -255,6 +282,22 @@ class SocialLogin
                 throw $exception;
             }
             $createdUser = false;
+        }
+
+        if ($portal !== '') {
+            $resolvedRole = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
+            if ($resolvedRole !== $portal) {
+                AuditLogger::log('auth.portal_mismatch', 'Security', $user, [], [
+                    'portal' => $portal,
+                    'actual_role' => $resolvedRole,
+                    'method' => 'social',
+                ]);
+
+                throw AuthException::forbiddenPortal(
+                    'You do not have access to log in here.',
+                    ['portal' => $portal]
+                );
+            }
         }
 
         if ($providerVerifiedEmail && $email !== '' && strcasecmp($user->email, $email) === 0 && ! $user->hasVerifiedEmail()) {

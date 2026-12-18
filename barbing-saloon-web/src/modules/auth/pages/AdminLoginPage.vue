@@ -84,7 +84,13 @@ import { useRoute, useRouter } from 'vue-router';
 import { object, string } from 'yup';
 import { useAuth } from '../composables/useAuth';
 import { useDemoLoginVisibility } from '../composables/useDemoLoginVisibility';
+import { useToast } from '@/core/composables/useToast';
 import { applyAuthFieldErrors } from '../utils/authErrorMapper';
+import {
+  isPortalForbiddenError,
+  handlePortalForbiddenRedirect,
+  normalizeUserRole,
+} from '../utils/portalAccess';
 import { DEMO_ACCOUNTS } from '../constants/demoAccounts';
 import AuthPortalShell from '../components/AuthPortalShell.vue';
 import DemoAccountSwitcher from '../components/DemoAccountSwitcher.vue';
@@ -94,9 +100,11 @@ const { brandName } = useBrandIdentity();
 
 const route = useRoute();
 const router = useRouter();
+const toast = useToast();
 const { auth, login, redirectAfterLogin, user, logout } = useAuth();
 
 const isSuperAdminPortal = computed(() => route?.path?.includes('superadmin') || false);
+const expectedPortal = computed(() => (isSuperAdminPortal.value ? 'super_admin' : 'admin'));
 const { demoLoginEnabled } = useDemoLoginVisibility(
   computed(() => (isSuperAdminPortal.value ? 'super_admin' : 'admin'))
 );
@@ -145,10 +153,10 @@ function cancel2fa() {
 }
 
 async function finishPortalRedirect() {
-  const role = user.value?.role?.value ?? user.value?.role;
-  if (role !== 'admin' && role !== 'super_admin') {
+  const role = normalizeUserRole(user.value);
+  if (role !== expectedPortal.value) {
     await logout();
-    generalError.value = 'Access denied. Only administrators can access this portal.';
+    generalError.value = await handlePortalForbiddenRedirect(router, toast);
     return;
   }
 
@@ -169,13 +177,17 @@ async function submitForm() {
       password.value === DEMO_MASK;
 
     if (isDemoSubmit) {
-      await auth.demoLogin(demoRoleSelected.value);
+      await auth.demoLogin(demoRoleSelected.value, expectedPortal.value);
       await finishPortalRedirect();
       return;
     }
 
     await schema.validate({ email: email.value, password: password.value }, { abortEarly: false });
-    const payload = await login({ email: email.value.trim(), password: password.value });
+    const payload = await login({
+      email: email.value.trim(),
+      password: password.value,
+      portal: expectedPortal.value,
+    });
 
     if (payload?.requires_2fa && payload?.challenge_token) {
       challengeToken.value = payload.challenge_token;
@@ -190,6 +202,11 @@ async function submitForm() {
         errors[item.path] = item.message;
       });
       loading.value = false;
+      return;
+    }
+
+    if (isPortalForbiddenError(error)) {
+      generalError.value = await handlePortalForbiddenRedirect(router, toast, error);
       return;
     }
 
@@ -208,9 +225,15 @@ async function submit2fa() {
     await auth.verifyLogin2fa({
       challenge_token: challengeToken.value,
       code: otpCode.value.trim(),
+      portal: expectedPortal.value,
     });
     await finishPortalRedirect();
   } catch (error) {
+    if (isPortalForbiddenError(error)) {
+      cancel2fa();
+      generalError.value = await handlePortalForbiddenRedirect(router, toast, error);
+      return;
+    }
     generalError.value = error?.message || 'Invalid 6-digit verification code.';
   } finally {
     loading.value = false;

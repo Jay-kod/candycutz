@@ -20,7 +20,7 @@
 
     <!-- Social Auth -->
     <div class="w-full">
-      <SocialAuthButtons label="Or continue with" button-text="Sign in with Google" />
+      <SocialAuthButtons label="Or continue with" button-text="Sign in with Google" portal="barber" />
     </div>
   </AuthPortalShell>
 </template>
@@ -31,7 +31,13 @@ import { useBrandIdentity } from '@/shared/composables/useBrandIdentity';
 import { useRouter } from 'vue-router';
 import { object, string } from 'yup';
 import { useAuth } from '../composables/useAuth';
+import { useToast } from '@/core/composables/useToast';
 import { applyAuthFieldErrors } from '../utils/authErrorMapper';
+import {
+  isPortalForbiddenError,
+  handlePortalForbiddenRedirect,
+  normalizeUserRole,
+} from '../utils/portalAccess';
 import AuthPortalShell from '../components/AuthPortalShell.vue';
 import AuthLoginForm from '../components/AuthLoginForm.vue';
 import SocialAuthButtons from '../components/SocialAuthButtons.vue';
@@ -39,7 +45,8 @@ import SocialAuthButtons from '../components/SocialAuthButtons.vue';
 const { brandName } = useBrandIdentity();
 
 const router = useRouter();
-const { login, redirectAfterLogin } = useAuth();
+const toast = useToast();
+const { auth, login, redirectAfterLogin } = useAuth();
 
 const email = ref('');
 const password = ref('');
@@ -69,7 +76,12 @@ async function submitForm() {
 
   try {
     await schema.validate({ email: email.value, password: password.value }, { abortEarly: false });
-    await login({ email: email.value.trim(), password: password.value });
+    await login({ email: email.value.trim(), password: password.value, portal: 'barber' });
+    if (auth?.user && normalizeUserRole(auth.user) !== 'barber') {
+      await auth.logout?.();
+      generalError.value = await handlePortalForbiddenRedirect(router, toast);
+      return;
+    }
     await router.push(redirectAfterLogin('/barber/dashboard'));
   } catch (error) {
     if (error.inner) {
@@ -77,6 +89,11 @@ async function submitForm() {
         errors[item.path] = item.message;
       });
       loading.value = false;
+      return;
+    }
+
+    if (isPortalForbiddenError(error)) {
+      generalError.value = await handlePortalForbiddenRedirect(router, toast, error);
       return;
     }
 

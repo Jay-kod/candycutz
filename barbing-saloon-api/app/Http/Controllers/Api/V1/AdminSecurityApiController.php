@@ -174,6 +174,7 @@ class AdminSecurityApiController
         $validated = $request->validate([
             'challenge_token' => ['required', 'string'],
             'code' => ['required', 'string', 'size:6'],
+            'portal' => ['nullable', 'string', 'in:customer,barber,admin,super_admin'],
         ]);
 
         $challengeKey = 'login_2fa_challenge:'.hash('sha256', $validated['challenge_token']);
@@ -199,6 +200,23 @@ class AdminSecurityApiController
 
         /** @var User $user */
         $user = User::with('barber')->findOrFail((int) $challenge['user_id']);
+        $role = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
+        $requestedPortal = strtolower(trim((string) ($validated['portal'] ?? $challenge['portal'] ?? '')));
+        if ($requestedPortal !== '' && $role !== $requestedPortal) {
+            AuditLogger::log('auth.portal_mismatch', 'Security', $user, [], [
+                'portal' => $requestedPortal,
+                'actual_role' => $role,
+                'method' => '2fa',
+            ]);
+
+            return ApiResponse::error(
+                'You do not have access to log in here.',
+                ['portal' => $requestedPortal],
+                403,
+                'AUTH_PORTAL_FORBIDDEN'
+            );
+        }
+
         $clientType = (string) ($challenge['client_type'] ?? 'web');
         $tokenName = (string) ($challenge['token_name'] ?? 'web:browser');
         $token = $this->tokenIssuer->issue($user, $tokenName, $clientType)->plainTextToken;

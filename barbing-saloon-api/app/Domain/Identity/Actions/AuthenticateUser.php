@@ -125,6 +125,20 @@ class AuthenticateUser
             );
         }
 
+        $requestedPortal = strtolower(trim((string) ($data['portal'] ?? '')));
+        if ($requestedPortal !== '' && $role !== $requestedPortal) {
+            AuditLogger::log('auth.portal_mismatch', 'Security', $user, [], [
+                'portal' => $requestedPortal,
+                'actual_role' => $role,
+                'method' => 'password',
+            ]);
+
+            throw AuthException::forbiddenPortal(
+                'You do not have access to log in here.',
+                ['portal' => $requestedPortal]
+            );
+        }
+
         $client = request()->header('X-Client')
             ?? (request()->header('X-Client-Type') === 'mobile' || request()->hasHeader('X-App-Version') ? 'mobile' : 'web');
         $deviceLabel = $data['device_name'] ?? ($data['device_id'] ?? ($client === 'mobile' ? 'mobile-device' : 'browser'));
@@ -144,6 +158,7 @@ class AuthenticateUser
                 'code_hash' => hash('sha256', $code),
                 'client_type' => $clientType,
                 'token_name' => $tokenName,
+                'portal' => $requestedPortal !== '' ? $requestedPortal : null,
                 'attempts' => 0,
             ], now()->addMinutes(10));
 

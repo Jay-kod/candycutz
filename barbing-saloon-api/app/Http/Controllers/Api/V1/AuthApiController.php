@@ -21,6 +21,7 @@ use App\Http\Resources\BarberResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Errors\AuthException;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
@@ -74,9 +75,11 @@ class AuthApiController
 
         $validated = $request->validate([
             'role' => ['required', 'string', 'in:customer,barber,admin,super_admin'],
+            'portal' => ['nullable', 'string', 'in:customer,barber,admin,super_admin'],
         ]);
 
         $role = $validated['role'];
+        $portal = strtolower(trim((string) ($validated['portal'] ?? '')));
         $globalEnabled = filter_var(Setting::getValue('demo_login_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
         $roleEnabled = filter_var(Setting::getValue("demo_login_{$role}_enabled", $globalEnabled ? '1' : '0'), FILTER_VALIDATE_BOOLEAN);
 
@@ -100,6 +103,22 @@ class AuthApiController
             return ApiResponse::error('No active demo account is available for this role.', [], 404, 'DEMO_ACCOUNT_MISSING');
         }
 
+        $actualRole = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
+        if ($portal !== '' && ($portal !== $role || $actualRole !== $portal)) {
+            AuditLogger::log('auth.portal_mismatch', 'Security', $user, [], [
+                'portal' => $portal,
+                'actual_role' => $actualRole,
+                'method' => 'demo',
+            ]);
+
+            return ApiResponse::error(
+                'You do not have access to log in here.',
+                ['portal' => $portal],
+                403,
+                'AUTH_PORTAL_FORBIDDEN'
+            );
+        }
+
         $client = $request->header('X-Client', 'web');
         $clientType = str_contains((string) $client, 'mobile') ? 'mobile' : 'web';
         $token = $tokenIssuer->issue($user, "{$clientType}:demo-{$role}", $clientType)->plainTextToken;
@@ -121,6 +140,7 @@ class AuthApiController
             'access_token' => ['nullable', 'required_without:id_token', 'string'],
             'device_name' => ['nullable', 'string', 'max:50'],
             'user_data' => ['nullable', 'array'],
+            'portal' => ['nullable', 'string', 'in:customer,barber,admin,super_admin'],
         ]);
 
         try {
@@ -132,6 +152,13 @@ class AuthApiController
                 'is_new_user' => (bool) ($payload['is_new_user'] ?? false),
                 'needs_phone' => (bool) ($payload['needs_phone'] ?? false),
             ], 'Social login successful');
+        } catch (AuthException $e) {
+            return ApiResponse::error(
+                $e->getMessage(),
+                $e->getDetails(),
+                $e->getErrorCode()->status(),
+                $e->getErrorCode()->value
+            );
         } catch (RuntimeException $e) {
             return ApiResponse::error($e->getMessage(), [], 400, 'SOCIAL_LOGIN_FAILED');
         } catch (\Throwable $e) {

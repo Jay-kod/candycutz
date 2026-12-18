@@ -242,6 +242,7 @@
         <SocialAuthButtons
           label="or sign up with"
           button-text="Sign up with Google"
+          portal="customer"
           :user-data="{ name: name.trim(), phone: phone.trim() }"
         />
 

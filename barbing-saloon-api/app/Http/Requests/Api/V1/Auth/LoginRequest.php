@@ -22,6 +22,7 @@ class LoginRequest extends FormRequest
             'identity' => ['nullable', 'string'],
             'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:50'],
+            'portal' => ['nullable', 'string', 'in:customer,barber,admin,super_admin'],
         ];
     }
 

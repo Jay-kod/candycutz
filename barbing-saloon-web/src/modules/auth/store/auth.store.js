@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { authApi } from '@/shared/api/old_authApi';
 import { resetNotifications } from '@/core/composables/useNotifications';
+import { normalizeUserRole, createPortalForbiddenError } from '../utils/portalAccess';
 import {
   getTabToken,
   setTabToken,
@@ -149,6 +150,21 @@ export const useAuthStore = defineStore('auth', {
       return this._readyPromise;
     },
 
+    assertPortalMatches(payloadUser, expectedPortal, token) {
+      const targetPortal = String(expectedPortal || '').trim().toLowerCase();
+      if (!targetPortal || !payloadUser) {
+        return;
+      }
+
+      if (normalizeUserRole(payloadUser) !== targetPortal) {
+        this.clearAuth('guest', { markLoggedOut: false });
+        if (token) {
+          authApi.logout(token).catch(() => {});
+        }
+        throw createPortalForbiddenError();
+      }
+    },
+
     async login(credentials) {
       const response = await authApi.login(credentials);
       const payload = response.data?.data ?? response.data;
@@ -159,22 +175,28 @@ export const useAuthStore = defineStore('auth', {
         throw new Error('Authentication response did not include a session token.');
       }
 
+      const resolvedUser = payload.user?.data ?? payload.user;
+      this.assertPortalMatches(resolvedUser, credentials?.portal, payload.token);
+
       this.setToken(payload.token);
-      this.setUser(payload.user?.data ?? payload.user);
+      this.setUser(resolvedUser);
       this.status = 'authenticated';
 
       return payload;
     },
 
-    async demoLogin(role) {
-      const response = await authApi.demoLogin(role);
+    async demoLogin(role, portal = null) {
+      const response = await authApi.demoLogin(role, portal);
       const payload = response.data?.data ?? response.data;
       if (!payload?.token) {
         throw new Error('Demo authentication response did not include a session token.');
       }
 
+      const resolvedUser = payload.user?.data ?? payload.user;
+      this.assertPortalMatches(resolvedUser, portal, payload.token);
+
       this.setToken(payload.token);
-      this.setUser(payload.user?.data ?? payload.user);
+      this.setUser(resolvedUser);
       this.status = 'authenticated';
 
       return payload;
@@ -187,8 +209,11 @@ export const useAuthStore = defineStore('auth', {
         throw new Error('Two-factor verification response did not include a session token.');
       }
 
+      const resolvedUser = payload.user?.data ?? payload.user;
+      this.assertPortalMatches(resolvedUser, data?.portal, payload.token);
+
       this.setToken(payload.token);
-      this.setUser(payload.user?.data ?? payload.user);
+      this.setUser(resolvedUser);
       this.status = 'authenticated';
 
       return payload;
@@ -201,8 +226,11 @@ export const useAuthStore = defineStore('auth', {
         throw new Error('Authentication response did not include a session token.');
       }
 
+      const resolvedUser = payload.user?.data ?? payload.user;
+      this.assertPortalMatches(resolvedUser, credentials?.portal, payload.token);
+
       this.setToken(payload.token);
-      this.setUser(payload.user?.data ?? payload.user);
+      this.setUser(resolvedUser);
       this.status = 'authenticated';
 
       return payload;

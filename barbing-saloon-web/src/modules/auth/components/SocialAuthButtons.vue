@@ -68,9 +68,15 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  portal: {
+    type: String,
+    default: '',
+  },
 });
 
-const { googleEnabled, socialBusy, socialError, googleSignIn } = useSocialAuth();
+const { googleEnabled, socialBusy, socialError, googleSignIn } = useSocialAuth({
+  portal: computed(() => props.portal),
+});
 const isGoogleVisible = computed(() => (googleEnabled ? googleEnabled.value !== false : true));
 const handleGoogleClick = () => {
   if (props.userData && Object.keys(props.userData).length > 0) {

@@ -1,7 +1,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { publicApi } from '@/shared/api/old_publicApi';
+import { useToast } from '@/core/composables/useToast';
 import { useAuth } from './useAuth';
+import { isPortalForbiddenError, handlePortalForbiddenRedirect } from '../utils/portalAccess';
 
 const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
 const APPLE_SCRIPT = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
@@ -11,9 +13,18 @@ const GOOGLE_EXTENDED_SCOPES = 'openid email profile https://www.googleapis.com/
 /** @type {any} */
 const win = typeof window !== 'undefined' ? window : {};
 
-export function useSocialAuth() {
+export function useSocialAuth(options = {}) {
   const router = useRouter();
+  const toast = useToast();
   const { socialLogin, redirectAfterLogin } = useAuth();
+  const portal = computed(() => {
+    const raw = typeof options?.portal === 'string'
+      ? options.portal
+      : typeof options?.portal?.value === 'string'
+        ? options.portal.value
+        : '';
+    return raw.trim();
+  });
 
   const googleClientId = ref('');
   const googleEnabled = ref(true);
@@ -267,16 +278,21 @@ export function useSocialAuth() {
     socialError.value = '';
     try {
       const payload = typeof tokenPayload === 'string'
-        ? { provider, id_token: tokenPayload, user_data: userData }
-        : { provider, ...tokenPayload, user_data: userData };
+        ? { provider, id_token: tokenPayload, user_data: userData, ...(portal.value ? { portal: portal.value } : {}) }
+        : { provider, ...tokenPayload, user_data: userData, ...(portal.value ? { portal: portal.value } : {}) };
       const authResult = await socialLogin(payload);
-      const destination = redirectAfterLogin('/customer/dashboard');
+      const fallbackDashboard = portal.value === 'barber' ? '/barber/dashboard' : '/customer/dashboard';
+      const destination = redirectAfterLogin(fallbackDashboard);
       if (authResult?.is_new_user && authResult?.needs_phone && destination === '/customer/dashboard') {
         await router.push({ path: '/customer/dashboard/profile', query: { complete: 'phone' } });
       } else {
         await router.push(destination);
       }
     } catch (error) {
+      if (isPortalForbiddenError(error)) {
+        socialError.value = await handlePortalForbiddenRedirect(router, toast, error);
+        return;
+      }
       socialError.value = extractErrorMessage(
         error,
         'Could not sign you in with this provider. Please try again.'
@@ -345,9 +361,14 @@ export function useSocialAuth() {
         provider: 'apple',
         id_token: idToken,
         user_data: { name },
+        ...(portal.value ? { portal: portal.value } : {}),
       });
       await router.push(redirectAfterLogin());
     } catch (error) {
+      if (isPortalForbiddenError(error)) {
+        socialError.value = await handlePortalForbiddenRedirect(router, toast, error);
+        return;
+      }
       if (error?.error !== 'user_cancelled') {
         socialError.value = 'Could not sign you in with Apple. Please try again.';
       }

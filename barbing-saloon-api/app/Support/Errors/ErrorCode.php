@@ -17,6 +17,7 @@ enum ErrorCode: string
     case AUTH_SOCIAL_VERIFICATION_FAILED = 'AUTH_SOCIAL_VERIFICATION_FAILED';
     case AUTH_SOCIAL_EMAIL_UNVERIFIED = 'AUTH_SOCIAL_EMAIL_UNVERIFIED';
     case AUTH_SOCIAL_LINK_FORBIDDEN = 'AUTH_SOCIAL_LINK_FORBIDDEN';
+    case AUTH_PORTAL_FORBIDDEN = 'AUTH_PORTAL_FORBIDDEN';
     case AUTH_RATE_LIMITED = 'AUTH_RATE_LIMITED';
 
     // Rate Limiting & Validation
@@ -73,7 +74,8 @@ enum ErrorCode: string
             self::AUTH_ACCOUNT_SUSPENDED,
             self::AUTH_FORBIDDEN_ROLE,
             self::AUTH_FORBIDDEN_POLICY,
-            self::AUTH_SOCIAL_LINK_FORBIDDEN => 403,
+            self::AUTH_SOCIAL_LINK_FORBIDDEN,
+            self::AUTH_PORTAL_FORBIDDEN => 403,
 
             self::AUTH_SOCIAL_VERIFICATION_FAILED,
             self::AUTH_SOCIAL_EMAIL_UNVERIFIED,
@@ -129,7 +131,8 @@ enum ErrorCode: string
             self::AUTH_FORBIDDEN_POLICY,
             self::AUTH_SOCIAL_VERIFICATION_FAILED,
             self::AUTH_SOCIAL_EMAIL_UNVERIFIED,
-            self::AUTH_SOCIAL_LINK_FORBIDDEN => 'auth',
+            self::AUTH_SOCIAL_LINK_FORBIDDEN,
+            self::AUTH_PORTAL_FORBIDDEN => 'auth',
 
             self::AUTH_RATE_LIMITED,
             self::RATE_LIMITED => 'rate_limit',
@@ -195,6 +198,7 @@ enum ErrorCode: string
             self::AUTH_SOCIAL_VERIFICATION_FAILED,
             self::AUTH_SOCIAL_EMAIL_UNVERIFIED,
             self::AUTH_SOCIAL_LINK_FORBIDDEN,
+            self::AUTH_PORTAL_FORBIDDEN,
             self::AUTH_RATE_LIMITED,
             self::RATE_LIMITED,
             self::BOOKING_INVALID_TRANSITION,
@@ -255,6 +259,7 @@ enum ErrorCode: string
             self::AUTH_FORBIDDEN_ROLE,
             self::AUTH_FORBIDDEN_POLICY,
             self::AUTH_SOCIAL_LINK_FORBIDDEN,
+            self::AUTH_PORTAL_FORBIDDEN,
             self::BOOKING_INVALID_TRANSITION,
             self::IDEMPOTENCY_KEY_REUSED,
             self::PAYMENT_WEBHOOK_SIGNATURE_INVALID,
@@ -295,6 +300,7 @@ enum ErrorCode: string
             self::AUTH_SOCIAL_VERIFICATION_FAILED => 'Social authentication failed. Please try again.',
             self::AUTH_SOCIAL_EMAIL_UNVERIFIED => 'Social account email is not verified.',
             self::AUTH_SOCIAL_LINK_FORBIDDEN => 'Cannot link social provider to this account.',
+            self::AUTH_PORTAL_FORBIDDEN => 'You do not have access to log in here.',
             self::AUTH_RATE_LIMITED => 'Too many login attempts. Please wait before trying again.',
             self::RATE_LIMITED => 'Too many requests. Please slow down.',
             self::VALIDATION_FAILED => 'The submitted data was invalid.',
@@ -339,6 +345,7 @@ enum ErrorCode: string
             self::AUTH_SOCIAL_VERIFICATION_FAILED => 'Provider token rejected. Check client ids/JWKS reachability.',
             self::AUTH_SOCIAL_EMAIL_UNVERIFIED => 'Provider claims email is not verified.',
             self::AUTH_SOCIAL_LINK_FORBIDDEN => 'Refused auto-link to high-privilege account.',
+            self::AUTH_PORTAL_FORBIDDEN => 'Cross-portal login rejected; user attempted to sign in on the wrong portal login page.',
             self::AUTH_RATE_LIMITED,
             self::RATE_LIMITED => 'Limiter name is in context.limiter.',
             self::VALIDATION_FAILED => 'Field errors in details.field_errors. Frequent on one field = client/contract drift.',
