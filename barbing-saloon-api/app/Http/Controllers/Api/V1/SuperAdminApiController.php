@@ -25,9 +25,17 @@ class SuperAdminApiController
         return ApiResponse::success($dashboardService->dashboard(), 'Dashboard loaded');
     }
 
-    public function users(ManageUsers $manageUsers): JsonResponse
+    public function users(Request $request, ManageUsers $manageUsers): JsonResponse
     {
-        $users = $manageUsers->listUsers();
+        $role = $request->query('role');
+        $search = $request->query('search');
+        $perPage = $request->integer('per_page', 15);
+
+        $users = $manageUsers->listUsers(
+            is_string($role) ? $role : null,
+            is_string($search) ? $search : null,
+            $perPage
+        );
         $users->setCollection($users->getCollection()->map(
             fn (User $user): User => $user
         ));
@@ -79,8 +87,17 @@ class SuperAdminApiController
         return ApiResponse::success(new UserResource($reset), 'User password reset successfully');
     }
 
-    public function deleteUser(User $user, ManageUsers $manageUsers): JsonResponse
+    public function deleteUser(User $user, Request $request, ManageUsers $manageUsers): JsonResponse
     {
+        if ((int) $request->user()?->id === (int) $user->id) {
+            return ApiResponse::error(
+                'You cannot delete your own active Super Admin account.',
+                [],
+                422,
+                'SELF_DELETE_FORBIDDEN'
+            );
+        }
+
         $userId = $user->id;
         $manageUsers->deleteUser($user);
         AuditLogger::log('user_deleted', 'SuperAdmin', null, [], [], 'User', $userId);

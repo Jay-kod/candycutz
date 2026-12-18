@@ -55,7 +55,7 @@
       <!-- Action Buttons -->
       <div class="flex flex-wrap items-center gap-2.5 justify-end">
         <router-link 
-          to="/admin/barbers/new" 
+          :to="portalPath('barbers/new')" 
           class="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-admin to-admin-light px-3.5 py-2 text-xs font-bold text-obsidian shadow-[0_4px_15px_rgba(255,103,0,0.25)] hover:shadow-[0_6px_20px_rgba(255,103,0,0.4)] transition-all group"
         >
           <UserPlusIcon class="h-4 w-4 group-hover:scale-110 transition-transform" />
@@ -63,7 +63,7 @@
         </router-link>
 
         <router-link 
-          to="/admin/walk-in" 
+          :to="portalPath('walk-in')" 
           class="flex items-center justify-center gap-1.5 rounded-xl bg-theme-bg border border-theme-border px-3.5 py-2 text-xs font-bold text-theme-text hover:bg-theme-surface-hover hover:border-theme-border transition-all group"
         >
           <span>Walk-In Desk</span>
@@ -87,6 +87,9 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 import { 
   ScissorsIcon,
   MagnifyingGlassIcon,

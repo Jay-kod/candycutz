@@ -26,6 +26,22 @@
           <span>{{ statusPresentation.label }}</span>
         </div>
 
+        <RouterLink
+          to="/superadmin/walk-in"
+          class="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs sm:text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-500 hover:text-white dark:text-rose-400"
+        >
+          <PlusIcon class="h-4 w-4" />
+          <span>New Walk-In</span>
+        </RouterLink>
+
+        <RouterLink
+          to="/superadmin/payments"
+          class="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white dark:text-emerald-400"
+        >
+          <CreditCardIcon class="h-4 w-4" />
+          <span>Payments</span>
+        </RouterLink>
+
         <button
           type="button"
           @click="$emit('refresh')"
@@ -46,7 +62,8 @@
 
 <script setup>
 import { computed } from 'vue';
-import { ArrowPathIcon } from '@heroicons/vue/24/outline';
+import { RouterLink } from 'vue-router';
+import { ArrowPathIcon, PlusIcon, CreditCardIcon } from '@heroicons/vue/24/outline';
 
 const props = defineProps({
   isRefreshing: {

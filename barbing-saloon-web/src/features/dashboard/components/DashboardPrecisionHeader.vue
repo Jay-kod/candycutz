@@ -71,7 +71,7 @@
 
       <!-- New Walk-In CTA -->
       <RouterLink
-        to="/admin/walk-in"
+        :to="portalPath('walk-in')"
         class="inline-flex items-center min-h-[40px] xs:min-h-[44px] gap-1.5 rounded-lg border border-orange-200 dark:border-admin/40 bg-orange-50 dark:bg-admin/15 hover:bg-admin hover:text-white text-xs font-semibold text-orange-700 dark:text-admin px-3.5 py-2 transition-all active:scale-95 shadow-sm group"
       >
         <PlusIcon class="h-3.5 w-3.5 text-admin-dark dark:text-admin-light group-hover:text-theme-text transition-colors" />
@@ -89,6 +89,9 @@ import {
 } from '@heroicons/vue/24/outline';
 import { useAuthStore } from '@/modules/auth/store/auth.store';
 import { useConnectionStatus } from '@/core/composables/useConnectionStatus';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 const props = defineProps({
   systemHealth: { type: Object, default: () => ({}) },

@@ -11,7 +11,7 @@
             :existing-services="services"
             @imported="loadServices(true)"
           />
-          <router-link to="/admin/service-categories" class="rounded-xl border border-theme-border px-4 py-2 text-sm font-bold text-theme-text transition hover:bg-theme-surface">
+          <router-link :to="portalPath('service-categories')" class="rounded-xl border border-theme-border px-4 py-2 text-sm font-bold text-theme-text transition hover:bg-theme-surface">
             Manage service categories
           </router-link>
         </div>
@@ -61,6 +61,7 @@
 
 <script setup>
 import { onMounted } from 'vue';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import BulkServiceImport from '@/features/services/components/BulkServiceImport.vue';
 import ServicesHeader from '@/features/services/components/ServicesHeader.vue';
@@ -69,6 +70,8 @@ import ServicesFilters from '@/features/services/components/ServicesFilters.vue'
 import ServicesGrid from '@/features/services/components/ServicesGrid.vue';
 import ServicesSkeleton from '@/features/services/components/ServicesSkeleton.vue';
 import { useAdminServices } from '@/features/services/composables/useAdminServices';
+
+const { portalPath } = usePortalPrefix();
 
 const {
   services,

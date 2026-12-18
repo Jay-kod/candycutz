@@ -56,7 +56,7 @@
       <!-- Floating Top-Right Action Controls -->
       <div class="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5 bg-theme-surface/80 backdrop-blur-md rounded-xl p-1 border border-theme-border opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
         <router-link 
-          :to="`/admin/services/${service.id}/edit`" 
+          :to="portalPath(`services/${service.id}/edit`)" 
           class="p-1.5 rounded-lg text-theme-text-muted hover:text-theme-text hover:bg-theme-surface-subtle transition-colors" 
           title="Edit Service Details"
         >
@@ -176,7 +176,7 @@
           </div>
 
           <router-link 
-            :to="`/admin/services/${service.id}/edit`" 
+            :to="portalPath(`services/${service.id}/edit`)" 
             class="flex items-center justify-center h-8 w-8 rounded-lg bg-theme-surface-subtle border border-theme-border text-theme-text-muted hover:text-theme-text hover:bg-theme-border/20 hover:border-admin/40 transition-all"
             title="Edit"
           >
@@ -202,6 +202,9 @@ import {
   TrashIcon
 } from '@heroicons/vue/24/outline';
 import { getStorageUrl } from '@/core/utils/url';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 const props = defineProps({
   service: {

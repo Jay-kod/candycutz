@@ -58,7 +58,7 @@
       <!-- Action Buttons -->
       <div class="flex flex-wrap items-center gap-2.5 justify-end">
         <router-link 
-          to="/admin/services/new" 
+          :to="portalPath('services/new')" 
           class="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-admin via-amber-500 to-amber-400 px-4 py-2.5 text-xs font-bold text-obsidian shadow-[0_4px_15px_rgba(255,103,0,0.25)] hover:shadow-[0_6px_20px_rgba(255,103,0,0.4)] transition-all group shrink-0"
         >
           <PlusIcon class="h-4 w-4 group-hover:rotate-90 transition-transform duration-300" />
@@ -93,6 +93,9 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 import { 
   SparklesIcon,
   MagnifyingGlassIcon,

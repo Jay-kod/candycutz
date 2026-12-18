@@ -25,7 +25,7 @@
 
       <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
         <RouterLink
-          to="/admin/appointments"
+          :to="portalPath('appointments')"
           class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white dark:text-slate-950 font-semibold text-xs px-3.5 py-2 shadow-sm transition-all hover:scale-[1.02] active:scale-95"
         >
           <span>Review Queue</span>
@@ -44,7 +44,7 @@
       <span class="font-medium">All appointments are up to date &bull; No pending approvals in queue</span>
     </div>
     <RouterLink
-      to="/admin/walk-in"
+      :to="portalPath('walk-in')"
       class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 shrink-0"
     >
       <span>+ Fast Walk-In</span>
@@ -56,6 +56,9 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { ExclamationTriangleIcon, CheckCircleIcon, ArrowRightIcon } from '@heroicons/vue/24/outline';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 const props = defineProps({
   stats: {

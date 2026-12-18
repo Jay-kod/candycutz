@@ -54,7 +54,7 @@
             <p class="text-[11px] text-theme-muted">Manage individual barber profiles, specialties, and schedules.</p>
           </div>
           <router-link 
-            to="/admin/barbers" 
+            :to="portalPath('barbers')" 
             class="shrink-0 text-xs font-bold px-3 py-1.5 rounded-lg bg-theme-surface-subtle border border-theme-border text-admin-dark dark:text-admin-light hover:bg-admin/10 transition-all"
           >
             Barber Roster →
@@ -106,6 +106,9 @@ import {
   UserGroupIcon, 
   SparklesIcon 
 } from '@heroicons/vue/24/outline';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 defineProps({
   content: {

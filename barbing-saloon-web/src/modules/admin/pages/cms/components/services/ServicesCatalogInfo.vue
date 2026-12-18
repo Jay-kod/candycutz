@@ -52,7 +52,7 @@
           <p class="text-[11px] text-theme-muted mt-1">Jump to the full Services Catalog Manager.</p>
         </div>
         <router-link
-          to="/admin/services"
+          :to="portalPath('services')"
           class="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-admin to-admin-light px-4 py-2.5 text-xs font-bold text-obsidian shadow-lg hover:shadow-[0_4px_20px_rgba(255,103,0,0.4)] transition-all"
         >
           <span>Open Catalog Manager</span>
@@ -68,6 +68,9 @@ import {
   ScissorsIcon, 
   ArrowTopRightOnSquareIcon 
 } from '@heroicons/vue/24/outline';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 defineProps({
   services: {

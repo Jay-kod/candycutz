@@ -12,14 +12,14 @@
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <router-link
-            to="/admin/gallery-categories"
+            :to="portalPath('gallery-categories')"
             class="inline-flex items-center gap-2 rounded-xl border border-theme-border bg-theme-surface-subtle px-4 py-2.5 text-xs font-bold text-theme-text transition hover:border-admin/40 hover:bg-theme-surface"
           >
             <span>Gallery Categories</span>
             <span class="text-admin font-normal">→</span>
           </router-link>
           <router-link
-            to="/admin/services"
+            :to="portalPath('services')"
             class="inline-flex items-center gap-2 rounded-xl border border-theme-border bg-theme-surface-subtle px-4 py-2.5 text-xs font-bold text-theme-text transition hover:border-admin/40 hover:bg-theme-surface"
           >
             All Services
@@ -199,6 +199,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import CategoryIcon from '@/shared/ui/CategoryIcon.vue';
 import CategoryIconPicker from '@/shared/ui/CategoryIconPicker.vue';
@@ -210,6 +211,7 @@ import { usePublicContentStore } from '@/core/stores/publicContent.store';
 
 const toast = useToast();
 const { confirm } = useConfirm();
+const { portalPath } = usePortalPrefix();
 const publicStore = usePublicContentStore();
 
 function extractErrorMessage(error, fallback) {

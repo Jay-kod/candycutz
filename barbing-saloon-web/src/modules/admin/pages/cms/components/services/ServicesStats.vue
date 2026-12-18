@@ -35,7 +35,7 @@
       </div>
       <div class="mt-3 flex items-center justify-between text-[11px] text-theme-muted relative z-10 pt-2 border-t border-theme-border">
         <span class="truncate">Bookable on Public Menu</span>
-        <router-link to="/admin/services" class="text-emerald-700 dark:text-emerald-400 hover:underline">Manage →</router-link>
+        <router-link :to="portalPath('services')" class="text-emerald-700 dark:text-emerald-400 hover:underline">Manage →</router-link>
       </div>
     </div>
 
@@ -71,7 +71,7 @@
         <span class="font-display text-2xl font-bold text-theme-text tracking-tight truncate">Grooming Hero</span>
       </div>
       <div class="mt-3 flex items-center justify-between text-[11px] text-theme-muted relative z-10 pt-2 border-t border-theme-border">
-        <router-link to="/admin/websites/heroes" class="text-sky-700 dark:text-sky-400 hover:underline">Page Heroes Studio →</router-link>
+        <router-link :to="portalPath('websites/heroes')" class="text-sky-700 dark:text-sky-400 hover:underline">Page Heroes Studio →</router-link>
         <span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>
       </div>
     </div>
@@ -80,6 +80,9 @@
 
 <script setup>
 import { computed } from 'vue';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 import { 
   SparklesIcon, 
   ScissorsIcon, 

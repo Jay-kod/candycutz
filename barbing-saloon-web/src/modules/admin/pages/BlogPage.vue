@@ -48,6 +48,7 @@
 <script setup>
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import { useAdminBlog } from '../composables/useAdminBlog';
 import BlogHeader from '../components/blog/BlogHeader.vue';
@@ -57,6 +58,7 @@ import BlogGrid from '../components/blog/BlogGrid.vue';
 import BlogSkeleton from '../components/blog/BlogSkeleton.vue';
 
 const router = useRouter();
+const { portalPath } = usePortalPrefix();
 
 const {
   loading,
@@ -85,9 +87,9 @@ const hasActiveFilters = computed(() => {
 
 function openEditor(post = null) {
   if (post && post.id) {
-    router.push(`/admin/blog/${post.id}/edit`);
+    router.push(portalPath(`blog/${post.id}/edit`));
   } else {
-    router.push('/admin/blog/new');
+    router.push(portalPath('blog/new'));
   }
 }
 

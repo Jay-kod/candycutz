@@ -53,7 +53,7 @@
 
       <!-- Direct Link to Services Management -->
       <router-link
-        to="/admin/services"
+        :to="portalPath('services')"
         class="flex items-center justify-center gap-1.5 rounded-xl bg-theme-surface-subtle border border-theme-border px-3.5 py-2.5 text-xs font-bold text-theme-text hover:bg-theme-surface-subtle hover:border-theme-border transition-all group"
         title="Manage individual services, pricing and images"
       >
@@ -91,6 +91,9 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 import { 
   SparklesIcon, 
   ArrowTopRightOnSquareIcon, 

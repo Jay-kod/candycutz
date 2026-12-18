@@ -29,7 +29,7 @@
           Reset Filters
         </button>
         <router-link 
-          to="/admin/barbers/new" 
+          :to="portalPath('barbers/new')" 
           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-admin to-admin-light text-xs font-bold text-obsidian shadow-md hover:shadow-lg transition-all"
         >
           <UserPlusIcon class="h-4 w-4" />
@@ -43,6 +43,9 @@
 <script setup>
 import BarberCard from './BarberCard.vue';
 import { ScissorsIcon, UserPlusIcon } from '@heroicons/vue/24/outline';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 defineProps({
   barbers: {

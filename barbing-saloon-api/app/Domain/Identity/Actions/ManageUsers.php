@@ -19,11 +19,27 @@ class ManageUsers
     /**
      * @return LengthAwarePaginator<int, User>
      */
-    public function listUsers(): LengthAwarePaginator
+    public function listUsers(?string $role = null, ?string $search = null, int $perPage = 15): LengthAwarePaginator
     {
         Gate::authorize('manage-users');
 
-        return User::latest()->paginate(15);
+        $perPage = max(1, min($perPage, 200));
+        $query = User::query();
+
+        if ($role && $role !== 'all') {
+            $query->where('role', $role);
+        }
+
+        if ($search && trim($search) !== '') {
+            $term = trim($search);
+            $query->where(function ($q) use ($term): void {
+                $q->where('name', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%")
+                    ->orWhere('username', 'like', "%{$term}%");
+            });
+        }
+
+        return $query->latest()->paginate($perPage);
     }
 
     /**

@@ -1,10 +1,12 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
 import { useToast } from '@/core/composables/useToast';
 import api from '@/shared/api/client';
 
 export function useBarberForm(barberId) {
   const router = useRouter();
+  const { portalPath } = usePortalPrefix();
   const toast = useToast();
   const isEditing = computed(() => !!barberId);
   const loadingData = ref(false);
@@ -51,7 +53,7 @@ export function useBarberForm(barberId) {
         };
       } else {
         toast.error('Barber not found');
-        router.push('/admin/barbers');
+        router.push(portalPath('barbers'));
       }
     } catch (error) {
       toast.error('Failed to load barber details');
@@ -72,7 +74,7 @@ export function useBarberForm(barberId) {
         await api.post('/v1/admin/barbers', form.value);
         toast.success('Barber added to team successfully!');
       }
-      router.push('/admin/barbers');
+      router.push(portalPath('barbers'));
     } catch (error) {
       if (error.response?.status === 409) {
         toast.error('A user with this email already exists');

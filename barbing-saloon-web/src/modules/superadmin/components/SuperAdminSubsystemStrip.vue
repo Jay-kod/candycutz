@@ -54,7 +54,7 @@
 
       <!-- 2. Resend / Mail Breaker -->
       <RouterLink
-        to="/superadmin/resend"
+        to="/superadmin/brevo"
         class="group flex flex-col justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3.5 transition-colors hover:border-rose-500/40"
         :class="getCardBorderClass(resendState)"
       >

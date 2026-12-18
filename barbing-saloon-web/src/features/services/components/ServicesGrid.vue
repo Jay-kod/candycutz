@@ -27,7 +27,7 @@
         </button>
 
         <router-link
-          to="/admin/services/new"
+          :to="portalPath('services/new')"
           class="rounded-xl px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-admin to-amber-500 text-obsidian shadow-[0_4px_15px_rgba(255,103,0,0.3)] hover:shadow-[0_6px_20px_rgba(255,103,0,0.4)] transition-all flex items-center gap-1.5"
         >
           <PlusIcon class="h-4 w-4" />
@@ -55,8 +55,11 @@
 
 <script setup>
 import { computed } from 'vue';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
 import { SparklesIcon, PlusIcon } from '@heroicons/vue/24/outline';
 import ServiceCard from './ServiceCard.vue';
+
+const { portalPath } = usePortalPrefix();
 
 const props = defineProps({
   services: {

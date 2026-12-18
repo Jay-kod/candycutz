@@ -116,6 +116,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
 import { CheckIcon, PhotoIcon } from '@heroicons/vue/24/outline';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import client from '@/shared/api/client';
@@ -132,6 +133,7 @@ const SUPPORTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 const router = useRouter();
 const route = useRoute();
+const { portalPath } = usePortalPrefix();
 const toast = useToast();
 const isEditing = computed(() => Boolean(route.params.id));
 const loading = ref(Boolean(route.params.id));
@@ -247,7 +249,7 @@ async function loadPost() {
     const post = posts.find((item) => String(item.id) === String(route.params.id));
     if (!post) {
       toast.error('Article not found');
-      router.push('/admin/blog');
+      router.push(portalPath('blog'));
       return;
     }
 
@@ -294,7 +296,7 @@ async function savePost() {
       await client.post('/admin/blog', formData);
       toast.success('Article created successfully');
     }
-    router.push('/admin/blog');
+    router.push(portalPath('blog'));
   } catch (err) {
     console.error('[BlogEditor] Failed to save post:', err);
     toast.error(err.response?.data?.message || err.response?.data?.error || err.message || 'Failed to save article');

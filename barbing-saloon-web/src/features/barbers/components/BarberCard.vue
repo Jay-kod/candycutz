@@ -40,7 +40,7 @@
       <!-- Quick Action Buttons -->
       <div class="flex items-center gap-1 bg-theme-surface rounded-xl p-1 border border-theme-border opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
         <router-link 
-          :to="`/admin/barbers/${barber.id}/edit`" 
+          :to="portalPath(`barbers/${barber.id}/edit`)" 
           class="p-1.5 rounded-lg text-theme-text-muted hover:text-theme-text hover:bg-theme-border/50 transition-colors" 
           title="Edit Barber"
         >
@@ -120,6 +120,9 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { getStorageUrl } from '@/core/utils/url';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 import { 
   EnvelopeIcon, 
   SparklesIcon, 

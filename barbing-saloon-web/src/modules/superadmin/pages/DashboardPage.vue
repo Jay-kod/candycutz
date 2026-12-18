@@ -83,7 +83,13 @@
         <!-- Telemetry & Circuit Breakers Cockpit Strip -->
         <SuperAdminSubsystemStrip :subsystems="dashboard.subsystems" />
 
-        <!-- Executive KPI Cards -->
+        <!-- Live Security Posture & Control Plane Bar -->
+        <SuperAdminSecurityPostureBar
+          v-if="securityStatus"
+          :security-status="securityStatus"
+        />
+
+        <!-- Executive Platform Account KPI Cards -->
         <div class="grid gap-3 sm:gap-4 grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           <StatCard
             v-for="card in kpiCards"
@@ -96,14 +102,84 @@
           />
         </div>
 
-        <!-- Telemetry & Controls Grid -->
-        <div class="grid gap-6 lg:grid-cols-3">
+        <!-- Full Salon Operations & Revenue Command Section (Admin Dashboard Parity) -->
+        <div v-if="operationsData" class="space-y-4 pt-2 border-t border-[var(--color-border)]">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <p class="text-[11px] uppercase tracking-[0.2em] font-bold text-rose-500">
+                Live Salon Operations
+              </p>
+              <h2 class="font-display text-xl sm:text-2xl font-bold text-[var(--color-text-primary)]">
+                Revenue, Bookings &amp; Chair Activity
+              </h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <RouterLink
+                to="/superadmin/payments"
+                class="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-1.5 font-semibold text-[var(--color-text-secondary)] hover:border-rose-500/40 hover:text-rose-500 transition-colors"
+              >
+                Payments Ledger
+              </RouterLink>
+              <RouterLink
+                to="/superadmin/appointments"
+                class="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-1.5 font-semibold text-[var(--color-text-secondary)] hover:border-rose-500/40 hover:text-rose-500 transition-colors"
+              >
+                All Appointments
+              </RouterLink>
+              <RouterLink
+                to="/superadmin/reports"
+                class="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-1.5 font-semibold text-[var(--color-text-secondary)] hover:border-rose-500/40 hover:text-rose-500 transition-colors"
+              >
+                Reports
+              </RouterLink>
+            </div>
+          </div>
+
+          <UrgentActionBanner :stats="operationsData.stats" />
+
+          <DashboardPrecisionKpis
+            :stats="operationsData.stats"
+            :revenue="operationsData.revenue"
+            :revenue-trend="operationsData.revenue_trend"
+            :booking-trend="operationsData.booking_trend"
+          />
+
+          <DashboardPrecisionRevenueCharts
+            :revenue-trend="operationsData.revenue_trend"
+            :thirty-day-trend="operationsData.thirty_day_trend"
+            :monthly-revenue-trend="operationsData.monthly_revenue_trend"
+            :booking-trend="operationsData.booking_trend"
+            :stats="operationsData.stats"
+            :revenue="operationsData.revenue"
+          />
+
+          <DashboardPrecisionFunnelAndStatus
+            :stats="operationsData.stats"
+            :status-breakdown="operationsData.status_breakdown"
+          />
+
+          <DashboardRecentBookingsTable
+            :appointments="operationsData.recent_appointments"
+            :loading="isRefreshing"
+          />
+
+          <DashboardPrecisionBottomCards
+            :stats="operationsData.stats"
+            :top-services="operationsData.top_services"
+            :top-barbers="operationsData.top_barbers"
+            :recent-appointments="operationsData.recent_appointments"
+            :hourly-distribution="operationsData.hourly_distribution"
+          />
+        </div>
+
+        <!-- Telemetry & Full System Control Grid -->
+        <div class="grid gap-6 lg:grid-cols-3 pt-2 border-t border-[var(--color-border)]">
           <!-- Role Distribution -->
           <div class="lg:col-span-2">
             <SuperAdminRoleDistribution :stats="dashboard.stats" />
           </div>
 
-          <!-- Quick Governance Actions -->
+          <!-- Full System Control Hub -->
           <div>
             <SuperAdminQuickActions />
           </div>
@@ -126,9 +202,16 @@ import { superadminApi } from '@/shared/api/old_superadminApi';
 import StatCard from '@/shared/ui/StatCard.vue';
 import SuperAdminCommandBanner from '../components/SuperAdminCommandBanner.vue';
 import SuperAdminSubsystemStrip from '../components/SuperAdminSubsystemStrip.vue';
+import SuperAdminSecurityPostureBar from '../components/SuperAdminSecurityPostureBar.vue';
 import SuperAdminRoleDistribution from '../components/SuperAdminRoleDistribution.vue';
 import SuperAdminQuickActions from '../components/SuperAdminQuickActions.vue';
 import SuperAdminAuditTable from '../components/SuperAdminAuditTable.vue';
+import UrgentActionBanner from '@/features/dashboard/components/UrgentActionBanner.vue';
+import DashboardPrecisionKpis from '@/features/dashboard/components/DashboardPrecisionKpis.vue';
+import DashboardPrecisionRevenueCharts from '@/features/dashboard/components/DashboardPrecisionRevenueCharts.vue';
+import DashboardPrecisionFunnelAndStatus from '@/features/dashboard/components/DashboardPrecisionFunnelAndStatus.vue';
+import DashboardRecentBookingsTable from '@/features/dashboard/components/DashboardRecentBookingsTable.vue';
+import DashboardPrecisionBottomCards from '@/features/dashboard/components/DashboardPrecisionBottomCards.vue';
 import {
   UsersIcon,
   UserGroupIcon,
@@ -137,6 +220,8 @@ import {
 } from '@heroicons/vue/24/outline';
 
 const dashboard = ref({ stats: {}, recent_logs: [] });
+const operationsData = ref(null);
+const securityStatus = ref(null);
 const loading = ref(true);
 const isRefreshing = ref(false);
 const hasDashboardData = ref(false);
@@ -217,10 +302,24 @@ const loadData = async () => {
   isRefreshing.value = true;
   loadError.value = false;
   try {
-    const response = await superadminApi.dashboard();
+    const opsPromise = typeof superadminApi.operationsDashboard === 'function'
+      ? Promise.resolve(superadminApi.operationsDashboard()).catch(() => null)
+      : Promise.resolve(null);
+    const secPromise = typeof superadminApi.securityStatus === 'function'
+      ? Promise.resolve(superadminApi.securityStatus()).catch(() => null)
+      : Promise.resolve(null);
+
+    const [response, opsRes, secRes] = await Promise.all([
+      superadminApi.dashboard(),
+      opsPromise,
+      secPromise,
+    ]);
+
     const data = response.data?.data;
     if (!data) throw new Error('Dashboard response did not contain data.');
     dashboard.value = data;
+    operationsData.value = opsRes?.data?.data || null;
+    securityStatus.value = secRes?.data?.data || null;
     hasDashboardData.value = true;
     lastUpdatedAt.value = new Date();
   } catch (err) {

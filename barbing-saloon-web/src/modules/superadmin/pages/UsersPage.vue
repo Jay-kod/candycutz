@@ -7,13 +7,23 @@
           <div>
             <p :class="['text-sm uppercase tracking-[0.3em] font-semibold', mutedText]">Super Admin Governance</p>
             <h1 :class="['mt-2 font-display text-4xl font-bold', headingText]">User Directory</h1>
-            <p :class="['mt-1 text-sm', mutedText]">Manage accounts, role assignments, and system access</p>
+            <p :class="['mt-1 text-sm', mutedText]">Create accounts, change roles, reset passwords, suspend, or remove users</p>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <button
+              type="button"
+              data-testid="create-user-btn"
+              @click="openCreateModal"
+              :class="['flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-200 shadow-sm cursor-pointer', primaryBtnClass]"
+            >
+              <UserPlusIcon class="h-4 w-4" />
+              Create User
+            </button>
+            <button
+              type="button"
               @click="loadUsers"
               :disabled="loading"
-              :class="['flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all duration-200', refreshBtnClass]"
+              :class="['flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all duration-200 cursor-pointer disabled:opacity-50', refreshBtnClass]"
             >
               <ArrowPathIcon :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
               {{ loading ? 'Updating…' : 'Refresh' }}
@@ -38,9 +48,10 @@
             <button
               v-for="tab in roleTabs"
               :key="tab.value"
+              type="button"
               @click="selectedRole = tab.value"
               :class="[
-                'px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all',
+                'px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer',
                 selectedRole === tab.value ? activeTabClass : inactiveTabClass
               ]"
             >
@@ -90,7 +101,15 @@
                       <span v-else>{{ getInitials(user.name) }}</span>
                     </div>
                     <div class="min-w-0">
-                      <div :class="['font-display font-bold leading-tight', valueText]">{{ user.name }}</div>
+                      <div :class="['font-display font-bold leading-tight flex items-center gap-2', valueText]">
+                        <span>{{ user.name }}</span>
+                        <span
+                          v-if="isSelf(user)"
+                          class="rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-500"
+                        >
+                          You
+                        </span>
+                      </div>
                       <div :class="['text-xs mt-0.5', mutedText]">{{ user.email }}</div>
                     </div>
                   </div>
@@ -98,8 +117,8 @@
 
                 <!-- Role Column -->
                 <td class="px-6 py-4">
-                  <span :class="['inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border uppercase tracking-wider', getRoleBadgeClass(user.role)]">
-                    {{ formatRole(user.role) }}
+                  <span :class="['inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border uppercase tracking-wider', getRoleBadgeClass(normalizeRole(user.role))]">
+                    {{ formatRole(normalizeRole(user.role)) }}
                   </span>
                 </td>
 
@@ -119,34 +138,39 @@
 
                 <!-- Actions Column -->
                 <td class="px-6 py-4 text-right">
-                  <div class="flex items-center justify-end gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
-                    
+                  <div class="flex items-center justify-end gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                     <!-- Edit User -->
                     <button
-                      @click="placeholderAction('Edit User')"
-                      title="Edit Profile"
-                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-white/10 hover:text-blue-400"
-                      :class="isDark ? 'text-white/60' : 'text-slate-500 hover:text-blue-600 hover:bg-slate-100'"
+                      type="button"
+                      :data-testid="`edit-user-${user.id}`"
+                      @click="openEditModal(user)"
+                      title="Edit Profile & Role"
+                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-blue-500/10 hover:text-blue-500 cursor-pointer"
+                      :class="isDark ? 'text-white/60' : 'text-slate-500'"
                     >
                       <PencilSquareIcon class="h-4 w-4" />
                     </button>
 
                     <!-- Change Role -->
                     <button
-                      @click="changeRolePrompt(user)"
+                      type="button"
+                      :data-testid="`role-user-${user.id}`"
+                      @click="openEditModal(user)"
                       title="Change Role"
-                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-white/10 hover:text-purple-400"
-                      :class="isDark ? 'text-white/60' : 'text-slate-500 hover:text-purple-600 hover:bg-slate-100'"
+                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-purple-500/10 hover:text-purple-500 cursor-pointer"
+                      :class="isDark ? 'text-white/60' : 'text-slate-500'"
                     >
                       <ShieldCheckIcon class="h-4 w-4" />
                     </button>
 
-                    <!-- Reset Password (Always available) -->
+                    <!-- Reset Password -->
                     <button
-                      @click="resetPasswordPrompt(user)"
+                      type="button"
+                      :data-testid="`reset-password-${user.id}`"
+                      @click="openPasswordModal(user)"
                       title="Reset Password"
-                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-white/10 hover:text-amber-400"
-                      :class="isDark ? 'text-white/60' : 'text-slate-500 hover:text-amber-600 hover:bg-slate-100'"
+                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-amber-500/10 hover:text-amber-500 cursor-pointer"
+                      :class="isDark ? 'text-white/60' : 'text-slate-500'"
                     >
                       <KeyIcon class="h-4 w-4" />
                     </button>
@@ -156,32 +180,36 @@
                     <!-- Suspend / Unsuspend -->
                     <button
                       v-if="user.is_active"
+                      type="button"
                       @click="deactivate(user.id)"
-                      :disabled="actionInProgress === user.id"
-                      title="Suspend Account"
-                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-white/10 hover:text-red-400"
-                      :class="isDark ? 'text-white/60' : 'text-slate-500 hover:text-red-600 hover:bg-slate-100'"
+                      :disabled="actionInProgress === user.id || isSelf(user)"
+                      :title="isSelf(user) ? 'Cannot suspend your own active account' : 'Suspend Account'"
+                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-red-500/10 hover:text-red-500 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                      :class="isDark ? 'text-white/60' : 'text-slate-500'"
                     >
                       <NoSymbolIcon class="h-4 w-4" :class="actionInProgress === user.id ? 'animate-spin' : ''" />
                     </button>
-                    
+
                     <button
                       v-else
+                      type="button"
                       @click="activate(user.id)"
                       :disabled="actionInProgress === user.id"
                       title="Unsuspend Account"
-                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-white/10 hover:text-emerald-400"
-                      :class="isDark ? 'text-white/60' : 'text-slate-500 hover:text-emerald-600 hover:bg-slate-100'"
+                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-emerald-500/10 hover:text-emerald-500 cursor-pointer"
+                      :class="isDark ? 'text-white/60' : 'text-slate-500'"
                     >
                       <CheckCircleIcon class="h-4 w-4" :class="actionInProgress === user.id ? 'animate-spin' : ''" />
                     </button>
 
                     <!-- Delete -->
                     <button
-                      @click="deleteUserPrompt(user)"
-                      title="Delete User"
-                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-red-500/20 text-red-400"
-                      :class="isDark ? 'hover:text-red-300' : 'text-red-500 hover:text-red-600 hover:bg-red-50'"
+                      type="button"
+                      :data-testid="`delete-user-${user.id}`"
+                      @click="confirmDeleteUser(user)"
+                      :disabled="actionInProgress === user.id || isSelf(user)"
+                      :title="isSelf(user) ? 'Cannot delete your own active account' : 'Delete User'"
+                      class="p-2 rounded-lg transition-colors duration-200 hover:bg-red-500/15 text-red-500 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <TrashIcon class="h-4 w-4" />
                     </button>
@@ -192,19 +220,233 @@
           </table>
         </div>
       </div>
+
+      <!-- Create / Edit User Modal -->
+      <div
+        v-if="showUserModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+        @click.self="closeUserModal"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          :aria-label="editingUser ? 'Edit User' : 'Create User'"
+          :class="['w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-5', modalSurfaceClass]"
+        >
+          <div class="flex items-start justify-between gap-4 border-b pb-4" :class="dividerClass">
+            <div>
+              <h2 :class="['font-display text-xl font-bold', headingText]">
+                {{ editingUser ? 'Edit User & Role' : 'Create Platform User' }}
+              </h2>
+              <p :class="['text-xs mt-1', mutedText]">
+                {{ editingUser ? 'Update profile details or assign a new access role.' : 'Provision a new account with explicit role permissions.' }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="rounded-lg p-1.5 text-theme-muted hover:text-theme-text cursor-pointer"
+              aria-label="Close modal"
+              @click="closeUserModal"
+            >
+              <XMarkIcon class="h-5 w-5" />
+            </button>
+          </div>
+
+          <form class="space-y-4" @submit.prevent="submitUserForm">
+            <div class="space-y-1.5">
+              <label for="sa-user-name" :class="['text-xs font-semibold uppercase tracking-wider', mutedText]">Full Name</label>
+              <input
+                id="sa-user-name"
+                v-model="userForm.name"
+                type="text"
+                required
+                minlength="2"
+                placeholder="Jane Doe"
+                :class="['w-full rounded-xl border px-4 py-2.5 text-sm outline-none', inputClass]"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="sa-user-email" :class="['text-xs font-semibold uppercase tracking-wider', mutedText]">Email Address</label>
+              <input
+                id="sa-user-email"
+                v-model="userForm.email"
+                type="email"
+                required
+                placeholder="jane@candycutz.com"
+                :class="['w-full rounded-xl border px-4 py-2.5 text-sm outline-none', inputClass]"
+              />
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <label for="sa-user-phone" :class="['text-xs font-semibold uppercase tracking-wider', mutedText]">Phone (Optional)</label>
+                <input
+                  id="sa-user-phone"
+                  v-model="userForm.phone"
+                  type="text"
+                  placeholder="+234 800 000 0000"
+                  :class="['w-full rounded-xl border px-4 py-2.5 text-sm outline-none', inputClass]"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="sa-user-role" :class="['text-xs font-semibold uppercase tracking-wider', mutedText]">Role</label>
+                <select
+                  id="sa-user-role"
+                  v-model="userForm.role"
+                  required
+                  :class="['w-full rounded-xl border px-4 py-2.5 text-sm outline-none', inputClass]"
+                >
+                  <option value="customer">Customer</option>
+                  <option value="barber">Barber</option>
+                  <option value="admin">Admin</option>
+                  <option value="super_admin">Super Admin</option>
+                </select>
+              </div>
+            </div>
+
+            <div v-if="!editingUser" class="space-y-1.5">
+              <label for="sa-user-password" :class="['text-xs font-semibold uppercase tracking-wider', mutedText]">Temporary Password</label>
+              <input
+                id="sa-user-password"
+                v-model="userForm.password"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="Minimum 8 characters"
+                :class="['w-full rounded-xl border px-4 py-2.5 text-sm outline-none', inputClass]"
+              />
+            </div>
+
+            <p v-if="userFormError" role="alert" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-500 font-medium">
+              {{ userFormError }}
+            </p>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                class="rounded-xl border px-4 py-2.5 text-sm font-semibold cursor-pointer"
+                :class="refreshBtnClass"
+                @click="closeUserModal"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                data-testid="submit-user-modal"
+                :disabled="savingUser"
+                class="rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-50 cursor-pointer"
+                :class="primaryBtnClass"
+              >
+                {{ savingUser ? 'Saving…' : (editingUser ? 'Save Changes' : 'Create User') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Reset Password Modal -->
+      <div
+        v-if="showPasswordModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+        @click.self="closePasswordModal"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reset Password"
+          :class="['w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-5', modalSurfaceClass]"
+        >
+          <div class="flex items-start justify-between gap-4 border-b pb-4" :class="dividerClass">
+            <div>
+              <h2 :class="['font-display text-xl font-bold', headingText]">Reset Password</h2>
+              <p :class="['text-xs mt-1', mutedText]">
+                Set a new password for <strong>{{ passwordTarget?.name }}</strong>
+              </p>
+            </div>
+            <button
+              type="button"
+              class="rounded-lg p-1.5 text-theme-muted hover:text-theme-text cursor-pointer"
+              aria-label="Close modal"
+              @click="closePasswordModal"
+            >
+              <XMarkIcon class="h-5 w-5" />
+            </button>
+          </div>
+
+          <form class="space-y-4" @submit.prevent="submitPasswordReset">
+            <div class="space-y-1.5">
+              <label for="sa-reset-password" :class="['text-xs font-semibold uppercase tracking-wider', mutedText]">New Password</label>
+              <input
+                id="sa-reset-password"
+                v-model="passwordForm.password"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="Minimum 8 characters"
+                :class="['w-full rounded-xl border px-4 py-2.5 text-sm outline-none', inputClass]"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="sa-reset-confirm" :class="['text-xs font-semibold uppercase tracking-wider', mutedText]">Confirm Password</label>
+              <input
+                id="sa-reset-confirm"
+                v-model="passwordForm.password_confirmation"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="Repeat new password"
+                :class="['w-full rounded-xl border px-4 py-2.5 text-sm outline-none', inputClass]"
+              />
+            </div>
+
+            <p v-if="passwordFormError" role="alert" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-500 font-medium">
+              {{ passwordFormError }}
+            </p>
+
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                class="rounded-xl border px-4 py-2.5 text-sm font-semibold cursor-pointer"
+                :class="refreshBtnClass"
+                @click="closePasswordModal"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                data-testid="submit-password-modal"
+                :disabled="savingPassword"
+                class="rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-50 cursor-pointer"
+                :class="primaryBtnClass"
+              >
+                {{ savingPassword ? 'Updating…' : 'Update Password' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
     </section>
   </SuperAdminLayout>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useTheme } from '@/core/composables/useTheme';
+import { useConfirm } from '@/core/composables/useConfirm';
+import { useAuthStore } from '@/modules/auth/store/auth.store';
 import { getStorageUrl } from '@/core/utils/url';
 import SuperAdminLayout from '@/portals/superadmin/layouts/SuperAdminLayout.vue';
 import { superadminApi } from '@/shared/api/old_superadminApi';
 import { useToast } from '@/core/composables/useToast';
 import {
   UsersIcon,
+  UserPlusIcon,
   ArrowPathIcon,
   MagnifyingGlassIcon,
   PencilSquareIcon,
@@ -212,11 +454,13 @@ import {
   ShieldCheckIcon,
   NoSymbolIcon,
   CheckCircleIcon,
-  TrashIcon
+  TrashIcon,
+  XMarkIcon,
 } from '@heroicons/vue/24/outline';
 
 const toast = useToast();
-
+const { confirm } = useConfirm();
+const authStore = useAuthStore();
 const { isDark } = useTheme();
 
 const users = ref([]);
@@ -225,12 +469,38 @@ const actionInProgress = ref(null);
 const searchQuery = ref('');
 const selectedRole = ref('all');
 
+const showUserModal = ref(false);
+const editingUser = ref(null);
+const savingUser = ref(false);
+const userFormError = ref('');
+const userForm = reactive({
+  name: '',
+  email: '',
+  phone: '',
+  role: 'customer',
+  password: '',
+});
+
+const showPasswordModal = ref(false);
+const passwordTarget = ref(null);
+const savingPassword = ref(false);
+const passwordFormError = ref('');
+const passwordForm = reactive({
+  password: '',
+  password_confirmation: '',
+});
+
 const roleTabs = [
   { label: 'All Users', value: 'all' },
+  { label: 'Super Admins', value: 'super_admin' },
   { label: 'Admins', value: 'admin' },
   { label: 'Barbers', value: 'barber' },
   { label: 'Customers', value: 'customer' },
 ];
+
+const normalizeRole = (role) => String(role?.value ?? role ?? '').trim().toLowerCase();
+
+const isSelf = (user) => Boolean(authStore?.user?.id && Number(authStore.user.id) === Number(user?.id));
 
 const userList = computed(() => {
   const data = users.value;
@@ -241,11 +511,7 @@ const filteredUsers = computed(() => {
   let list = userList.value;
 
   if (selectedRole.value !== 'all') {
-    if (selectedRole.value === 'admin') {
-      list = list.filter((u) => u.role === 'admin' || u.role === 'super_admin');
-    } else {
-      list = list.filter((u) => u.role === selectedRole.value);
-    }
+    list = list.filter((u) => normalizeRole(u.role) === selectedRole.value);
   }
 
   if (searchQuery.value.trim()) {
@@ -263,8 +529,7 @@ const filteredUsers = computed(() => {
 const getRoleCount = (role) => {
   const list = userList.value;
   if (role === 'all') return list.length;
-  if (role === 'admin') return list.filter((u) => u.role === 'admin' || u.role === 'super_admin').length;
-  return list.filter((u) => u.role === role).length;
+  return list.filter((u) => normalizeRole(u.role) === role).length;
 };
 
 const getInitials = (name) => {
@@ -288,13 +553,118 @@ const formatRole = (role) => {
 async function loadUsers() {
   loading.value = true;
   try {
-    const response = await superadminApi.users();
+    const response = await superadminApi.users({ per_page: 100 });
     users.value = response.data?.data || response.data || [];
   } catch (err) {
     console.error('Failed to load users:', err);
     toast.error('Failed to load users');
   } finally {
     loading.value = false;
+  }
+}
+
+function openCreateModal() {
+  editingUser.value = null;
+  userForm.name = '';
+  userForm.email = '';
+  userForm.phone = '';
+  userForm.role = 'customer';
+  userForm.password = '';
+  userFormError.value = '';
+  showUserModal.value = true;
+}
+
+function openEditModal(user) {
+  editingUser.value = user;
+  userForm.name = user.name || '';
+  userForm.email = user.email || '';
+  userForm.phone = user.phone || '';
+  userForm.role = normalizeRole(user.role) || 'customer';
+  userForm.password = '';
+  userFormError.value = '';
+  showUserModal.value = true;
+}
+
+function closeUserModal() {
+  showUserModal.value = false;
+  editingUser.value = null;
+  userFormError.value = '';
+}
+
+async function submitUserForm() {
+  userFormError.value = '';
+  const payload = {
+    name: userForm.name.trim(),
+    email: userForm.email.trim(),
+    phone: userForm.phone.trim() || null,
+    role: userForm.role,
+  };
+
+  if (!editingUser.value) {
+    if (userForm.password.length < 8) {
+      userFormError.value = 'Password must be at least 8 characters.';
+      return;
+    }
+    payload.password = userForm.password;
+  }
+
+  savingUser.value = true;
+  try {
+    if (editingUser.value) {
+      await superadminApi.updateUser(editingUser.value.id, payload);
+      toast.success(`Updated ${payload.name} successfully.`);
+    } else {
+      await superadminApi.createUser(payload);
+      toast.success(`Created ${payload.name} (${formatRole(payload.role)}).`);
+    }
+    closeUserModal();
+    await loadUsers();
+  } catch (err) {
+    userFormError.value = err?.response?.data?.message || err?.message || 'Unable to save user.';
+  } finally {
+    savingUser.value = false;
+  }
+}
+
+function openPasswordModal(user) {
+  passwordTarget.value = user;
+  passwordForm.password = '';
+  passwordForm.password_confirmation = '';
+  passwordFormError.value = '';
+  showPasswordModal.value = true;
+}
+
+function closePasswordModal() {
+  showPasswordModal.value = false;
+  passwordTarget.value = null;
+  passwordFormError.value = '';
+}
+
+async function submitPasswordReset() {
+  passwordFormError.value = '';
+  if (!passwordTarget.value) return;
+  if (passwordForm.password.length < 8) {
+    passwordFormError.value = 'Password must be at least 8 characters.';
+    return;
+  }
+  if (passwordForm.password !== passwordForm.password_confirmation) {
+    passwordFormError.value = 'Passwords do not match.';
+    return;
+  }
+
+  savingPassword.value = true;
+  try {
+    await superadminApi.resetPassword(
+      passwordTarget.value.id,
+      passwordForm.password,
+      passwordForm.password_confirmation
+    );
+    toast.success(`Password for ${passwordTarget.value.name} reset successfully.`);
+    closePasswordModal();
+  } catch (err) {
+    passwordFormError.value = err?.response?.data?.message || err?.message || 'Failed to reset password.';
+  } finally {
+    savingPassword.value = false;
   }
 }
 
@@ -306,7 +676,7 @@ async function activate(id) {
     await loadUsers();
   } catch (err) {
     console.error('Failed to activate user:', err);
-    toast.error('Failed to activate user');
+    toast.error(err?.response?.data?.message || 'Failed to activate user');
   } finally {
     actionInProgress.value = null;
   }
@@ -320,52 +690,42 @@ async function deactivate(id) {
     await loadUsers();
   } catch (err) {
     console.error('Failed to deactivate user:', err);
-    toast.error('Failed to deactivate user');
+    toast.error(err?.response?.data?.message || 'Failed to deactivate user');
   } finally {
     actionInProgress.value = null;
   }
 }
 
-async function resetPasswordPrompt(user) {
-  const newPassword = prompt(`Enter new password for ${user.name}:`);
-  if (!newPassword) return; // user cancelled
-
-  if (newPassword.length < 8) {
-    toast.error('Password must be at least 8 characters');
+async function confirmDeleteUser(user) {
+  if (isSelf(user)) {
+    toast.error('You cannot delete your own active Super Admin account.');
     return;
   }
 
+  const confirmed = await confirm({
+    title: 'Delete User Account',
+    message: `Are you sure you want to delete ${user.name} (${user.email})? This revokes their access immediately.`,
+    confirmText: 'Delete User',
+    cancelText: 'Cancel',
+    variant: 'danger',
+  });
+  if (!confirmed) return;
+
   actionInProgress.value = user.id;
   try {
-    await superadminApi.resetPassword(user.id, newPassword, newPassword);
-    toast.success(`Password for ${user.name} reset successfully`);
+    await superadminApi.deleteUser(user.id);
+    toast.success(`${user.name} deleted.`);
+    await loadUsers();
   } catch (err) {
-    console.error('Failed to reset password:', err);
-    toast.error(err.response?.data?.message || 'Failed to reset password');
+    toast.error(err?.response?.data?.message || err?.message || 'Failed to delete user');
   } finally {
     actionInProgress.value = null;
   }
-}
-
-function placeholderAction(actionName) {
-  toast.info(`${actionName} feature coming soon!`);
-}
-
-function changeRolePrompt(user) {
-  const newRole = prompt(`Current role is '${user.role}'. Enter new role for ${user.name} (admin, barber, customer):`);
-  if (!newRole) return;
-  toast.info(`Changing role to '${newRole}' is currently mocked. Feature coming soon!`);
-}
-
-function deleteUserPrompt(user) {
-  const confirmDelete = confirm(`WARNING: Are you sure you want to permanently delete user ${user.name}? This action cannot be undone.`);
-  if (!confirmDelete) return;
-  toast.info(`Deleting user ${user.name} is currently mocked. Feature coming soon!`);
 }
 
 onMounted(loadUsers);
 
-// ─── Theme-Aware Computed Classes (Red/Black Night vs Green/White Light) ───
+// Theme-Aware Computed Classes
 const bannerClass = computed(() =>
   isDark.value
     ? 'bg-gradient-to-br from-red-950/60 via-black to-black border-red-500/20'
@@ -375,6 +735,12 @@ const bannerClass = computed(() =>
 const headingText = computed(() => (isDark.value ? 'text-red-400' : 'text-emerald-700'));
 const valueText = computed(() => (isDark.value ? 'text-white' : 'text-slate-900'));
 const mutedText = computed(() => (isDark.value ? 'text-white/50' : 'text-slate-500'));
+
+const primaryBtnClass = computed(() =>
+  isDark.value
+    ? 'bg-red-600 text-white hover:bg-red-500'
+    : 'bg-emerald-600 text-white hover:bg-emerald-500'
+);
 
 const refreshBtnClass = computed(() =>
   isDark.value
@@ -386,6 +752,12 @@ const inputClass = computed(() =>
   isDark.value
     ? 'bg-black/60 border-red-500/20 text-white placeholder-white/30 focus:border-red-500/60 focus:ring-1 focus:ring-red-500/40'
     : 'bg-white border-emerald-500/20 text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500/40'
+);
+
+const modalSurfaceClass = computed(() =>
+  isDark.value
+    ? 'bg-[#0f0606] border-red-500/25 text-white'
+    : 'bg-white border-emerald-500/25 text-slate-900'
 );
 
 const tabContainerClass = computed(() =>
@@ -404,8 +776,8 @@ const inactiveTabClass = computed(() =>
 
 const cardClass = computed(() =>
   isDark.value
-    ? 'bg-[#0a0202]/80 border-red-500/15 hover:border-red-500/35 hover:bg-red-500/[0.03]'
-    : 'bg-white border-emerald-500/15 hover:border-emerald-500/35 hover:bg-emerald-50/40 shadow-sm'
+    ? 'bg-[#0a0202]/80 border-red-500/15'
+    : 'bg-white border-emerald-500/15 shadow-sm'
 );
 
 const skeletonClass = computed(() =>
@@ -433,7 +805,6 @@ const inactiveBadgeClass = computed(() =>
 const dividerClass = computed(() =>
   isDark.value ? 'border-red-500/10' : 'border-emerald-500/10'
 );
-
 
 const getRoleBadgeClass = (role) => {
   const dark = isDark.value;

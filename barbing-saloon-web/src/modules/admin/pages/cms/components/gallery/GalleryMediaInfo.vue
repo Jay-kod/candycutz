@@ -52,7 +52,7 @@
           <p class="text-[11px] text-theme-muted mt-1">Jump to the full Gallery Media Manager.</p>
         </div>
         <router-link
-          to="/admin/gallery"
+          :to="portalPath('gallery')"
           class="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-admin to-admin-light px-4 py-2.5 text-xs font-bold text-obsidian shadow-lg hover:shadow-[0_4px_20px_rgba(255,103,0,0.4)] transition-all"
         >
           <span>Open Media Manager</span>
@@ -69,6 +69,9 @@ import {
   PhotoIcon, 
   ArrowTopRightOnSquareIcon 
 } from '@heroicons/vue/24/outline';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 defineProps({
   items: {

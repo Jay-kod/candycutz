@@ -11,7 +11,11 @@ export function useServiceForm() {
 
   const isEditing = computed(() => route.path.includes('/edit'));
   const serviceId = computed(() => route.params.id);
-  const portal = computed(() => route.path.startsWith('/barber') ? 'barber' : 'admin');
+  const portal = computed(() => {
+    if (route.path.startsWith('/barber')) return 'barber';
+    if (route.path.startsWith('/superadmin')) return 'superadmin';
+    return 'admin';
+  });
 
   const loadingData = ref(false);
   const submitting = ref(false);

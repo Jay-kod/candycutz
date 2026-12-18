@@ -185,11 +185,29 @@ const groupedNavItems = computed(() => {
 
   const superAdminSections = {
     'Overview': ['Dashboard', 'Users', 'Audit Logs'],
-    'Platform Operations': ['Appointments', 'No-Shows', 'Payments', 'Refunds & Policy', 'Walk-In Queue', 'Customers', 'Barbers', 'Services'],
-    'Content Management': ['Gallery', 'Testimonials', 'Blog'],
-    'System Governance': ['Feature Flags', 'Working Hours', 'Integrations', 'Brevo Email Setup', 'Resend Email Setup', 'API Directory', 'Verifications', 'System Logs', 'Health Checker', 'System Errors', 'Backup & Restore'],
-    'Analytics & Reports': ['Analytics', 'Reports'],
-    'Configuration': ['Settings', 'Bank Details', 'Brand Identity'],
+    'Operations': ['Walk-In Queue', 'Appointments', 'No-Shows', 'Customers', 'Barbers'],
+    'Financials & Revenue': ['Bank & Payments', 'Bank Details', 'Payments', 'Refunds & Policy', 'Analytics', 'Reports'],
+    'Catalogue & Content': ['Services', 'Service Categories', 'Gallery', 'Gallery Categories', 'Testimonials', 'Feedback Inbox', 'Blog'],
+    'Website CMS': [
+      'Website Overview',
+      'Brand Identity',
+      'Home Page',
+      'Features Block',
+      'Page Heroes',
+      'About Us Page',
+      'Services Page',
+      'Gallery Page',
+      'Contact Page',
+      'Privacy Policy Page',
+      'Terms of Service Page',
+      'Legal Stuff Page',
+      'Security Page',
+      'Manage Cookies Page',
+      'Account Deletion Page',
+    ],
+    'Integrations & Comms': ['Notifications', 'Integrations', 'Google Authentication', 'Brevo Email Setup', 'Resend Email Setup', 'API Directory'],
+    'System Governance': ['Working Hours', 'Feature Flags', 'Demo Login', 'Verifications', 'Consent Log', 'System Logs', 'Health Checker', 'System Errors', 'Backup & Restore'],
+    'Configuration': ['Settings', 'Global Settings', 'Shop Settings'],
   };
 
   const sections = props.theme === 'superadmin' ? superAdminSections :

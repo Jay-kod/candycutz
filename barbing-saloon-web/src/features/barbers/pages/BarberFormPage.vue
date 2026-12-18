@@ -8,7 +8,7 @@
         <div class="absolute -left-24 bottom-0 h-56 w-56 rounded-full bg-amber-500/10 blur-[80px]"></div>
         
         <div class="relative z-10 flex items-center gap-6">
-          <router-link to="/admin/barbers" class="group flex h-12 w-12 items-center justify-center rounded-2xl bg-theme-surface border border-theme-border text-theme-text-muted hover:text-theme-text hover:bg-theme-border/30 transition-all hover:shadow-[0_0_20px_rgba(255,103,0,0.15)] hover:border-admin/30">
+          <router-link :to="portalPath('barbers')" class="group flex h-12 w-12 items-center justify-center rounded-2xl bg-theme-surface border border-theme-border text-theme-text-muted hover:text-theme-text hover:bg-theme-border/30 transition-all hover:shadow-[0_0_20px_rgba(255,103,0,0.15)] hover:border-admin/30">
             <ArrowLeftIcon class="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
           </router-link>
           <div>
@@ -50,7 +50,7 @@
 
           <!-- Bottom Action Bar (Mobile only since desktop has header button) -->
           <div class="md:hidden flex gap-4 pt-4">
-            <router-link to="/admin/barbers" class="flex-[1] flex items-center justify-center py-4 px-4 rounded-2xl border border-theme-border text-sm font-bold text-theme-text-muted hover:text-theme-text hover:bg-theme-border/30 transition-all">
+            <router-link :to="portalPath('barbers')" class="flex-[1] flex items-center justify-center py-4 px-4 rounded-2xl border border-theme-border text-sm font-bold text-theme-text-muted hover:text-theme-text hover:bg-theme-border/30 transition-all">
               Cancel
             </router-link>
             <button @click="submitForm" :disabled="submitting" class="flex-[2] flex justify-center items-center gap-2 rounded-2xl bg-gradient-to-r from-admin to-amber-500 py-4 px-4 text-sm font-bold text-obsidian transition-all hover:shadow-[0_8px_30px_rgba(255,103,0,0.4)] disabled:opacity-50 active:scale-[0.98]">
@@ -69,6 +69,7 @@
 <script setup>
 import { onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
 import AdminLayout from '@/portals/admin/layouts/AdminLayout.vue';
 import { ArrowLeftIcon, CheckIcon } from '@heroicons/vue/24/outline';
 import { useBarberForm } from '../composables/useBarberForm';
@@ -77,6 +78,7 @@ import BarberCredentialsForm from '../components/BarberCredentialsForm.vue';
 import BarberProfessionalForm from '../components/BarberProfessionalForm.vue';
 
 const route = useRoute();
+const { portalPath } = usePortalPrefix();
 const barberId = route.params.id;
 
 const {

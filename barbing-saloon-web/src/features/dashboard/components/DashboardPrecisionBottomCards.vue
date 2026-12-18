@@ -81,7 +81,7 @@
         </p>
 
         <RouterLink
-          to="/admin/barbers"
+          :to="portalPath('barbers')"
           class="mt-3.5 inline-flex items-center gap-1.5 rounded-lg border border-admin/30 bg-admin/10 hover:bg-admin hover:text-white px-3 py-1.5 text-[11px] font-semibold text-admin-dark dark:text-admin-light transition-all shadow-sm"
         >
           <PlusIcon class="h-3 w-3 text-admin-dark dark:text-admin-light group-hover:text-theme-text" />
@@ -212,6 +212,9 @@ import {
   CalendarDaysIcon, DocumentChartBarIcon, Cog6ToothIcon, UserPlusIcon
 } from '@heroicons/vue/24/outline';
 import { getStorageUrl } from '@/core/utils/url';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 const props = defineProps({
   stats: { type: Object, default: () => ({}) },
@@ -269,12 +272,12 @@ const peakHoursText = computed(() => {
   return '10:00 - 18:00';
 });
 
-const quickActions = [
-  { title: 'Walk-In Booking', desc: 'Register a walk-in client.', icon: UserPlusIcon, to: '/admin/walk-in' },
-  { title: 'Salon Schedule', desc: 'Manage chairs & slots.', icon: CalendarDaysIcon, to: '/admin/appointments' },
-  { title: 'Revenue & Reports', desc: 'Audit statements & ledger.', icon: DocumentChartBarIcon, to: '/admin/reports' },
-  { title: 'Salon Settings', desc: 'Pricing, hours & CMS.', icon: Cog6ToothIcon, to: '/admin/settings' }
-];
+const quickActions = computed(() => [
+  { title: 'Walk-In Booking', desc: 'Register a walk-in client.', icon: UserPlusIcon, to: portalPath('walk-in') },
+  { title: 'Salon Schedule', desc: 'Manage chairs & slots.', icon: CalendarDaysIcon, to: portalPath('appointments') },
+  { title: 'Revenue & Reports', desc: 'Audit statements & ledger.', icon: DocumentChartBarIcon, to: portalPath('reports') },
+  { title: 'Salon Settings', desc: 'Pricing, hours & CMS.', icon: Cog6ToothIcon, to: portalPath('settings') }
+]);
 
 const getSalonCellColor = (day, hour) => {
   const hrCount = Number(props.hourlyDistribution?.[hour] || 0);

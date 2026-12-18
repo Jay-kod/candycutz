@@ -1,18 +1,21 @@
 <template>
   <DashboardLayout
-    portalName="Admin"
-    homeRoute="/admin/dashboard"
-    profileRoute="/admin/settings"
-    :navItems="navItems"
-    theme="admin"
+    :portalName="isSuperAdminPortal ? 'Super Admin' : 'Admin'"
+    :homeRoute="isSuperAdminPortal ? '/superadmin/dashboard' : '/admin/dashboard'"
+    :profileRoute="isSuperAdminPortal ? '/superadmin/settings' : '/admin/settings'"
+    :navItems="isSuperAdminPortal ? superAdminNavItems : navItems"
+    :theme="isSuperAdminPortal ? 'superadmin' : 'admin'"
   >
     <slot />
   </DashboardLayout>
 </template>
 
 <script setup>
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import DashboardLayout from '../../../core/layouts/DashboardLayout.vue';
 import { useAdminIdleGuard } from '../../../core/security/useAdminIdleGuard';
+import { superAdminNavItems } from '../../superadmin/navItems';
 import {
   HomeIcon,
   CalendarDaysIcon,
@@ -50,7 +53,15 @@ import {
   CreditCardIcon,
 } from '@heroicons/vue/24/outline';
 
-useAdminIdleGuard('/admin/login');
+let route = null;
+try {
+  route = typeof useRoute === 'function' ? useRoute() : null;
+} catch {
+  route = null;
+}
+
+const isSuperAdminPortal = computed(() => Boolean(route?.path?.startsWith('/superadmin')));
+useAdminIdleGuard(isSuperAdminPortal.value ? '/superadmin/login' : '/admin/login');
 
 const navItems = [
   // Operations

@@ -11,7 +11,7 @@
     >
       <template #header>
         <RouterLink
-          to="/admin/appointments"
+          :to="portalPath('appointments')"
           class="inline-flex items-center gap-1.5 text-xs font-semibold text-admin-dark dark:text-admin-light hover:text-admin-dark/80 dark:hover:text-admin-light/80 transition-colors"
         >
           <span>View All</span>
@@ -102,6 +102,9 @@ import DataTable from '@/shared/ui/DataTable.vue';
 import StatusBadge from '@/shared/ui/StatusBadge.vue';
 import ActionDropdown from '@/shared/ui/ActionDropdown.vue';
 import { getStorageUrl } from '@/core/utils/url';
+import { usePortalPrefix } from '@/core/composables/usePortalPrefix';
+
+const { portalPath } = usePortalPrefix();
 
 const props = defineProps({
   appointments: {
@@ -167,18 +170,18 @@ const formatCurrency = (val) => {
 const getActionItems = () => [
   {
     label: 'View Appointments',
-    action: () => router.push('/admin/appointments'),
+    action: () => router.push(portalPath('appointments')),
   },
   {
     label: 'Create Walk-In',
-    action: () => router.push('/admin/walk-in'),
+    action: () => router.push(portalPath('walk-in')),
   },
   {
     divider: true,
   },
   {
     label: 'Customer Profiles',
-    action: () => router.push('/admin/customers'),
+    action: () => router.push(portalPath('customers')),
   },
 ];
 
