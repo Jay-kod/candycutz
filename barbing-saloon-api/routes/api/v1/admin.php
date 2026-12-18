@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\AnimationApiController;
 use App\Http\Controllers\Api\V1\Admin\AppManagementApiController;
 use App\Http\Controllers\Api\V1\Admin\ConsentAdminApiController;
+use App\Http\Controllers\Api\V1\Admin\SuperAdminOperationsApiController;
 use App\Http\Controllers\Api\V1\Admin\SystemBackupApiController;
 use App\Http\Controllers\Api\V1\Admin\SystemHealthApiController;
 use App\Http\Controllers\Api\V1\AdminApiController;
@@ -205,6 +206,8 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     Route::get('/super-admin/settings', [SuperAdminApiController::class, 'settings']);
     Route::post('/super-admin/settings', [SuperAdminApiController::class, 'updateSettings'])->middleware('step.up');
     Route::get('/super-admin/audit-logs', [SuperAdminApiController::class, 'auditLogs']);
+    Route::get('/super-admin/operations', [SuperAdminOperationsApiController::class, 'index']);
+    Route::post('/super-admin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate']);
 
     // Without hyphen (direct match for /superadmin/* routes)
     Route::get('/superadmin/dashboard', [SuperAdminApiController::class, 'dashboard']);
@@ -218,4 +221,6 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     Route::get('/superadmin/settings', [SuperAdminApiController::class, 'settings']);
     Route::post('/superadmin/settings', [SuperAdminApiController::class, 'updateSettings'])->middleware('step.up');
     Route::get('/superadmin/audit-logs', [SuperAdminApiController::class, 'auditLogs']);
+    Route::get('/superadmin/operations', [SuperAdminOperationsApiController::class, 'index']);
+    Route::post('/superadmin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate']);
 });

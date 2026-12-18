@@ -34,11 +34,13 @@ import {
   BellAlertIcon,
   TagIcon,
   IdentificationIcon,
+  CpuChipIcon,
 } from '@heroicons/vue/24/outline';
 
 export const superAdminNavItems = [
   // Executive Governance
   { name: 'Dashboard', to: '/superadmin/dashboard', icon: HomeIcon },
+  { name: 'Operations', to: '/superadmin/operations', icon: CpuChipIcon, badge: 'Live' },
   { name: 'Users', to: '/superadmin/users', icon: UserGroupIcon },
   { name: 'Audit Logs', to: '/superadmin/audit-logs', icon: ClipboardDocumentListIcon },
 

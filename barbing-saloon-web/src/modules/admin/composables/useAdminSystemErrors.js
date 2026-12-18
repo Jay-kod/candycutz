@@ -1,4 +1,5 @@
 import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import client from '@/shared/api/client'
 import { useToast } from '@/core/composables/useToast'
 
@@ -18,6 +19,12 @@ const STATUS_COLORS = {
 
 export function useAdminSystemErrors() {
   const toast = useToast()
+  let route = null
+  try {
+    route = typeof useRoute === 'function' ? useRoute() : null
+  } catch {
+    route = null
+  }
 
   // ── List & Pagination State ──
   const errors = ref([])
@@ -199,7 +206,18 @@ export function useAdminSystemErrors() {
     fetchErrors()
   })
 
-  onMounted(fetchErrors)
+  onMounted(async () => {
+    const querySearch = route?.query?.q
+    if (typeof querySearch === 'string' && querySearch.trim() !== '') {
+      search.value = querySearch.trim()
+    }
+    await fetchErrors()
+    const rawErrorId = route?.query?.error_id
+    const parsedErrorId = Number(rawErrorId)
+    if (Number.isInteger(parsedErrorId) && parsedErrorId > 0) {
+      await openErrorDetail({ id: parsedErrorId })
+    }
+  })
 
   return {
     errors,

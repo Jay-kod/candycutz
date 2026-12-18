@@ -72,12 +72,14 @@ import {
   EnvelopeIcon,
   IdentificationIcon,
   CodeBracketIcon,
+  CpuChipIcon,
 } from '@heroicons/vue/24/outline';
 
 const controlGroups = [
   {
     title: 'Governance & Security',
     items: [
+      { label: 'System Operations Center', sub: 'Component health, impact map & 1-click fixes', to: '/superadmin/operations', icon: CpuChipIcon, iconColor: 'text-indigo-500', iconWrap: 'bg-indigo-500/10 border-indigo-500/20' },
       { label: 'User Directory', sub: 'Create, edit roles & manage accounts', to: '/superadmin/users', icon: UserGroupIcon, iconColor: 'text-rose-500', iconWrap: 'bg-rose-500/10 border-rose-500/20' },
       { label: 'Audit Trail', sub: 'Immutable hash-chained events', to: '/superadmin/audit-logs', icon: ClipboardDocumentListIcon, iconColor: 'text-amber-500', iconWrap: 'bg-amber-500/10 border-amber-500/20' },
       { label: 'Security & Global Settings', sub: 'Core platform config & policies', to: '/superadmin/settings', icon: Cog6ToothIcon, iconColor: 'text-sky-500', iconWrap: 'bg-sky-500/10 border-sky-500/20' },

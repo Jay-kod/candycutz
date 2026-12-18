@@ -27,6 +27,14 @@
         </div>
 
         <RouterLink
+          to="/superadmin/operations"
+          class="flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs sm:text-sm font-semibold text-indigo-600 transition-colors hover:bg-indigo-600 hover:text-white dark:text-indigo-400"
+        >
+          <CpuChipIcon class="h-4 w-4" />
+          <span>Operations</span>
+        </RouterLink>
+
+        <RouterLink
           to="/superadmin/walk-in"
           class="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs sm:text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-500 hover:text-white dark:text-rose-400"
         >
@@ -63,7 +71,7 @@
 <script setup>
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
-import { ArrowPathIcon, PlusIcon, CreditCardIcon } from '@heroicons/vue/24/outline';
+import { ArrowPathIcon, PlusIcon, CreditCardIcon, CpuChipIcon } from '@heroicons/vue/24/outline';
 
 const props = defineProps({
   isRefreshing: {
