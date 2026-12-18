@@ -296,6 +296,17 @@ async function viewRefundEvidence(refund) {
 }
 
 onMounted(() => {
+  const queryTab = typeof route.query?.tab === 'string' ? route.query.tab : '';
+  const queryStatus = typeof route.query?.status === 'string' ? route.query.status : '';
+  const validTabs = ['ledger', 'transfers', 'refunds', 'webhooks'];
+
   fetchRefunds(1);
+
+  if (validTabs.includes(queryTab)) {
+    if (queryTab === 'webhooks' && queryStatus === 'failed') {
+      webhookFilterStatus.value = 'failed';
+    }
+    switchTab(queryTab);
+  }
 });
 </script>

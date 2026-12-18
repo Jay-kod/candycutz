@@ -138,10 +138,17 @@
             <button
               type="button"
               :disabled="busyKey === `dismiss_failed_job:${job.id}`"
-              class="rounded-lg border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-text-muted)] hover:border-rose-500/40 hover:text-rose-500 disabled:opacity-60 cursor-pointer"
-              @click="$emit('remediate', { action: 'dismiss_failed_job', job_id: job.id })"
+              class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+              :class="pendingDismissId === job.id
+                ? 'border-rose-500 bg-rose-600 text-white hover:bg-rose-500'
+                : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-rose-500/40 hover:text-rose-500'"
+              @click="handleDismissClick(job.id)"
             >
-              {{ busyKey === `dismiss_failed_job:${job.id}` ? 'Removing…' : 'Dismiss' }}
+              {{
+                busyKey === `dismiss_failed_job:${job.id}`
+                  ? 'Removing…'
+                  : (pendingDismissId === job.id ? 'Confirm Dismiss?' : 'Dismiss')
+              }}
             </button>
           </div>
         </div>
@@ -151,6 +158,7 @@
 </template>
 
 <script setup>
+import { ref, onUnmounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline';
 
@@ -160,5 +168,27 @@ defineProps({
   busyKey: { type: String, default: '' },
 });
 
-defineEmits(['remediate']);
+const emit = defineEmits(['remediate']);
+
+const pendingDismissId = ref(null);
+let dismissTimer = null;
+
+function handleDismissClick(jobId) {
+  if (pendingDismissId.value === jobId) {
+    clearTimeout(dismissTimer);
+    pendingDismissId.value = null;
+    emit('remediate', { action: 'dismiss_failed_job', job_id: jobId });
+    return;
+  }
+
+  pendingDismissId.value = jobId;
+  clearTimeout(dismissTimer);
+  dismissTimer = setTimeout(() => {
+    pendingDismissId.value = null;
+  }, 4000);
+}
+
+onUnmounted(() => {
+  clearTimeout(dismissTimer);
+});
 </script>

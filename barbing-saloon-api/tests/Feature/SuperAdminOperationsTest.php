@@ -11,6 +11,8 @@ use App\Models\ErrorGroup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -207,5 +209,91 @@ class SuperAdminOperationsTest extends TestCase
             'action' => 'reset_breaker',
             'target' => 'unknown_service',
         ])->assertStatus(422);
+    }
+
+    public function test_report_reports_true_uncapped_counts_and_caps_detail_lists_at_ten(): void
+    {
+        $superAdmin = $this->makeUser(UserRole::super_admin);
+        Sanctum::actingAs($superAdmin);
+
+        for ($i = 1; $i <= 12; $i++) {
+            ErrorGroup::query()->create([
+                'fingerprint' => "ops-cap-fp-{$i}",
+                'error_code' => "ERR_CAP_{$i}",
+                'category' => 'system',
+                'severity' => 'error',
+                'exception_class' => 'RuntimeException',
+                'sample_message' => "Error #{$i}",
+                'source' => 'api',
+                'status' => 'open',
+                'occurrences' => 1,
+                'first_seen_at' => now()->subMinutes($i),
+                'last_seen_at' => now()->subMinutes($i),
+            ]);
+
+            DB::table('failed_jobs')->insert([
+                'uuid' => (string) Str::uuid(),
+                'connection' => 'database',
+                'queue' => 'default',
+                'payload' => json_encode(['displayName' => "App\\Jobs\\Job{$i}"]),
+                'exception' => "RuntimeException: Boom {$i}",
+                'failed_at' => now()->subMinutes($i),
+            ]);
+        }
+
+        $data = $this->getJson('/api/v1/super-admin/operations?force=1')
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertSame(12, $data['summary']['open_errors_count']);
+        $this->assertSame(12, $data['summary']['failed_jobs_count']);
+        $this->assertCount(10, $data['open_errors']);
+        $this->assertCount(10, $data['failed_jobs']);
+    }
+
+    public function test_report_caching_and_force_refresh(): void
+    {
+        $superAdmin = $this->makeUser(UserRole::super_admin);
+        Sanctum::actingAs($superAdmin);
+
+        Cache::forget('ops:health_report:v1');
+
+        $first = $this->getJson('/api/v1/super-admin/operations')->assertStatus(200)->json('data');
+        $this->assertFalse($first['cached']);
+
+        $second = $this->getJson('/api/v1/super-admin/operations')->assertStatus(200)->json('data');
+        $this->assertTrue($second['cached']);
+
+        $forced = $this->getJson('/api/v1/super-admin/operations?force=1')->assertStatus(200)->json('data');
+        $this->assertFalse($forced['cached']);
+    }
+
+    public function test_remediation_returns_409_when_locked_and_honest_ok_flag_on_failed_diagnostic(): void
+    {
+        $superAdmin = $this->makeUser(UserRole::super_admin);
+        Sanctum::actingAs($superAdmin);
+
+        $lock = Cache::lock('ops:remediate:create_backup', 30);
+        $this->assertTrue($lock->get());
+        try {
+            $this->postJson('/api/v1/super-admin/operations/remediate', [
+                'action' => 'create_backup',
+            ])->assertStatus(409)
+                ->assertJsonPath('error.code', 'OPERATIONS_REMEDIATION_IN_PROGRESS');
+        } finally {
+            $lock->release();
+        }
+
+        $breaker = app(CircuitBreakerService::class);
+        for ($i = 0; $i < 5; $i++) {
+            $breaker->recordFailure('paystack', 'Gateway offline');
+        }
+
+        $diag = $this->postJson('/api/v1/super-admin/operations/remediate', [
+            'action' => 'run_diagnostic',
+            'target' => 'paystack',
+        ])->assertStatus(200)->json('data');
+
+        $this->assertFalse($diag['ok']);
     }
 }

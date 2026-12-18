@@ -18,6 +18,15 @@ vi.mock('@/shared/api/old_superadminApi', () => ({
   },
 }));
 
+vi.mock('@/portals/superadmin/layouts/SuperAdminLayout.vue', () => ({
+  default: defineComponent({
+    name: 'SuperAdminLayout',
+    setup(_, { slots }) {
+      return () => h('div', { 'data-testid': 'superadmin-layout' }, slots.default?.());
+    },
+  }),
+}));
+
 vi.mock('@/core/composables/useToast', () => ({
   useToast: () => ({
     success: mockToastSuccess,
@@ -194,6 +203,7 @@ describe('OperationsPage', () => {
     const wrapper = mount(OperationsPage);
     await flushPromises();
 
+    expect(wrapper.find('[data-testid="superadmin-layout"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('68%');
     expect(wrapper.text()).toContain('Customer Booking Flow');
     expect(wrapper.text()).toContain('Revenue, Payments & Refunds');
@@ -211,6 +221,112 @@ describe('OperationsPage', () => {
     expect(mockRemediate).toHaveBeenCalledWith({ action: 'reset_breaker', target: 'paystack' });
     expect(mockToastSuccess).toHaveBeenCalledWith('Circuit breaker reset.');
     expect(wrapper.text()).toContain('96%');
+  });
+
+  it('calls operations with force=1 on manual Run Full Check', async () => {
+    mockOperations.mockResolvedValue({ data: { data: makeSampleReport() } });
+    const wrapper = mount(OperationsPage);
+    await flushPromises();
+
+    expect(mockOperations).toHaveBeenCalledWith({});
+    const refreshBtn = wrapper.findAll('button').find((b) => b.text().includes('Run Full Check'));
+    expect(refreshBtn).toBeTruthy();
+    await refreshBtn.trigger('click');
+    await flushPromises();
+
+    expect(mockOperations).toHaveBeenLastCalledWith({ force: 1 });
+  });
+
+  it('surfaces ok=false remediation as error toast and output banner', async () => {
+    mockOperations.mockResolvedValue({ data: { data: makeSampleReport() } });
+    mockRemediate.mockResolvedValue({
+      data: {
+        message: 'Paystack check warning.',
+        data: {
+          ok: false,
+          action: 'run_diagnostic',
+          message: 'Paystack check warning.',
+          output: 'key_present=false, breaker=open',
+          report: makeSampleReport(),
+        },
+      },
+    });
+
+    const wrapper = mount(OperationsPage);
+    await flushPromises();
+
+    const fixBtn = wrapper.findAll('button').find((b) => b.text().includes('Reset Paystack Breaker'));
+    await fixBtn.trigger('click');
+    await flushPromises();
+
+    expect(mockToastError).toHaveBeenCalledWith('Paystack check warning.');
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('Action Completed With Warning');
+    expect(wrapper.text()).toContain('key_present=false, breaker=open');
+  });
+
+  it('requires two clicks to dismiss a failed background job', async () => {
+    mockOperations.mockResolvedValue({ data: { data: makeSampleReport() } });
+    mockRemediate.mockResolvedValue({
+      data: {
+        data: {
+          ok: true,
+          action: 'dismiss_failed_job',
+          message: 'Removed.',
+          report: makeSampleReport({ failed_jobs: [] }),
+        },
+      },
+    });
+
+    const wrapper = mount(OperationsPage);
+    await flushPromises();
+
+    const dismissBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Dismiss');
+    expect(dismissBtn).toBeTruthy();
+    await dismissBtn.trigger('click');
+    expect(mockRemediate).not.toHaveBeenCalled();
+    expect(dismissBtn.text()).toContain('Confirm Dismiss?');
+
+    await dismissBtn.trigger('click');
+    await flushPromises();
+    expect(mockRemediate).toHaveBeenCalledWith({ action: 'dismiss_failed_job', job_id: 7 });
+  });
+
+  it('ignores stale poll responses that resolve after a newer remediation', async () => {
+    let resolveStalePoll;
+    mockOperations
+      .mockResolvedValueOnce({ data: { data: makeSampleReport({ overall_effectiveness_score: 68 }) } })
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveStalePoll = resolve; }));
+
+    mockRemediate.mockResolvedValueOnce({
+      data: {
+        data: {
+          ok: true,
+          action: 'reset_breaker',
+          message: 'Fixed.',
+          report: makeSampleReport({ overall_effectiveness_score: 99, overall_status: 'optimal' }),
+        },
+      },
+    });
+
+    const wrapper = mount(OperationsPage);
+    await flushPromises();
+
+    // Trigger an in-flight manual poll that will resolve slowly
+    const refreshBtn = wrapper.findAll('button').find((b) => b.text().includes('Run Full Check'));
+    await refreshBtn.trigger('click');
+
+    // Before the slow poll returns, execute a remediation that yields 99%
+    const fixBtn = wrapper.findAll('button').find((b) => b.text().includes('Reset Paystack Breaker'));
+    await fixBtn.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('99%');
+
+    // Now the stale poll finally resolves with 50% — must be ignored
+    resolveStalePoll({ data: { data: makeSampleReport({ overall_effectiveness_score: 50 }) } });
+    await flushPromises();
+    expect(wrapper.text()).toContain('99%');
+    expect(wrapper.text()).not.toContain('50%');
   });
 });
 

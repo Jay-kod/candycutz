@@ -207,7 +207,7 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     Route::post('/super-admin/settings', [SuperAdminApiController::class, 'updateSettings'])->middleware('step.up');
     Route::get('/super-admin/audit-logs', [SuperAdminApiController::class, 'auditLogs']);
     Route::get('/super-admin/operations', [SuperAdminOperationsApiController::class, 'index']);
-    Route::post('/super-admin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate']);
+    Route::post('/super-admin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate'])->middleware('throttle:30,1');
 
     // Without hyphen (direct match for /superadmin/* routes)
     Route::get('/superadmin/dashboard', [SuperAdminApiController::class, 'dashboard']);
@@ -222,5 +222,5 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     Route::post('/superadmin/settings', [SuperAdminApiController::class, 'updateSettings'])->middleware('step.up');
     Route::get('/superadmin/audit-logs', [SuperAdminApiController::class, 'auditLogs']);
     Route::get('/superadmin/operations', [SuperAdminOperationsApiController::class, 'index']);
-    Route::post('/superadmin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate']);
+    Route::post('/superadmin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate'])->middleware('throttle:30,1');
 });

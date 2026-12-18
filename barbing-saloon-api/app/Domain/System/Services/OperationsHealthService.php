@@ -22,18 +22,19 @@ use App\Models\User;
 use App\Models\WebhookEvent;
 use App\Models\WorkingHour;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 use Throwable;
 
 class OperationsHealthService
 {
+    public const REPORT_CACHE_KEY = 'ops:health_report:v1';
+
+    public const REPORT_CACHE_TTL_SECONDS = 15;
+
     public const PUBLIC_CACHE_KEYS = [
         'public_settings',
         'public_services',
@@ -59,6 +60,17 @@ class OperationsHealthService
         'refund_requests',
         'audit_logs',
         'webhook_events',
+    ];
+
+    private const SETTING_KEYS = [
+        'paystack_secret_key',
+        'account_number',
+        'bank_account_number',
+        'brevo_api_key',
+        'mail_host',
+        'mail_username',
+        'google_auth_enabled',
+        'google_client_id',
     ];
 
     /**
@@ -87,10 +99,20 @@ class OperationsHealthService
         ],
     ];
 
+    /**
+     * @var array<string, true>|null
+     */
+    private ?array $tableSet = null;
+
     public function __construct(
         protected ?CircuitBreakerService $circuitBreaker = null
     ) {
         $this->circuitBreaker ??= app(CircuitBreakerService::class);
+    }
+
+    public function forgetCachedReport(): void
+    {
+        Cache::forget(self::REPORT_CACHE_KEY);
     }
 
     /**
@@ -98,21 +120,44 @@ class OperationsHealthService
      *
      * @return array<string, mixed>
      */
-    public function inspect(): array
+    public function inspect(bool $forceRefresh = false): array
     {
+        if (! $forceRefresh) {
+            $cached = Cache::get(self::REPORT_CACHE_KEY);
+            if (is_array($cached) && isset($cached['components'], $cached['summary'])) {
+                $cached['cached'] = true;
+
+                return $cached;
+            }
+        }
+
+        // Refresh per-inspect caches to avoid stale schema metadata or repeated queries
+        $this->tableSet = $this->loadTableSet();
+        $settingsMap = $this->loadSettingsMap();
+
+        $totalOpenErrors = $this->tableExists('error_groups')
+            ? ErrorGroup::query()->where('status', 'open')->count()
+            : 0;
+        $totalCriticalErrors = $this->tableExists('error_groups')
+            ? ErrorGroup::query()->where('status', 'open')->where('severity', 'critical')->count()
+            : 0;
+        $totalFailedJobs = $this->tableExists('failed_jobs')
+            ? DB::table('failed_jobs')->count()
+            : 0;
+
         $openErrors = $this->fetchOpenErrors();
         $failedJobs = $this->fetchFailedJobs();
 
         $components = [
             $this->safeCheck('database', 'Core Database Engine', 20, fn () => $this->checkDatabase()),
             $this->safeCheck('booking_engine', 'Booking & Slot Engine', 14, fn () => $this->checkBookingEngine()),
-            $this->safeCheck('payments', 'Payments, Paystack & Refunds', 14, fn () => $this->checkPayments()),
-            $this->safeCheck('email_delivery', 'Email & Customer Notifications', 10, fn () => $this->checkEmailDelivery()),
-            $this->safeCheck('security_auth', 'Security, Encryption & OAuth', 12, fn () => $this->checkSecurityAuth()),
+            $this->safeCheck('payments', 'Payments, Paystack & Refunds', 14, fn () => $this->checkPayments($settingsMap)),
+            $this->safeCheck('email_delivery', 'Email & Customer Notifications', 10, fn () => $this->checkEmailDelivery($settingsMap)),
+            $this->safeCheck('security_auth', 'Security, Encryption & OAuth', 12, fn () => $this->checkSecurityAuth($settingsMap)),
             $this->safeCheck('cache_performance', 'Cache & Storefront Speed', 8, fn () => $this->checkCachePerformance()),
-            $this->safeCheck('background_queue', 'Background Jobs & Dead-Letter Queue', 8, fn () => $this->checkBackgroundQueue($failedJobs)),
+            $this->safeCheck('background_queue', 'Background Jobs & Dead-Letter Queue', 8, fn () => $this->checkBackgroundQueue($failedJobs, $totalFailedJobs)),
             $this->safeCheck('storage_backups', 'Storage & Disaster Recovery Backups', 7, fn () => $this->checkStorageBackups()),
-            $this->safeCheck('incident_monitor', 'Live Application Errors & Incidents', 7, fn () => $this->checkIncidentMonitor($openErrors)),
+            $this->safeCheck('incident_monitor', 'Live Application Errors & Incidents', 7, fn () => $this->checkIncidentMonitor($openErrors, $totalOpenErrors, $totalCriticalErrors)),
         ];
 
         $overallScore = $this->computeOverallScore($components);
@@ -127,8 +172,9 @@ class OperationsHealthService
         $pillars = $this->buildPillars($components);
         $actionableIssues = $this->collectActionableIssues($components);
 
-        return [
+        $report = [
             'checked_at' => Carbon::now()->toIso8601String(),
+            'cached' => false,
             'overall_effectiveness_score' => $overallScore,
             'overall_status' => $overallStatus,
             'summary' => [
@@ -137,8 +183,8 @@ class OperationsHealthService
                 'warning_count' => $warningCount,
                 'critical_count' => $criticalCount,
                 'open_issues_count' => count($actionableIssues),
-                'open_errors_count' => count($openErrors),
-                'failed_jobs_count' => count($failedJobs),
+                'open_errors_count' => $totalOpenErrors,
+                'failed_jobs_count' => $totalFailedJobs,
             ],
             'components' => $components,
             'pillars' => $pillars,
@@ -146,173 +192,61 @@ class OperationsHealthService
             'open_errors' => $openErrors,
             'failed_jobs' => $failedJobs,
         ];
+
+        Cache::put(self::REPORT_CACHE_KEY, $report, self::REPORT_CACHE_TTL_SECONDS);
+
+        return $report;
     }
 
     /**
-     * Execute an allowlisted, audited remediation directly from the Super Admin Operations console.
-     *
-     * @param  array<string, mixed>  $params
-     * @return array<string, mixed>
+     * @return array<string, true>|null
      */
-    public function remediate(string $action, array $params = [], ?User $actor = null): array
+    private function loadTableSet(): ?array
     {
-        $output = '';
-        $message = 'Remediation executed.';
-        $resultSummary = ['ok' => true];
-
-        switch ($action) {
-            case 'reset_breaker':
-                $target = trim((string) ($params['target'] ?? ''));
-                if (! in_array($target, ['paystack', 'resend'], true)) {
-                    throw new InvalidArgumentException("Unsupported circuit breaker target [{$target}].");
+        try {
+            $tables = Schema::getTableListing();
+            $set = [];
+            foreach ($tables as $table) {
+                $name = (string) $table;
+                if (str_contains($name, '.')) {
+                    $name = substr($name, strrpos($name, '.') + 1);
                 }
-                $this->circuitBreaker->reset($target);
-                $label = $target === 'paystack' ? 'Paystack Payments' : 'Email Delivery';
-                $message = "Circuit breaker for {$label} reset to closed (healthy).";
-                $output = "state=closed, failures=0, target={$target}";
-                $resultSummary['target'] = $target;
-                break;
+                $set[strtolower($name)] = true;
+            }
 
-            case 'run_sweeper':
-                $exit = Artisan::call('bookings:release-unpaid');
-                $output = trim(Artisan::output());
-                $message = $exit === 0
-                    ? 'Expired unpaid booking holds swept cleanly.'
-                    : 'Booking sweeper completed with warnings.';
-                $resultSummary['exit_code'] = $exit;
-                break;
+            return $set;
+        } catch (Throwable) {
+            return null;
+        }
+    }
 
-            case 'flush_cache':
-                $cleared = [];
-                foreach (self::PUBLIC_CACHE_KEYS as $key) {
-                    Cache::forget($key);
-                    $cleared[] = $key;
-                }
-                Artisan::call('view:clear');
-                $viewOutput = trim(Artisan::output());
-                $message = 'Public storefront & catalogue caches cleared safely (auth & 2FA state preserved).';
-                $output = 'Cleared keys: '.implode(', ', $cleared).($viewOutput !== '' ? "\n{$viewOutput}" : '');
-                $resultSummary['keys_cleared'] = count($cleared);
-                break;
-
-            case 'retry_failed_job':
-                $jobId = (int) ($params['job_id'] ?? 0);
-                if ($jobId <= 0 || ! Schema::hasTable('failed_jobs') || ! DB::table('failed_jobs')->where('id', $jobId)->exists()) {
-                    throw new InvalidArgumentException("Failed job #{$jobId} was not found.");
-                }
-                $exit = Artisan::call('queue:retry', ['id' => [(string) $jobId]]);
-                $output = trim(Artisan::output());
-                $message = "Failed job #{$jobId} queued for retry.";
-                $resultSummary['job_id'] = $jobId;
-                $resultSummary['exit_code'] = $exit;
-                break;
-
-            case 'retry_all_failed_jobs':
-                if (! Schema::hasTable('failed_jobs')) {
-                    throw new InvalidArgumentException('The failed_jobs table is not available.');
-                }
-                $exit = Artisan::call('queue:retry', ['id' => ['all']]);
-                $output = trim(Artisan::output());
-                $message = 'All failed background jobs queued for retry.';
-                $resultSummary['exit_code'] = $exit;
-                break;
-
-            case 'dismiss_failed_job':
-                $jobId = (int) ($params['job_id'] ?? 0);
-                if ($jobId <= 0 || ! Schema::hasTable('failed_jobs') || ! DB::table('failed_jobs')->where('id', $jobId)->exists()) {
-                    throw new InvalidArgumentException("Failed job #{$jobId} was not found.");
-                }
-                $exit = Artisan::call('queue:forget', ['id' => $jobId]);
-                $output = trim(Artisan::output());
-                $message = "Failed job #{$jobId} removed from the dead-letter queue.";
-                $resultSummary['job_id'] = $jobId;
-                $resultSummary['exit_code'] = $exit;
-                break;
-
-            case 'resolve_error_group':
-                $groupId = (int) ($params['error_group_id'] ?? 0);
-                $group = ErrorGroup::query()->find($groupId);
-                if (! $group) {
-                    throw new InvalidArgumentException("Error group #{$groupId} was not found.");
-                }
-                $note = trim((string) ($params['resolution_note'] ?? ''));
-                $group->update([
-                    'status' => 'resolved',
-                    'resolved_by' => $actor?->id,
-                    'resolved_at' => Carbon::now(),
-                    'resolution_note' => $note !== '' ? $note : 'Resolved via Super Admin Operations console.',
-                ]);
-                $message = "Incident #{$group->id} ({$group->error_code}) marked as resolved.";
-                $output = "error_group_id={$group->id}, status=resolved";
-                $resultSummary['error_group_id'] = $group->id;
-                break;
-
-            case 'replay_fallback_errors':
-                $exit = Artisan::call('errors:replay');
-                $output = trim(Artisan::output());
-                $message = 'Fallback error logs replayed into the incident vault.';
-                $resultSummary['exit_code'] = $exit;
-                break;
-
-            case 'create_backup':
-                $exit = Artisan::call('db:backup', ['--encrypt' => true]);
-                $output = trim(Artisan::output());
-                $message = $exit === 0
-                    ? 'Encrypted database backup snapshot created.'
-                    : 'Backup command returned a warning or unsupported driver notice.';
-                $resultSummary['exit_code'] = $exit;
-                $resultSummary['ok'] = $exit === 0;
-                break;
-
-            case 'encrypt_records':
-                $exit = Artisan::call('security:encrypt-existing-records');
-                $output = trim(Artisan::output());
-                $message = $exit === 0
-                    ? 'Sensitive PII records encrypted and blind indexes backfilled.'
-                    : 'Encryption backfill completed with warnings.';
-                $resultSummary['exit_code'] = $exit;
-                break;
-
-            case 'reconcile_paystack':
-                $exit = Artisan::call('payments:reconcile', ['--minutes' => 1, '--limit' => 50]);
-                $output = trim(Artisan::output());
-                $message = $exit === 0
-                    ? 'Pending Paystack transactions reconciled against gateway.'
-                    : 'Paystack reconciliation finished with warnings.';
-                $resultSummary['exit_code'] = $exit;
-                break;
-
-            case 'run_diagnostic':
-                $target = trim((string) ($params['target'] ?? ''));
-                [$diagMessage, $diagOutput, $diagOk] = $this->runFocusedDiagnostic($target);
-                $message = $diagMessage;
-                $output = $diagOutput;
-                $resultSummary['target'] = $target;
-                $resultSummary['ok'] = $diagOk;
-                break;
-
-            default:
-                throw new InvalidArgumentException("Unsupported remediation action [{$action}].");
+    private function tableExists(string $table): bool
+    {
+        if ($this->tableSet !== null) {
+            return isset($this->tableSet[strtolower($table)]);
         }
 
-        AuditLogger::log(
-            'operations.remediate',
-            'Operations',
-            $actor,
-            [],
-            [
-                'action' => $action,
-                'params' => $params,
-                'result' => $resultSummary,
-            ]
-        );
+        return Schema::hasTable($table);
+    }
 
-        return [
-            'action' => $action,
-            'message' => $message,
-            'output' => $output,
-            'report' => $this->inspect(),
-        ];
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadSettingsMap(): array
+    {
+        if (! $this->tableExists('settings')) {
+            return [];
+        }
+
+        try {
+            return Setting::query()
+                ->whereIn('key', self::SETTING_KEYS)
+                ->get()
+                ->pluck('value', 'key')
+                ->all();
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     /**
@@ -374,7 +308,7 @@ class OperationsHealthService
 
         $missingTables = [];
         foreach (self::CRITICAL_TABLES as $table) {
-            if (! Schema::hasTable($table)) {
+            if (! $this->tableExists($table)) {
                 $missingTables[] = $table;
             }
         }
@@ -464,12 +398,12 @@ class OperationsHealthService
      */
     private function checkBookingEngine(): array
     {
-        $activeServices = Schema::hasTable('services') ? Service::query()->where('is_active', true)->count() : 0;
-        $activeBarbers = Schema::hasTable('barbers') ? Barber::query()->where('status', 'active')->count() : 0;
-        $workingHoursCount = Schema::hasTable('working_hours') ? WorkingHour::query()->count() : 0;
+        $activeServices = $this->tableExists('services') ? Service::query()->where('is_active', true)->count() : 0;
+        $activeBarbers = $this->tableExists('barbers') ? Barber::query()->where('status', 'active')->count() : 0;
+        $workingHoursCount = $this->tableExists('working_hours') ? WorkingHour::query()->count() : 0;
 
         $expiredHolds = 0;
-        if (Schema::hasTable('appointments')) {
+        if ($this->tableExists('appointments')) {
             $expiredHolds = Appointment::query()
                 ->where('status', AppointmentStatus::pending->value)
                 ->where('payment_status', AppointmentPaymentStatus::unpaid->value)
@@ -597,23 +531,24 @@ class OperationsHealthService
     }
 
     /**
+     * @param  array<string, mixed>  $settingsMap
      * @return array<string, mixed>
      */
-    private function checkPayments(): array
+    private function checkPayments(array $settingsMap): array
     {
-        $paystackKey = trim((string) (config('services.paystack.secret_key') ?: Setting::getValue('paystack_secret_key') ?: ''));
-        $bankAccount = trim((string) (Setting::getValue('account_number') ?: Setting::getValue('bank_account_number') ?: ''));
+        $paystackKey = trim((string) (config('services.paystack.secret_key') ?: ($settingsMap['paystack_secret_key'] ?? '')));
+        $bankAccount = trim((string) (($settingsMap['account_number'] ?? '') ?: ($settingsMap['bank_account_number'] ?? '')));
         $breaker = $this->circuitBreaker->getStatus('paystack');
 
-        $failedWebhooks = Schema::hasTable('webhook_events')
+        $failedWebhooks = $this->tableExists('webhook_events')
             ? WebhookEvent::query()->where('status', 'failed')->count()
             : 0;
 
-        $pendingVerifications = Schema::hasTable('payments')
+        $pendingVerifications = $this->tableExists('payments')
             ? Payment::query()->whereIn('status', ['awaiting_verification', 'receipt_uploaded', 'under_review'])->count()
             : 0;
 
-        $stalePaystack = Schema::hasTable('payments')
+        $stalePaystack = $this->tableExists('payments')
             ? Payment::query()
                 ->where('provider', 'paystack')
                 ->whereIn('status', ['initiated', 'pending'])
@@ -621,7 +556,7 @@ class OperationsHealthService
                 ->count()
             : 0;
 
-        $pendingRefunds = Schema::hasTable('refund_requests')
+        $pendingRefunds = $this->tableExists('refund_requests')
             ? RefundRequest::query()->where('status', 'pending')->count()
             : 0;
 
@@ -685,7 +620,7 @@ class OperationsHealthService
                     'Run "Reconcile Paystack" to sync pending transactions directly from Paystack.',
                     'Open Live Payments → Gateway Webhooks tab to inspect and replay failed events.',
                 ],
-                'redirect_to' => '/superadmin/payments',
+                'redirect_to' => '/superadmin/payments?tab=webhooks&status=failed',
                 'redirect_label' => 'Inspect Failed Webhooks',
                 'quick_fix' => ['action' => 'reconcile_paystack', 'label' => 'Reconcile Paystack', 'params' => []],
             ];
@@ -721,7 +656,7 @@ class OperationsHealthService
                     'Open Live Payments → Transfer Queue.',
                     'Verify received funds against your bank statement and approve or reject.',
                 ],
-                'redirect_to' => '/superadmin/payments',
+                'redirect_to' => '/superadmin/payments?tab=transfers',
                 'redirect_label' => 'Review Transfer Queue',
                 'quick_fix' => null,
             ];
@@ -739,8 +674,8 @@ class OperationsHealthService
                     'Open Refunds & Policy to review eligible cases.',
                     'Approve or reject with step-up 2FA confirmation.',
                 ],
-                'redirect_to' => '/superadmin/refunds',
-                'redirect_label' => 'Open Refunds & Policy',
+                'redirect_to' => '/superadmin/payments?tab=refunds',
+                'redirect_label' => 'Review Pending Refunds',
                 'quick_fix' => null,
             ];
         }
@@ -779,21 +714,22 @@ class OperationsHealthService
     }
 
     /**
+     * @param  array<string, mixed>  $settingsMap
      * @return array<string, mixed>
      */
-    private function checkEmailDelivery(): array
+    private function checkEmailDelivery(array $settingsMap): array
     {
         BrevoMailConfigurator::hydrate();
 
         $defaultMailer = (string) config('mail.default', 'log');
-        $brevoKey = trim((string) (config('services.brevo.key') ?: Setting::getValue('brevo_api_key') ?: ''));
-        $smtpHost = trim((string) (config('mail.mailers.smtp.host') ?: Setting::getValue('mail_host') ?: ''));
-        $smtpUser = trim((string) (config('mail.mailers.smtp.username') ?: Setting::getValue('mail_username') ?: ''));
+        $brevoKey = trim((string) (config('services.brevo.key') ?: ($settingsMap['brevo_api_key'] ?? '')));
+        $smtpHost = trim((string) (config('mail.mailers.smtp.host') ?: ($settingsMap['mail_host'] ?? '')));
+        $smtpUser = trim((string) (config('mail.mailers.smtp.username') ?: ($settingsMap['mail_username'] ?? '')));
         $fromAddress = trim((string) config('mail.from.address', ''));
         $breaker = $this->circuitBreaker->getStatus('resend');
 
         $failedDeliveries24h = 0;
-        if (Schema::hasTable('notification_deliveries')) {
+        if ($this->tableExists('notification_deliveries')) {
             $failedDeliveries24h = NotificationDelivery::query()
                 ->where('channel', 'email')
                 ->where('status', 'failed')
@@ -905,24 +841,25 @@ class OperationsHealthService
     }
 
     /**
+     * @param  array<string, mixed>  $settingsMap
      * @return array<string, mixed>
      */
-    private function checkSecurityAuth(): array
+    private function checkSecurityAuth(array $settingsMap): array
     {
-        $chain = Schema::hasTable('audit_logs')
+        $chain = $this->tableExists('audit_logs')
             ? AuditLogger::verifyChain()
             : ['verified' => true, 'checked_entries' => 0, 'broken_id' => null];
 
         $debugInProd = app()->environment('production') && (bool) config('app.debug');
 
         $googleEnabled = filter_var(
-            Setting::query()->where('key', 'google_auth_enabled')->value('value') ?? false,
+            $settingsMap['google_auth_enabled'] ?? false,
             FILTER_VALIDATE_BOOLEAN
         );
-        $googleClientId = trim((string) (Setting::query()->where('key', 'google_client_id')->value('value') ?: config('services.google.client_id') ?: ''));
+        $googleClientId = trim((string) (($settingsMap['google_client_id'] ?? '') ?: config('services.google.client_id') ?: ''));
 
         $unencryptedPhones = 0;
-        if (Schema::hasTable('users') && Schema::hasColumn('users', 'phone') && Schema::hasColumn('users', 'phone_bidx')) {
+        if ($this->tableExists('users') && Schema::hasColumn('users', 'phone') && Schema::hasColumn('users', 'phone_bidx')) {
             $unencryptedPhones = User::query()
                 ->whereNotNull('phone')
                 ->where('phone', '!=', '')
@@ -1116,10 +1053,9 @@ class OperationsHealthService
      * @param  list<array<string, mixed>>  $failedJobs
      * @return array<string, mixed>
      */
-    private function checkBackgroundQueue(array $failedJobs): array
+    private function checkBackgroundQueue(array $failedJobs, int $failedCount): array
     {
-        $failedCount = Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
-        $pendingCount = Schema::hasTable('jobs') ? DB::table('jobs')->count() : 0;
+        $pendingCount = $this->tableExists('jobs') ? DB::table('jobs')->count() : 0;
 
         $issues = [];
         $score = 100;
@@ -1332,12 +1268,10 @@ class OperationsHealthService
      * @param  list<array<string, mixed>>  $openErrors
      * @return array<string, mixed>
      */
-    private function checkIncidentMonitor(array $openErrors): array
+    private function checkIncidentMonitor(array $openErrors, int $openCount, int $criticalCount): array
     {
-        $openCount = count($openErrors);
-        $criticalCount = count(array_filter($openErrors, fn ($e) => ($e['severity'] ?? '') === 'critical'));
         $events24h = 0;
-        if (Schema::hasTable('error_events')) {
+        if ($this->tableExists('error_events')) {
             $events24h = ErrorEvent::query()->where('occurred_at', '>=', now()->subDay())->count();
         }
 
@@ -1347,7 +1281,7 @@ class OperationsHealthService
         $issues = [];
         $score = 100;
 
-        if ($criticalCount > 0) {
+        if ($criticalCount > 0 && ! empty($openErrors)) {
             $top = collect($openErrors)->firstWhere('severity', 'critical') ?? $openErrors[0];
             $score -= min(65, 35 + ($criticalCount * 10));
             $issues[] = [
@@ -1365,7 +1299,7 @@ class OperationsHealthService
                     'params' => ['error_group_id' => $top['id']],
                 ],
             ];
-        } elseif ($openCount > 0) {
+        } elseif ($openCount > 0 && ! empty($openErrors)) {
             $top = $openErrors[0];
             $score -= min(35, 10 + ($openCount * 4));
             $issues[] = [
@@ -1541,7 +1475,7 @@ class OperationsHealthService
      */
     private function fetchOpenErrors(): array
     {
-        if (! Schema::hasTable('error_groups')) {
+        if (! $this->tableExists('error_groups')) {
             return [];
         }
 
@@ -1611,7 +1545,7 @@ class OperationsHealthService
      */
     private function fetchFailedJobs(): array
     {
-        if (! Schema::hasTable('failed_jobs')) {
+        if (! $this->tableExists('failed_jobs')) {
             return [];
         }
 
@@ -1636,73 +1570,5 @@ class OperationsHealthService
                 ];
             })
             ->all();
-    }
-
-    /**
-     * @return array{0: string, 1: string, 2: bool}
-     */
-    private function runFocusedDiagnostic(string $target): array
-    {
-        return match ($target) {
-            'database' => (function (): array {
-                $start = hrtime(true);
-                DB::select('SELECT 1');
-                $ms = round((hrtime(true) - $start) / 1e6, 2);
-
-                return ["Database ping succeeded in {$ms} ms.", "driver=".DB::connection()->getDriverName().", latency_ms={$ms}", true];
-            })(),
-            'cache' => (function (): array {
-                $key = 'ops_diag_'.Str::random(6);
-                $val = Str::random(12);
-                $start = hrtime(true);
-                Cache::put($key, $val, 10);
-                $hit = Cache::get($key) === $val;
-                Cache::forget($key);
-                $ms = round((hrtime(true) - $start) / 1e6, 2);
-
-                return [
-                    $hit ? "Cache probe passed in {$ms} ms." : 'Cache probe failed to read back test value.',
-                    'driver='.config('cache.default').", latency_ms={$ms}, match=".($hit ? 'true' : 'false'),
-                    $hit,
-                ];
-            })(),
-            'storage' => (function (): array {
-                $path = storage_path('framework');
-                $writable = is_writable($path);
-                $free = @disk_free_space(storage_path());
-                $gb = $free !== false ? round($free / (1024 ** 3), 2) : 'unknown';
-
-                return [
-                    $writable ? "Storage is writable ({$gb} GB free)." : 'Storage directory is NOT writable.',
-                    "path={$path}, writable=".($writable ? 'true' : 'false').", free_gb={$gb}",
-                    $writable,
-                ];
-            })(),
-            'mail' => (function (): array {
-                BrevoMailConfigurator::hydrate();
-                $mailer = (string) config('mail.default', 'log');
-                $from = (string) config('mail.from.address', '');
-                $brevo = trim((string) (config('services.brevo.key') ?: Setting::getValue('brevo_api_key') ?: ''));
-                $ok = $from !== '' && ($brevo !== '' || in_array($mailer, ['log', 'array'], true) || trim((string) config('mail.mailers.smtp.host', '')) !== '');
-
-                return [
-                    $ok ? "Mail configuration verified (mailer: {$mailer})." : 'Mail configuration is missing sender or credentials.',
-                    "mailer={$mailer}, from={$from}, brevo_key_present=".($brevo !== '' ? 'true' : 'false'),
-                    $ok,
-                ];
-            })(),
-            'paystack' => (function (): array {
-                $key = trim((string) (config('services.paystack.secret_key') ?: Setting::getValue('paystack_secret_key') ?: ''));
-                $state = (string) ($this->circuitBreaker->getStatus('paystack')['state'] ?? 'closed');
-                $ok = $key !== '' && $state === 'closed';
-
-                return [
-                    $ok ? 'Paystack key present and circuit breaker is closed.' : "Paystack check warning: key_present=".($key !== '' ? 'yes' : 'no').", breaker={$state}.",
-                    "key_present=".($key !== '' ? 'true' : 'false').", breaker={$state}",
-                    $ok,
-                ];
-            })(),
-            default => throw new InvalidArgumentException("Unsupported diagnostic target [{$target}]."),
-        };
     }
 }

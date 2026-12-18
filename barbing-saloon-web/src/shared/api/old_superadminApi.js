@@ -15,6 +15,6 @@ export const superadminApi = {
   settings: () => client.get('/super-admin/settings'),
   updateSettings: (data) => client.post('/super-admin/settings', data),
   auditLogs: (params = {}) => client.get('/super-admin/audit-logs', { params }),
-  operations: () => client.get('/super-admin/operations'),
+  operations: (params = {}) => client.get('/super-admin/operations', { params }),
   remediateOperation: (payload) => client.post('/super-admin/operations/remediate', payload),
 };

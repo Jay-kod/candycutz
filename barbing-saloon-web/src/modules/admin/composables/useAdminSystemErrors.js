@@ -1,4 +1,4 @@
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import client from '@/shared/api/client'
 import { useToast } from '@/core/composables/useToast'
@@ -206,6 +206,17 @@ export function useAdminSystemErrors() {
     fetchErrors()
   })
 
+  watch(
+    () => route?.query?.error_id,
+    async (newId, oldId) => {
+      if (newId === oldId) return
+      const parsedErrorId = Number(newId)
+      if (Number.isInteger(parsedErrorId) && parsedErrorId > 0) {
+        await openErrorDetail({ id: parsedErrorId })
+      }
+    }
+  )
+
   onMounted(async () => {
     const querySearch = route?.query?.q
     if (typeof querySearch === 'string' && querySearch.trim() !== '') {
@@ -217,6 +228,10 @@ export function useAdminSystemErrors() {
     if (Number.isInteger(parsedErrorId) && parsedErrorId > 0) {
       await openErrorDetail({ id: parsedErrorId })
     }
+  })
+
+  onUnmounted(() => {
+    clearTimeout(searchTimeout)
   })
 
   return {
