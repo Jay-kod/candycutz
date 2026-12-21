@@ -14,7 +14,7 @@ class RechainAuditLogsCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'security:rechain-audit-logs';
+    protected $signature = 'security:rechain-audit-logs {--canonicalize : Upgrade legacy non-canonical JSON key-order hashes to canonical HMAC chain}';
 
     /**
      * The console command description.
@@ -28,7 +28,9 @@ class RechainAuditLogsCommand extends Command
      */
     public function handle(): int
     {
-        $result = AuditLogger::rechainUnbrokenSegments();
+        $result = $this->option('canonicalize')
+            ? AuditLogger::canonicalizeChain()
+            : AuditLogger::rechainUnbrokenSegments();
 
         if (! ($result['repaired'] ?? false)) {
             $reason = (string) ($result['reason'] ?? 'unknown');

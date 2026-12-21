@@ -282,3 +282,42 @@ test('rechainUnbrokenSegments repairs legacy GENESIS resets but refuses tampered
     expect($refused['tampered_id'])->toBe($resetRow->id);
     expect(AuditLogger::verifyChain()['verified'])->toBeFalse();
 });
+
+test('keeps audit chain valid when JSON object keys are reordered by MySQL JSON storage', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $entry = AuditLogger::log('walk_in.payment_recorded', 'payments', null, [], [
+        'appointment_id' => 29,
+        'walk_in_sequence' => 1,
+        'channel' => 'cash',
+        'amount_minor' => 200000,
+    ]);
+    expect($entry)->not->toBeNull();
+
+    // Simulate MySQL JSON column reordering keys by length ascending then lexicographically
+    $reorderedJson = json_encode([
+        'channel' => 'cash',
+        'amount_minor' => 200000,
+        'appointment_id' => 29,
+        'walk_in_sequence' => 1,
+    ]);
+    DB::table('audit_logs')->where('id', $entry->id)->update(['new_value' => $reorderedJson]);
+
+    $checkClean = AuditLogger::verifyChain();
+    expect($checkClean['verified'])->toBeTrue();
+    expect($checkClean['broken_id'])->toBeNull();
+
+    // Actually changing a value must still break verification
+    $mutatedJson = json_encode([
+        'channel' => 'cash',
+        'amount_minor' => 1000,
+        'appointment_id' => 29,
+        'walk_in_sequence' => 1,
+    ]);
+    DB::table('audit_logs')->where('id', $entry->id)->update(['new_value' => $mutatedJson]);
+
+    $checkTampered = AuditLogger::verifyChain();
+    expect($checkTampered['verified'])->toBeFalse();
+    expect($checkTampered['broken_id'])->toBe($entry->id);
+});

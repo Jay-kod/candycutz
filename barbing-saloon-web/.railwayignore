@@ -1,0 +1,9 @@
+# Keep dist/, Dockerfile, and nginx.conf included for Railway container build
+node_modules/
+.git/
+test-results/
+playwright-report/
+.env
+.env.local
+.env.ngrok
+*.log

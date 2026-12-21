@@ -253,6 +253,82 @@ class AuditLogger
     }
 
     /**
+     * One-time upgrade to canonical key-sorted JSON HMAC hashing across all audit_logs rows.
+     *
+     * @return array{repaired: bool, updated_rows: int, total_rows: int}
+     */
+    public static function canonicalizeChain(): array
+    {
+        $entries = AuditLog::query()->orderBy('id')->get();
+        if ($entries->isEmpty()) {
+            return [
+                'repaired' => true,
+                'updated_rows' => 0,
+                'total_rows' => 0,
+            ];
+        }
+
+        $updated = 0;
+        DB::transaction(function () use ($entries, &$updated): void {
+            $runningPrev = 'GENESIS';
+
+            foreach ($entries as $entry) {
+                $newHash = self::computeHash(
+                    prevHash: $runningPrev,
+                    userId: $entry->user_id !== null ? (int) $entry->user_id : null,
+                    userRole: (string) ($entry->user_role ?? 'system'),
+                    action: (string) $entry->action,
+                    module: (string) $entry->module,
+                    targetType: $entry->target_type,
+                    targetId: $entry->target_id !== null ? (int) $entry->target_id : null,
+                    newValue: is_array($entry->new_value) ? $entry->new_value : null,
+                );
+
+                if ($entry->prev_hash !== $runningPrev || $entry->entry_hash !== $newHash) {
+                    DB::table('audit_logs')
+                        ->where('id', $entry->id)
+                        ->update([
+                            'prev_hash' => $runningPrev,
+                            'entry_hash' => $newHash,
+                        ]);
+                    $updated++;
+                }
+
+                $runningPrev = $newHash;
+            }
+        });
+
+        return [
+            'repaired' => true,
+            'updated_rows' => $updated,
+            'total_rows' => $entries->count(),
+        ];
+    }
+
+    /**
+     * Recursively sort associative array keys so HMAC hashing is independent
+     * of database JSON column key reordering (e.g., MySQL JSON storage).
+     */
+    public static function canonicalizeValue(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (array_is_list($value)) {
+            return array_map([self::class, 'canonicalizeValue'], $value);
+        }
+
+        $normalized = [];
+        foreach ($value as $k => $v) {
+            $normalized[$k] = self::canonicalizeValue($v);
+        }
+        ksort($normalized, SORT_STRING);
+
+        return $normalized;
+    }
+
+    /**
      * @param  array<mixed>  $data
      * @return array<mixed>
      */
@@ -296,7 +372,7 @@ class AuditLogger
             'mod' => $module,
             'tt' => $targetType,
             'tid' => $targetId,
-            'new' => $newValue,
+            'new' => $newValue !== null ? self::canonicalizeValue($newValue) : null,
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         $key = (string) config('app.key', 'candycutz-audit-key');
