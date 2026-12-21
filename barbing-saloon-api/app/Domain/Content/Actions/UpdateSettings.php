@@ -59,6 +59,7 @@ class UpdateSettings
         Cache::forget('catalogue.shop_location');
         Cache::forget('mail:runtime_config');
         Cache::forget('mail:resend_runtime_config');
+        Cache::forget('policies.refund');
     }
 
     /**

@@ -38,9 +38,28 @@
         <p v-if="refund.barber_note" class="text-zinc-600 dark:text-zinc-300">{{ refund.barber_note }}</p>
       </div>
 
+      <!-- Payout Channel Preview -->
+      <div
+        v-if="isPaystack && mode === 'review'"
+        class="mt-3 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 text-xs space-y-1"
+      >
+        <p class="font-semibold text-sky-700 dark:text-sky-300">Paystack Automated Reversal Preview</p>
+        <p class="text-[11px] text-zinc-600 dark:text-zinc-300">
+          Reference: <code class="font-mono">{{ refund.payment?.reference || '—' }}</code>
+        </p>
+        <p class="text-[11px] text-zinc-600 dark:text-zinc-300">
+          {{ autoExecutePaystack
+            ? 'Approving sends POST /refund to Paystack immediately from your NGN settlement balance.'
+            : 'Auto-execute is OFF: approval queues this refund for manual trigger via "Send via Paystack".' }}
+        </p>
+        <p v-if="paystackWarning" class="mt-1 rounded-lg bg-amber-500/15 px-2 py-1 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+          {{ paystackWarning }}
+        </p>
+      </div>
+
       <!-- Customer Encrypted Payout Bank Details (Manual Transfers) -->
       <div
-        v-if="refund.has_payout_details"
+        v-else-if="refund.has_payout_details"
         class="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs space-y-1"
       >
         <p class="font-semibold text-emerald-700 dark:text-emerald-300">Customer Refund Payout Bank (Decrypted for Admin)</p>
@@ -64,7 +83,7 @@
             <button
               type="button"
               :class="decision === 'approve' ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-zinc-300 dark:border-zinc-700'"
-              class="rounded-lg border px-3 py-2 text-xs font-semibold"
+              class="rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer"
               @click="decision = 'approve'"
             >
               Approve Refund
@@ -72,7 +91,7 @@
             <button
               type="button"
               :class="decision === 'reject' ? 'border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' : 'border-zinc-300 dark:border-zinc-700'"
-              class="rounded-lg border px-3 py-2 text-xs font-semibold"
+              class="rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer"
               @click="decision = 'reject'"
             >
               Decline Request
@@ -80,17 +99,42 @@
           </div>
         </div>
 
-        <div v-if="mode === 'review' && decision === 'approve'">
-          <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">Refund Amount (₦)</label>
+        <div v-if="mode === 'review' && decision === 'approve'" class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">Refund Amount (₦)</label>
+            <div class="flex flex-wrap gap-1">
+              <button
+                type="button"
+                class="rounded-md border border-zinc-300 px-2 py-0.5 text-[10px] font-semibold text-zinc-600 hover:border-amber-500 dark:border-zinc-700 dark:text-zinc-300 cursor-pointer"
+                @click="amountNaira = Number(refund.refund_amount ?? 0)"
+              >
+                Policy Tier
+              </button>
+              <button
+                type="button"
+                class="rounded-md border border-zinc-300 px-2 py-0.5 text-[10px] font-semibold text-zinc-600 hover:border-amber-500 dark:border-zinc-700 dark:text-zinc-300 cursor-pointer"
+                @click="amountNaira = servicePrincipalNaira"
+              >
+                100% Service
+              </button>
+              <button
+                type="button"
+                class="rounded-md border border-zinc-300 px-2 py-0.5 text-[10px] font-semibold text-zinc-600 hover:border-amber-500 dark:border-zinc-700 dark:text-zinc-300 cursor-pointer"
+                @click="amountNaira = Math.round(servicePrincipalNaira * 0.5)"
+              >
+                50% Service
+              </button>
+            </div>
+          </div>
           <input
             v-model.number="amountNaira"
             type="number"
             min="1"
             :max="refund.original_amount"
             step="0.01"
-            class="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+            class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
           />
-          <p class="mt-1 text-[11px] text-zinc-500">Default full/tier amount: ₦{{ Number(refund.refund_amount || 0).toLocaleString() }}</p>
+          <p class="text-[11px] text-zinc-500">Default tier amount: ₦{{ Number(refund.refund_amount || 0).toLocaleString() }}</p>
         </div>
 
         <div v-if="mode === 'manual'">
@@ -138,13 +182,15 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AlertIconBadge from '@/core/components/AlertIconBadge.vue'
 
 const props = defineProps({
   refund: { type: Object, default: null },
   mode: { type: String, default: 'review' },
   submitting: { type: Boolean, default: false },
+  paystackStatus: { type: Object, default: null },
+  autoExecutePaystack: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['close', 'submit-decision', 'submit-manual'])
@@ -153,6 +199,34 @@ const decision = ref('approve')
 const amountNaira = ref(0)
 const transferReference = ref('')
 const note = ref('')
+
+const isPaystack = computed(() => {
+  if (!props.refund) return false
+  if (typeof props.refund.is_paystack === 'boolean') return props.refund.is_paystack
+  return String(props.refund.payment?.provider || '').toLowerCase() === 'paystack'
+})
+
+const servicePrincipalNaira = computed(() => {
+  const paid = Number(props.refund?.original_amount || 0)
+  const fee = Number(props.refund?.gateway_fee || 0)
+  return Math.max(0, paid - fee)
+})
+
+const paystackWarning = computed(() => {
+  if (!isPaystack.value || !props.paystackStatus) return ''
+  if (!props.paystackStatus.configured) return 'Paystack API keys are not fully configured.'
+  if (props.paystackStatus.circuit_state && props.paystackStatus.circuit_state !== 'closed') {
+    return 'Paystack circuit breaker is open — refund execution may fail until Paystack recovers.'
+  }
+  if (
+    props.paystackStatus.balance_ngn !== null
+    && props.paystackStatus.balance_ngn !== undefined
+    && Number(props.paystackStatus.balance_ngn) < Number(amountNaira.value || 0)
+  ) {
+    return `Current Paystack NGN balance (₦${Number(props.paystackStatus.balance_ngn).toLocaleString()}) is below this refund amount.`
+  }
+  return ''
+})
 
 watch(
   () => props.refund,

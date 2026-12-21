@@ -8,7 +8,10 @@ use App\Domain\Content\Actions\UpdateSettings;
 use App\Domain\Notification\NotificationDispatcher;
 use App\Domain\Payment\Actions\DecideRefundRequest;
 use App\Domain\Payment\Actions\ProcessRefund;
+use App\Domain\Payment\Actions\ReconcileGatewayRefund;
 use App\Domain\Payment\Actions\RequestRefund;
+use App\Domain\Payment\DataObjects\WebhookEvent;
+use App\Domain\Payment\Gateways\PaystackGateway;
 use App\Domain\Payment\Services\RefundPolicyEngine;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Http\Requests\Payment\CompleteManualRefundRequest;
@@ -23,6 +26,7 @@ use App\Support\Crypto\EncryptedFileVault;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -31,16 +35,52 @@ class RefundApiController
 {
     use AuthorizesRequests;
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, RefundPolicyEngine $engine): JsonResponse
     {
+        $slaHours = (int) ($engine->getPolicy()[RefundPolicyEngine::KEY_SLA_HOURS] ?? 48);
+        $overdueCutoff = now()->subHours($slaHours);
+
         $query = RefundRequest::with(['appointment.service', 'appointment.barber.user', 'customer', 'payment', 'decider'])
             ->latest();
 
         if ($request->filled('status') && $request->string('status')->toString() !== 'all') {
-            $query->where('status', $request->string('status')->toString());
+            $status = $request->string('status')->toString();
+            if ($status === 'overdue') {
+                $query->whereIn('status', ['pending', 'approved', 'processing'])
+                    ->where('created_at', '<=', $overdueCutoff);
+            } elseif ($status === 'manual_queue') {
+                $query->whereIn('status', ['processing', 'approved'])
+                    ->where(function ($q): void {
+                        $q->whereNull('gateway_status')->orWhere('gateway_status', 'not like', 'paystack_%');
+                    });
+            } elseif ($status === 'paystack_processing') {
+                $query->where('status', 'processing')
+                    ->where('gateway_status', 'like', 'paystack_%');
+            } elseif ($status === 'paystack_queued') {
+                $query->where('status', 'approved')
+                    ->where('gateway_status', 'paystack_queued');
+            } else {
+                $query->where('status', $status);
+            }
         }
         if ($request->filled('type') && $request->string('type')->toString() !== 'all') {
             $query->where('type', $request->string('type')->toString());
+        }
+        if ($request->filled('channel') && $request->string('channel')->toString() !== 'all') {
+            $channel = $request->string('channel')->toString();
+            if ($channel === 'paystack') {
+                $query->whereHas('payment', fn ($q) => $q->where('provider', 'paystack'));
+            } elseif ($channel === 'manual') {
+                $query->whereDoesntHave('payment', fn ($q) => $q->whereIn('provider', ['paystack', 'stripe']));
+            }
+        }
+        if ($search = trim((string) $request->input('search', ''))) {
+            $query->where(function ($q) use ($search): void {
+                $q->where('gateway_refund_ref', 'like', "%{$search}%")
+                    ->orWhereHas('appointment', fn ($aq) => $aq->where('booking_reference', 'like', "%{$search}%"))
+                    ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))
+                    ->orWhereHas('payment', fn ($pq) => $pq->where('reference', 'like', "%{$search}%")->orWhere('transaction_ref', 'like', "%{$search}%"));
+            });
         }
 
         $refunds = $query->paginate(min(50, max(10, (int) $request->integer('per_page', 20))));
@@ -57,6 +97,16 @@ class RefundApiController
                 'processing' => RefundRequest::where('status', 'processing')->count(),
                 'completed' => RefundRequest::where('status', 'completed')->count(),
                 'rejected' => RefundRequest::where('status', 'rejected')->count(),
+                'failed' => RefundRequest::where('status', 'failed')->count(),
+                'paystack_processing' => RefundRequest::where('status', 'processing')->where('gateway_status', 'like', 'paystack_%')->count(),
+                'paystack_queued' => RefundRequest::where('status', 'approved')->where('gateway_status', 'paystack_queued')->count(),
+                'manual_queue' => RefundRequest::whereIn('status', ['processing', 'approved'])
+                    ->where(function ($q): void {
+                        $q->whereNull('gateway_status')->orWhere('gateway_status', 'not like', 'paystack_%');
+                    })->count(),
+                'overdue_sla' => RefundRequest::whereIn('status', ['pending', 'approved', 'processing'])
+                    ->where('created_at', '<=', $overdueCutoff)->count(),
+                'pending_amount_minor' => (int) RefundRequest::whereIn('status', ['pending', 'approved', 'processing'])->sum('refund_amount_minor'),
                 'total_refunded_minor' => (int) RefundRequest::where('status', 'completed')->sum('refund_amount_minor'),
             ],
         ]);
@@ -175,8 +225,157 @@ class RefundApiController
             ];
         }
         $updateSettings->execute(['settings' => $payload]);
+        $engine->clearCache();
 
         return ApiResponse::success($engine->getPolicy(), 'Refund policy settings updated.');
+    }
+
+    public function paystackStatus(Request $request, PaystackGateway $paystack): JsonResponse
+    {
+        $diag = $paystack->connectionDiagnostics(liveProbe: true, force: $request->boolean('force'));
+
+        $processingPaystack = RefundRequest::where('status', 'processing')->where('gateway_status', 'like', 'paystack_%');
+        $queuedPaystack = RefundRequest::where('status', 'approved')->where('gateway_status', 'paystack_queued');
+        $failedPaystack = RefundRequest::where('status', 'failed')->whereHas('payment', fn ($q) => $q->where('provider', 'paystack'));
+
+        return ApiResponse::success(array_merge($diag, [
+            'webhook_url' => url('/api/v1/payments/webhook/paystack'),
+            'processing_paystack_count' => (clone $processingPaystack)->count(),
+            'queued_paystack_count' => (clone $queuedPaystack)->count(),
+            'failed_paystack_count' => (clone $failedPaystack)->count(),
+            'pending_paystack_minor' => (int) RefundRequest::whereIn('status', ['pending', 'approved', 'processing'])
+                ->whereHas('payment', fn ($q) => $q->where('provider', 'paystack'))
+                ->sum('refund_amount_minor'),
+        ]));
+    }
+
+    public function syncPaystackRefund(int $id, PaystackGateway $paystack, ReconcileGatewayRefund $reconcile): JsonResponse
+    {
+        $refund = RefundRequest::with(['payment'])->findOrFail($id);
+        $this->authorize('decide', $refund);
+
+        if (empty($refund->gateway_refund_ref)) {
+            return ApiResponse::error('This refund does not have a Paystack refund reference yet.', [], 422, 'MISSING_PAYSTACK_REF');
+        }
+
+        $result = $paystack->verifyRefund((string) $refund->gateway_refund_ref);
+        $eventType = match ($result->status) {
+            'success' => 'refund.processed',
+            'failed' => 'refund.failed',
+            default => 'refund.processing',
+        };
+
+        $reconciled = $reconcile->execute(new WebhookEvent(
+            event_type: $eventType,
+            reference: $result->reference,
+            gateway_event_id: (string) ($result->gateway_event_id ?: $refund->gateway_refund_ref),
+            amount_kobo: $result->amount_kobo,
+            status: $result->status,
+            gateway: 'paystack',
+            raw_payload: ['data' => $result->raw_payload],
+        )) ?? $refund;
+
+        AuditLogger::log('refund.paystack_synced', 'refunds', $reconciled, [], [
+            'paystack_status' => $result->status,
+            'gateway_refund_ref' => $refund->gateway_refund_ref,
+        ]);
+
+        $message = match ($result->status) {
+            'success' => 'Paystack confirmed refund processed and ledger updated.',
+            'failed' => 'Paystack reported refund failed: '.($result->error_message ?: 'Check Paystack dashboard.'),
+            default => 'Paystack refund is still processing.',
+        };
+
+        return ApiResponse::success(
+            new RefundRequestResource($reconciled->fresh(['appointment.service', 'appointment.barber.user', 'customer', 'payment', 'decider'])),
+            $message
+        );
+    }
+
+    public function syncAllPaystackRefunds(PaystackGateway $paystack, ReconcileGatewayRefund $reconcile): JsonResponse
+    {
+        $lock = Cache::lock('refunds:sync_paystack', 30);
+        if (! $lock->get()) {
+            return ApiResponse::error('Paystack refund sync is already running. Please wait a moment.', [], 409, 'REFUND_SYNC_IN_PROGRESS');
+        }
+
+        try {
+            $pending = RefundRequest::query()
+                ->where('status', 'processing')
+                ->whereNotNull('gateway_refund_ref')
+                ->where('gateway_status', 'like', 'paystack_%')
+                ->limit(30)
+                ->get();
+
+            $summary = ['synced' => 0, 'completed' => 0, 'failed' => 0, 'still_processing' => 0, 'skipped' => 0];
+            foreach ($pending as $refund) {
+                try {
+                    $result = $paystack->verifyRefund((string) $refund->gateway_refund_ref);
+                    $eventType = match ($result->status) {
+                        'success' => 'refund.processed',
+                        'failed' => 'refund.failed',
+                        default => 'refund.processing',
+                    };
+
+                    $reconcile->execute(new WebhookEvent(
+                        event_type: $eventType,
+                        reference: $result->reference,
+                        gateway_event_id: (string) ($result->gateway_event_id ?: $refund->gateway_refund_ref),
+                        amount_kobo: $result->amount_kobo,
+                        status: $result->status,
+                        gateway: 'paystack',
+                        raw_payload: ['data' => $result->raw_payload],
+                    ));
+
+                    $summary['synced']++;
+                    if ($result->status === 'success') {
+                        $summary['completed']++;
+                    } elseif ($result->status === 'failed') {
+                        $summary['failed']++;
+                    } else {
+                        $summary['still_processing']++;
+                    }
+                } catch (\Throwable) {
+                    $summary['skipped']++;
+                }
+            }
+
+            AuditLogger::log('refund.paystack_bulk_synced', 'refunds', null, [], $summary);
+
+            return ApiResponse::success(
+                $summary,
+                "Synced {$summary['synced']} Paystack refund(s): {$summary['completed']} completed, {$summary['failed']} failed, {$summary['still_processing']} processing."
+            );
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function retryPaystack(int $id, Request $request, ProcessRefund $processRefund): JsonResponse
+    {
+        $refund = RefundRequest::with(['payment'])->findOrFail($id);
+        $this->authorize('decide', $refund);
+
+        $provider = strtolower((string) ($refund->payment?->provider ?: $refund->payment?->payment_method ?: ''));
+        if ($provider !== 'paystack') {
+            return ApiResponse::error('Only Paystack payments can be executed through Paystack Refunds.', [], 422, 'NOT_PAYSTACK_REFUND');
+        }
+
+        if (! in_array($refund->status, ['approved', 'failed'], true)) {
+            return ApiResponse::error('Only approved or failed Paystack refunds can be sent/retried.', [], 422, 'INVALID_REFUND_STATE');
+        }
+
+        $updated = $processRefund->execute($refund, $request->user(), forceGatewayExecution: true);
+        $message = match ($updated->status) {
+            'completed' => 'Paystack refund processed successfully.',
+            'processing' => 'Paystack refund initiated and awaiting final settlement.',
+            default => 'Paystack could not complete the refund. Review the decision note for details.',
+        };
+
+        return ApiResponse::success(
+            new RefundRequestResource($updated->load(['appointment.service', 'appointment.barber.user', 'customer', 'payment', 'decider'])),
+            $message
+        );
     }
 
     public function updatePayoutDetails(Request $request, int $id): JsonResponse

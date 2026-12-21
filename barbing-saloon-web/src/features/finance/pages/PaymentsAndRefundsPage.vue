@@ -91,12 +91,21 @@
         :refunds="refunds"
         :loading="loadingRefunds"
         :acting-id="actingRefundId"
+        :syncing-id="syncingRefundId"
         :status-filter="refundStatusFilter"
         :type-filter="refundTypeFilter"
+        :channel-filter="refundChannelFilter"
+        :search="refundSearch"
+        :meta="refundsMeta"
         @update:status-filter="onRefundStatusChange"
         @update:type-filter="onRefundTypeChange"
+        @update:channel-filter="onRefundChannelChange"
+        @update:search="onRefundSearchChange"
+        @page="fetchRefunds"
         @review="openRefundModal($event, 'review')"
         @complete-manual="openRefundModal($event, 'manual')"
+        @sync-paystack="handleSyncPaystackRefund"
+        @retry-paystack="handleRetryPaystackRefund"
         @view-evidence="viewRefundEvidence"
       />
 
@@ -192,13 +201,19 @@ const {
 
 const {
   refunds,
+  meta: refundsMeta,
   loading: loadingRefunds,
   actingId: actingRefundId,
+  syncingId: syncingRefundId,
   statusFilter: refundStatusFilter,
   typeFilter: refundTypeFilter,
+  channelFilter: refundChannelFilter,
+  searchQuery: refundSearch,
   fetchRefunds,
   decideRefund,
   completeManual,
+  syncSinglePaystack,
+  retryPaystack,
 } = useAdminRefunds();
 
 const activeTab = ref('ledger');
@@ -255,6 +270,26 @@ function onRefundStatusChange(val) {
 function onRefundTypeChange(val) {
   refundTypeFilter.value = val;
   fetchRefunds(1);
+}
+
+function onRefundChannelChange(val) {
+  refundChannelFilter.value = val;
+  fetchRefunds(1);
+}
+
+function onRefundSearchChange(val) {
+  refundSearch.value = val;
+  fetchRefunds(1);
+}
+
+async function handleSyncPaystackRefund(item) {
+  const ok = await syncSinglePaystack(item.id);
+  if (ok) await refreshAll(false);
+}
+
+async function handleRetryPaystackRefund(item) {
+  const ok = await retryPaystack(item.id);
+  if (ok) await refreshAll(false);
 }
 
 function openRefundModal(refund, mode) {

@@ -28,6 +28,12 @@ class RefundRequestResource extends JsonResource
 
         $slaHours = (int) (app(RefundPolicyEngine::class)->getPolicy()[RefundPolicyEngine::KEY_SLA_HOURS] ?? 48);
         $slaDeadline = $this->created_at?->copy()->addHours($slaHours);
+        $provider = strtolower((string) ($payment?->provider ?: $payment?->payment_method ?: 'manual_transfer'));
+        $isPaystack = $provider === 'paystack';
+        $channel = $isPaystack ? 'paystack' : ($provider === 'stripe' ? 'stripe' : 'manual');
+        $isOverdue = $slaDeadline !== null
+            && in_array($this->status, ['pending', 'approved', 'processing'], true)
+            && now()->gt($slaDeadline);
 
         $rawAcct = (string) ($this->payout_account_number ?? '');
         $maskedAcct = $rawAcct !== ''
@@ -72,8 +78,13 @@ class RefundRequestResource extends JsonResource
             'gateway_refund_ref' => $this->gateway_refund_ref,
             'refunded_at' => $this->refunded_at?->toIso8601String(),
             'can_decide' => in_array($this->status, ['pending', 'failed'], true),
-            'can_complete_manual' => in_array($this->status, ['processing', 'failed'], true) && ! str_starts_with((string) ($this->gateway_status ?? ''), 'paystack_'),
+            'can_complete_manual' => ! $isPaystack && in_array($this->status, ['processing', 'approved', 'failed'], true) && ! str_starts_with((string) ($this->gateway_status ?? ''), 'paystack_'),
+            'can_sync_paystack' => $isPaystack && $this->status === 'processing' && ! empty($this->gateway_refund_ref),
+            'can_retry_paystack' => $isPaystack && in_array($this->status, ['approved', 'failed'], true),
             'can_barber_respond' => in_array($this->status, ['pending', 'failed'], true),
+            'channel' => $channel,
+            'is_paystack' => $isPaystack,
+            'is_overdue' => $isOverdue,
             'customer' => $customer ? [
                 'id' => $customer->id,
                 'name' => $customer->real_name ?: $customer->name,

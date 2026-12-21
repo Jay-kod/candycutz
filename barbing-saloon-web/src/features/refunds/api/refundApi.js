@@ -29,6 +29,26 @@ export const refundApi = {
     return unwrap(res)
   },
 
+  async getPaystackRefundStatus(params = {}) {
+    const res = await api.get('/admin/refunds/paystack-status', { params })
+    return unwrap(res)
+  },
+
+  async syncPaystackRefund(id) {
+    const res = await api.post(`/admin/refunds/${id}/sync-paystack`)
+    return res.data
+  },
+
+  async syncAllPaystackRefunds() {
+    const res = await api.post('/admin/refunds/sync-paystack')
+    return res.data
+  },
+
+  async retryPaystackRefund(id) {
+    const res = await api.post(`/admin/refunds/${id}/retry-paystack`)
+    return res.data
+  },
+
   // Customer endpoints
   async getRefundEligibility(appointmentId, params = {}) {
     const res = await api.get(`/appointments/${appointmentId}/refund-eligibility`, { params })

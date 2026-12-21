@@ -100,8 +100,12 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     // Admin Refunds & Refund Policy Management
     Route::get('/admin/refunds', [RefundApiController::class, 'index']);
     Route::get('/admin/refunds/policy', [RefundApiController::class, 'policy']);
+    Route::get('/admin/refunds/paystack-status', [RefundApiController::class, 'paystackStatus']);
+    Route::post('/admin/refunds/sync-paystack', [RefundApiController::class, 'syncAllPaystackRefunds'])->middleware('throttle:20,1');
     Route::post('/admin/refunds/policy', [RefundApiController::class, 'updatePolicy'])->middleware('step.up');
     Route::post('/admin/refunds/{id}/decide', [RefundApiController::class, 'decide'])->whereNumber('id')->middleware('step.up');
+    Route::post('/admin/refunds/{id}/sync-paystack', [RefundApiController::class, 'syncPaystackRefund'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/admin/refunds/{id}/retry-paystack', [RefundApiController::class, 'retryPaystack'])->whereNumber('id')->middleware('step.up');
     Route::post('/admin/refunds/{id}/complete-manual', [RefundApiController::class, 'completeManual'])->whereNumber('id')->middleware('step.up');
 
     // Admin Barber Management

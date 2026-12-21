@@ -47,9 +47,16 @@
           <!-- Policy Breakdown -->
           <div class="rounded-3xl border border-theme-border bg-theme-surface p-6 sm:p-8 space-y-6 shadow-sm">
             <div>
-              <h2 class="font-display text-2xl font-bold text-gold mb-2">1. Payment Processing Fees</h2>
+              <h2 class="font-display text-2xl font-bold text-gold mb-2">1. Payment Processing Fees &amp; Claim Window</h2>
               <p class="text-sm text-theme-muted leading-relaxed">
-                When paying online via Paystack (Card, USSD, or online channel), Paystack processing charges are itemised separately at checkout and borne by the customer so CandyCutz receives 100% of the listed service fee. For customer-initiated cancellations, refunds apply to the service price portion only and third-party gateway processing charges are non-refundable. Bank transfers to the salon account carry zero gateway fee.
+                When paying online via Paystack (Card, USSD, or online channel), Paystack processing charges are itemised separately at checkout.
+                <span v-if="policy.refund_paystack_fee_policy === 'salon_absorbs_fee'">
+                  Under our current policy, eligible cancellations include the Paystack processing charge in the refunded amount.
+                </span>
+                <span v-else>
+                  For customer-initiated cancellations, refunds apply to the service price portion only and third-party gateway processing charges are non-refundable.
+                </span>
+                Bank transfers to the salon account carry zero gateway fee. Standard refund claims must be submitted within <strong class="text-theme-text">{{ policy.refund_window_days_after_payment || 30 }} days</strong> of payment.
               </p>
             </div>
 
@@ -103,6 +110,8 @@ const policy = ref({
   refund_compassionate_enabled: true,
   refund_sla_hours: 48,
   refund_require_evidence_for_compassionate: true,
+  refund_paystack_fee_policy: 'customer_bears_fee',
+  refund_window_days_after_payment: 30,
 })
 
 onMounted(async () => {

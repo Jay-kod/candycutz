@@ -25,6 +25,9 @@ class UpdateRefundPolicyRequest extends FormRequest
             'refund_compassionate_enabled' => ['required', 'boolean'],
             'refund_sla_hours' => ['required', 'integer', 'min:1', 'max:720'],
             'refund_require_evidence_for_compassionate' => ['nullable', 'boolean'],
+            'refund_auto_execute_paystack' => ['nullable', 'boolean'],
+            'refund_paystack_fee_policy' => ['nullable', 'string', 'in:customer_bears_fee,salon_absorbs_fee'],
+            'refund_window_days_after_payment' => ['nullable', 'integer', 'min:1', 'max:180'],
         ];
     }
 }

@@ -15,6 +15,7 @@ use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class PaystackGateway implements PaymentGateway
@@ -210,6 +211,10 @@ class PaystackGateway implements PaymentGateway
             throw PaymentException::notConfigured('Paystack secret key is not configured.');
         }
 
+        $cleanReason = trim($reason) !== '' ? trim($reason) : 'CandyCutz booking refund';
+        $customerNote = Str::limit($cleanReason, 240, '');
+        $merchantNote = Str::limit("CandyCutz refund for payment #{$payment->id} ({$reference}): {$cleanReason}", 240, '');
+
         try {
             $response = Http::withToken($this->secretKey)
                 ->acceptJson()
@@ -219,7 +224,8 @@ class PaystackGateway implements PaymentGateway
                     'transaction' => $reference,
                     'amount' => $amountMinor,
                     'currency' => $payment->currency ?: 'NGN',
-                    'reason' => $reason,
+                    'customer_note' => $customerNote,
+                    'merchant_note' => $merchantNote,
                 ]);
         } catch (\Throwable $e) {
             $this->circuitBreaker->recordFailure('paystack', 'Paystack refund timeout: '.$e->getMessage());
@@ -232,13 +238,16 @@ class PaystackGateway implements PaymentGateway
                 $this->circuitBreaker->recordFailure('paystack', 'Paystack refund server error: '.$response->body());
             }
 
+            $providerMessage = (string) ($response->json('message') ?: 'Refund rejected by provider');
+
             return new GatewayResult(
                 reference: $reference,
                 status: 'failed',
                 amount_kobo: $amountMinor,
                 gateway: 'paystack',
+                error_message: $providerMessage,
                 raw_payload: [
-                    'message' => $response->json('message', 'Refund rejected by provider'),
+                    'message' => $providerMessage,
                     'provider_response' => $response->json(),
                 ],
             );
@@ -305,6 +314,9 @@ class PaystackGateway implements PaymentGateway
             amount_kobo: (int) ($data['amount'] ?? 0),
             gateway: 'paystack',
             gateway_event_id: (string) ($data['id'] ?? $refundId),
+            error_message: $mappedStatus === 'failed'
+                ? (string) ($data['customer_note'] ?? $data['merchant_note'] ?? $response->json('message') ?? 'Paystack refund failed.')
+                : null,
             raw_payload: $data,
         );
     }

@@ -26,10 +26,10 @@ class ProcessRefund
         private readonly RefundPolicyEngine $policyEngine,
     ) {}
 
-    public function execute(RefundRequest $refundRequest, ?User $actor = null): RefundRequest
+    public function execute(RefundRequest $refundRequest, ?User $actor = null, bool $forceGatewayExecution = false): RefundRequest
     {
         /** @var array{mode: string, refund: RefundRequest, payment: Payment|null, provider: string, amount_minor: int, reason: string} $claim */
-        $claim = DB::transaction(function () use ($refundRequest): array {
+        $claim = DB::transaction(function () use ($refundRequest, $forceGatewayExecution): array {
             /** @var RefundRequest $locked */
             $locked = RefundRequest::lockForUpdate()->findOrFail($refundRequest->id);
 
@@ -55,6 +55,31 @@ class ProcessRefund
 
             $provider = strtolower((string) ($payment?->provider ?: $payment?->payment_method ?: $appointment->payment_method ?: 'manual_transfer'));
             $isAutomatedGateway = $payment !== null && in_array($provider, ['paystack', 'stripe'], true);
+
+            if ($isAutomatedGateway && $provider === 'paystack' && ! $forceGatewayExecution) {
+                $autoExecute = (bool) ($this->policyEngine->getPolicy()[RefundPolicyEngine::KEY_AUTO_EXECUTE_PAYSTACK] ?? true);
+                if (! $autoExecute) {
+                    $locked->update([
+                        'payment_id' => $payment?->id,
+                        'status' => 'approved',
+                        'gateway_status' => 'paystack_queued',
+                    ]);
+
+                    AuditLogger::log('refund.paystack_queued', 'refunds', $locked, [], [
+                        'refund_amount_minor' => $locked->refund_amount_minor,
+                        'provider' => $provider,
+                    ]);
+
+                    return [
+                        'mode' => 'queued',
+                        'refund' => $locked->fresh(['appointment', 'payment', 'customer', 'decider']),
+                        'payment' => $payment,
+                        'provider' => $provider,
+                        'amount_minor' => $locked->refund_amount_minor,
+                        'reason' => (string) ($locked->reason_text ?: 'CandyCutz booking refund'),
+                    ];
+                }
+            }
 
             $locked->update([
                 'payment_id' => $payment?->id,
@@ -91,7 +116,7 @@ class ProcessRefund
             ];
         }, 3);
 
-        if (in_array($claim['mode'], ['already_done', 'already_claimed'], true)) {
+        if (in_array($claim['mode'], ['already_done', 'already_claimed', 'queued'], true)) {
             return $claim['refund']->fresh(['appointment', 'payment', 'customer', 'decider']);
         }
 

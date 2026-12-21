@@ -28,6 +28,17 @@ class RefundPolicyEngine
 
     public const KEY_REQUIRE_EVIDENCE = 'refund_require_evidence_for_compassionate';
 
+    public const KEY_AUTO_EXECUTE_PAYSTACK = 'refund_auto_execute_paystack';
+
+    public const KEY_PAYSTACK_FEE_POLICY = 'refund_paystack_fee_policy';
+
+    public const KEY_WINDOW_DAYS = 'refund_window_days_after_payment';
+
+    public function clearCache(): void
+    {
+        Cache::forget('policies.refund');
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -40,6 +51,9 @@ class RefundPolicyEngine
             self::KEY_COMPASSIONATE_ENABLED,
             self::KEY_SLA_HOURS,
             self::KEY_REQUIRE_EVIDENCE,
+            self::KEY_AUTO_EXECUTE_PAYSTACK,
+            self::KEY_PAYSTACK_FEE_POLICY,
+            self::KEY_WINDOW_DAYS,
         ];
 
         $values = [];
@@ -52,6 +66,11 @@ class RefundPolicyEngine
             // Fall back to defaults
         }
 
+        $feePolicy = (string) ($values[self::KEY_PAYSTACK_FEE_POLICY] ?? 'customer_bears_fee');
+        if (! in_array($feePolicy, ['customer_bears_fee', 'salon_absorbs_fee'], true)) {
+            $feePolicy = 'customer_bears_fee';
+        }
+
         return [
             self::KEY_FULL_HOURS => max(0, (int) ($values[self::KEY_FULL_HOURS] ?? 24)),
             self::KEY_PARTIAL_HOURS => max(0, (int) ($values[self::KEY_PARTIAL_HOURS] ?? 6)),
@@ -59,6 +78,9 @@ class RefundPolicyEngine
             self::KEY_COMPASSIONATE_ENABLED => $this->toBool($values[self::KEY_COMPASSIONATE_ENABLED] ?? '1'),
             self::KEY_SLA_HOURS => max(1, (int) ($values[self::KEY_SLA_HOURS] ?? 48)),
             self::KEY_REQUIRE_EVIDENCE => $this->toBool($values[self::KEY_REQUIRE_EVIDENCE] ?? '0'),
+            self::KEY_AUTO_EXECUTE_PAYSTACK => $this->toBool($values[self::KEY_AUTO_EXECUTE_PAYSTACK] ?? '1'),
+            self::KEY_PAYSTACK_FEE_POLICY => $feePolicy,
+            self::KEY_WINDOW_DAYS => max(1, min(180, (int) ($values[self::KEY_WINDOW_DAYS] ?? 30))),
         ];
     }
 
@@ -106,7 +128,32 @@ class RefundPolicyEngine
         // Remaining refundable balance (guards against partial already refunded)
         $alreadyRefundedMinor = (int) ($payment->refunded_minor ?? 0);
         $refundableCapMinor = max(0, $paidMinor - $alreadyRefundedMinor);
-        $customerRefundableCapMinor = max(0, min($refundableCapMinor, $servicePrincipalMinor - $alreadyRefundedMinor));
+        $salonAbsorbsFee = ($policy[self::KEY_PAYSTACK_FEE_POLICY] ?? 'customer_bears_fee') === 'salon_absorbs_fee';
+        $effectiveBaseMinor = $salonAbsorbsFee ? $paidMinor : $servicePrincipalMinor;
+        $customerRefundableCapMinor = $salonAbsorbsFee
+            ? $refundableCapMinor
+            : max(0, min($refundableCapMinor, $servicePrincipalMinor - $alreadyRefundedMinor));
+
+        $windowDays = (int) ($policy[self::KEY_WINDOW_DAYS] ?? 30);
+        $paymentDate = $payment?->paid_at ?? $payment?->created_at;
+        $outsideClaimWindow = $paymentDate !== null && $paymentDate->copy()->addDays($windowDays)->isBefore($now);
+
+        if ($outsideClaimWindow && ! $isCompassionate && ! in_array($reasonCategory, ['illness', 'emergency', 'barber_cancelled'], true)) {
+            return new RefundEligibility(
+                eligible: false,
+                percentage: 0,
+                refundAmountMinor: 0,
+                originalAmountMinor: $paidMinor,
+                reason: "Refund window closed: standard requests must be submitted within {$windowDays} days of payment. You may still request compassionate review if eligible.",
+                requiresApproval: false,
+                type: 'standard',
+                hoursUntilAppointment: $hoursUntil,
+                paymentProvider: $provider,
+                isPaid: true,
+                servicePrincipalMinor: $servicePrincipalMinor,
+                gatewayFeeMinor: $gatewayFeeMinor,
+            );
+        }
 
         if ($refundableCapMinor <= 0) {
             return new RefundEligibility(
@@ -179,8 +226,8 @@ class RefundPolicyEngine
             $policy,
             $hoursUntil,
             $paidMinor,
-            $servicePrincipalMinor,
-            $gatewayFeeMinor,
+            $effectiveBaseMinor,
+            $salonAbsorbsFee ? 0 : $gatewayFeeMinor,
             $customerRefundableCapMinor,
             $provider,
             $reasonCategory
