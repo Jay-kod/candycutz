@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   useCookieConsent,
   STORAGE_KEY,
+  CONSENT_COOKIE_NAME,
   CONSENT_EVENT,
 } from '../useCookieConsent';
 
 describe('useCookieConsent', () => {
   beforeEach(() => {
     localStorage.clear();
+    document.cookie = `${CONSENT_COOKIE_NAME}=; Path=/; Max-Age=0`;
     const consent = useCookieConsent();
+    consent.syncCookieConsentUser(null);
     consent.resetConsent();
   });
 
@@ -95,5 +98,58 @@ describe('useCookieConsent', () => {
     expect(consent.hasConsented.value).toBe(false);
     expect(consent.isBannerVisible.value).toBe(true);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(document.cookie).not.toContain(`${CONSENT_COOKIE_NAME}=1`);
+  });
+
+  it('writes the consent cookie when saving preferences and clears it on reset', () => {
+    const consent = useCookieConsent();
+    consent.acceptAll();
+    expect(document.cookie).toContain(`${CONSENT_COOKIE_NAME}=1`);
+
+    consent.resetConsent();
+    expect(document.cookie).not.toContain(`${CONSENT_COOKIE_NAME}=1`);
+  });
+
+  it('detects browser cookie clearing and re-prompts the user', () => {
+    const consent = useCookieConsent();
+    consent.acceptAll();
+    expect(consent.hasConsented.value).toBe(true);
+    expect(consent.isBannerVisible.value).toBe(false);
+
+    // Simulate user clearing browser cookies while localStorage remains
+    document.cookie = `${CONSENT_COOKIE_NAME}=; Path=/; Max-Age=0`;
+    consent.initCookieConsent();
+
+    expect(consent.hasConsented.value).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('re-prompts when a new or different user logs in and restores each user choice', () => {
+    const consent = useCookieConsent();
+
+    // User A logs in and accepts
+    consent.syncCookieConsentUser(101);
+    consent.acceptAll();
+    expect(consent.hasConsented.value).toBe(true);
+    expect(consent.isBannerVisible.value).toBe(false);
+
+    // New User B logs in on the same browser
+    consent.syncCookieConsentUser(202);
+    expect(consent.hasConsented.value).toBe(false);
+    expect(consent.isBannerVisible.value).toBe(true);
+
+    // initCookieConsent() must not overwrite User B's unconsented state
+    consent.initCookieConsent();
+    expect(consent.hasConsented.value).toBe(false);
+
+    // User B picks essential only
+    consent.rejectNonEssential();
+    expect(consent.hasConsented.value).toBe(true);
+    expect(consent.consentStatus.value).toBe('necessary_only');
+
+    // Switching back to User A restores User A's prior 'all' choice
+    consent.syncCookieConsentUser(101);
+    expect(consent.hasConsented.value).toBe(true);
+    expect(consent.consentStatus.value).toBe('all');
   });
 });

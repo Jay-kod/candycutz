@@ -61,7 +61,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTheme } from '@/core/composables/useTheme';
 import { useAuthStore } from '../../modules/auth/store/auth.store';
@@ -254,6 +254,18 @@ const userAvatarUrl = computed(() => {
 });
 
 const isLoggingOut = ref(false);
+
+onMounted(() => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.add('has-mobile-tab-bar');
+  }
+});
+
+onUnmounted(() => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.remove('has-mobile-tab-bar');
+  }
+});
 
 const handleLogout = async () => {
   if (isLoggingOut.value) return;

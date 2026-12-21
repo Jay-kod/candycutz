@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Actions;
 
-use App\Models\AuditLog;
+use App\Domain\Shared\Services\AuditLogger;
 use App\Models\User;
 use App\Models\UserConsent;
 
@@ -39,22 +39,19 @@ class RecordConsent
         );
 
         if ($consent->wasRecentlyCreated) {
-            AuditLog::query()->create([
-                'user_id' => $user->id,
-                'user_role' => $user->role->value ?? $user->role,
-                'action' => "consent.{$type}_accepted",
-                'module' => 'Consent',
-                'target_type' => User::class,
-                'target_id' => $user->id,
-                'old_value' => [],
-                'new_value' => [
+            AuditLogger::log(
+                action: "consent.{$type}_accepted",
+                module: 'Consent',
+                target: $user,
+                oldValue: [],
+                newValue: [
                     'type' => $type,
                     'version' => $version,
                     'source' => $source,
                 ],
-                'ip_address' => request()->ip(),
-                'user_agent' => request()->userAgent(),
-            ]);
+                actor: $user,
+                preserveTargetClass: true,
+            );
         }
 
         return $consent;

@@ -6,11 +6,11 @@
         v-if="isBannerVisible"
         role="region"
         aria-label="Cookie consent banner"
-        class="cookie-pill-container fixed inset-x-0 mx-auto z-50 w-fit max-w-[calc(100vw-2rem)] px-2 select-none pointer-events-auto"
+        class="cookie-pill-container fixed inset-x-0 mx-auto z-50 w-fit max-w-[calc(100vw-1.5rem)] px-2 select-none pointer-events-auto"
         data-testid="cookie-consent-aside"
       >
         <div
-          class="flex items-center gap-4 sm:gap-5 rounded-full border border-white/10 bg-[#12161C]/95 px-5 py-2.5 text-white shadow-2xl backdrop-blur-md transition-all duration-300 hover:border-white/20"
+          class="flex items-center gap-3 sm:gap-5 rounded-full border border-white/10 bg-[#12161C]/95 px-4 sm:px-5 py-2 sm:py-2.5 text-white shadow-2xl backdrop-blur-md transition-all duration-300 hover:border-white/20"
           data-testid="cookie-consent-pill"
         >
           <!-- Notice Label -->
@@ -126,7 +126,13 @@ onMounted(() => {
 
 <style scoped>
 .cookie-pill-container {
-  bottom: max(1.5rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+  bottom: max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
+}
+
+@media (max-width: 767px) {
+  :global(html.has-mobile-tab-bar) .cookie-pill-container {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .cookie-pill-enter-active,

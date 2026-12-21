@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Shared\Services;
 
 use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class AuditLogger
@@ -26,26 +28,34 @@ class AuditLogger
         array $oldValue = [],
         array $newValue = [],
         ?string $targetType = null,
-        ?int $targetId = null
+        ?int $targetId = null,
+        ?User $actor = null,
+        ?string $actorRole = null,
+        bool $preserveTargetClass = false
     ): ?AuditLog {
         try {
-            $user = auth()->user();
+            $user = $actor ?? auth()->user();
 
-            $userRole = null;
-            if ($user) {
+            $userRole = $actorRole;
+            if ($userRole === null && $user) {
                 $userRole = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
             }
 
             $redactedOld = ! empty($oldValue) ? self::redactArray($oldValue) : null;
             $redactedNew = ! empty($newValue) ? self::redactArray($newValue) : null;
 
-            $resolvedTargetType = $target ? class_basename($target) : $targetType;
+            $resolvedTargetType = $target
+                ? ($preserveTargetClass ? $target::class : class_basename($target))
+                : $targetType;
             $resolvedTargetId = $target ? $target->getKey() : $targetId;
             $resolvedRole = $userRole ?? 'system';
             $ipAddress = request()->ip() ?? '127.0.0.1';
             $userAgent = request()->userAgent() ?? 'CLI/System';
 
-            $prevHash = AuditLog::query()->latest('id')->value('entry_hash') ?: 'GENESIS';
+            $prevHash = AuditLog::query()
+                ->whereNotNull('entry_hash')
+                ->orderByDesc('id')
+                ->value('entry_hash') ?: 'GENESIS';
             $entryHash = self::computeHash(
                 prevHash: (string) $prevHash,
                 userId: $user?->id,
@@ -141,6 +151,108 @@ class AuditLogger
     }
 
     /**
+     * Safely re-chain audit log rows ONLY when every existing signed entry passes
+     * self-HMAC verification and any link breaks match the legacy GENESIS-reset
+     * pattern immediately after an unsigned row. Refuses to modify data if any
+     * entry's content hash mismatches.
+     *
+     * @return array{repaired: bool, reason?: string, tampered_id?: int, updated_rows?: int, total_rows?: int}
+     */
+    public static function rechainUnbrokenSegments(): array
+    {
+        $entries = AuditLog::query()->orderBy('id')->get();
+        if ($entries->isEmpty()) {
+            return [
+                'repaired' => true,
+                'updated_rows' => 0,
+                'total_rows' => 0,
+            ];
+        }
+
+        // Phase 1: strict read-only tamper verification
+        $lastSignedHash = null;
+        $previousRowHadHash = false;
+
+        foreach ($entries as $entry) {
+            if ($entry->entry_hash === null) {
+                $previousRowHadHash = false;
+
+                continue;
+            }
+
+            $expectedSelf = self::computeHash(
+                prevHash: (string) ($entry->prev_hash ?: 'GENESIS'),
+                userId: $entry->user_id !== null ? (int) $entry->user_id : null,
+                userRole: (string) ($entry->user_role ?? 'system'),
+                action: (string) $entry->action,
+                module: (string) $entry->module,
+                targetType: $entry->target_type,
+                targetId: $entry->target_id !== null ? (int) $entry->target_id : null,
+                newValue: is_array($entry->new_value) ? $entry->new_value : null,
+            );
+
+            if (! hash_equals($expectedSelf, (string) $entry->entry_hash)) {
+                return [
+                    'repaired' => false,
+                    'reason' => 'content_hash_mismatch',
+                    'tampered_id' => (int) $entry->id,
+                ];
+            }
+
+            if ($lastSignedHash !== null && $entry->prev_hash !== $lastSignedHash) {
+                $isLegacyGenesisReset = $entry->prev_hash === 'GENESIS' && ! $previousRowHadHash;
+                if (! $isLegacyGenesisReset) {
+                    return [
+                        'repaired' => false,
+                        'reason' => 'unexpected_link_break',
+                        'tampered_id' => (int) $entry->id,
+                    ];
+                }
+            }
+
+            $lastSignedHash = (string) $entry->entry_hash;
+            $previousRowHadHash = true;
+        }
+
+        // Phase 2: atomic re-chain only after Phase 1 found zero tampering
+        $updated = 0;
+        DB::transaction(function () use ($entries, &$updated): void {
+            $runningPrev = 'GENESIS';
+
+            foreach ($entries as $entry) {
+                $newHash = self::computeHash(
+                    prevHash: $runningPrev,
+                    userId: $entry->user_id !== null ? (int) $entry->user_id : null,
+                    userRole: (string) ($entry->user_role ?? 'system'),
+                    action: (string) $entry->action,
+                    module: (string) $entry->module,
+                    targetType: $entry->target_type,
+                    targetId: $entry->target_id !== null ? (int) $entry->target_id : null,
+                    newValue: is_array($entry->new_value) ? $entry->new_value : null,
+                );
+
+                if ($entry->prev_hash !== $runningPrev || $entry->entry_hash !== $newHash) {
+                    DB::table('audit_logs')
+                        ->where('id', $entry->id)
+                        ->update([
+                            'prev_hash' => $runningPrev,
+                            'entry_hash' => $newHash,
+                        ]);
+                    $updated++;
+                }
+
+                $runningPrev = $newHash;
+            }
+        });
+
+        return [
+            'repaired' => true,
+            'updated_rows' => $updated,
+            'total_rows' => $entries->count(),
+        ];
+    }
+
+    /**
      * @param  array<mixed>  $data
      * @return array<mixed>
      */
@@ -153,6 +265,7 @@ class AuditLogger
                 $sanitized[$key] = is_string($value) && strlen($value) > 4
                     ? '••••'.substr($value, -4)
                     : '[REDACTED]';
+
                 continue;
             }
 

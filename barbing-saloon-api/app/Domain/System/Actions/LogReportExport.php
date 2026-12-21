@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\System\Actions;
 
-use App\Models\AuditLog;
+use App\Domain\Shared\Services\AuditLogger;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -35,15 +35,12 @@ class LogReportExport
             $userRole = $roleVal instanceof \BackedEnum ? (string) $roleVal->value : (string) $roleVal;
         }
 
-        $auditLog = AuditLog::create([
-            'user_id' => $user?->id,
-            'user_role' => $userRole,
-            'action' => $action,
-            'module' => 'reports',
-            'target_type' => 'operational_report',
-            'target_id' => null,
-            'old_value' => null,
-            'new_value' => [
+        $auditLog = AuditLogger::log(
+            action: $action,
+            module: 'reports',
+            target: null,
+            oldValue: [],
+            newValue: [
                 'report_id' => $reportId,
                 'range' => $range,
                 'range_label' => $rangeLabel,
@@ -51,9 +48,11 @@ class LogReportExport
                 'metadata' => $metadata,
                 'checksum' => $checksum,
             ],
-            'ip_address' => $request->ip() ?: '127.0.0.1',
-            'user_agent' => $request->userAgent() ?: 'CandyCutz Web Management',
-        ]);
+            targetType: 'operational_report',
+            targetId: null,
+            actor: $user,
+            actorRole: $userRole,
+        );
 
         $actionLabel = match ($action) {
             'report_pdf_download', 'download_pdf' => 'PDF Document Download',
@@ -65,7 +64,7 @@ class LogReportExport
         };
 
         return [
-            'id' => $auditLog->id,
+            'id' => $auditLog?->id,
             'report_id' => $reportId,
             'action' => $action,
             'action_label' => $actionLabel,
@@ -73,14 +72,14 @@ class LogReportExport
             'range_label' => $rangeLabel,
             'title' => $title,
             'user_name' => $user ? $user->name : 'System Administrator',
-            'user_role' => $auditLog->user_role,
-            'user_id' => $auditLog->user_id,
-            'ip_address' => $auditLog->ip_address,
-            'user_agent' => $auditLog->user_agent,
+            'user_role' => $auditLog->user_role ?? $userRole,
+            'user_id' => $auditLog->user_id ?? $user?->id,
+            'ip_address' => $auditLog->ip_address ?? ($request->ip() ?: '127.0.0.1'),
+            'user_agent' => $auditLog->user_agent ?? ($request->userAgent() ?: 'CandyCutz Web Management'),
             'metadata' => $metadata,
             'checksum' => $checksum,
-            'created_at' => $auditLog->created_at?->toIso8601String() ?? now()->toIso8601String(),
-            'formatted_date' => $auditLog->created_at?->format('M d, Y • h:i A') ?? now()->format('M d, Y • h:i A'),
+            'created_at' => $auditLog?->created_at?->toIso8601String() ?? now()->toIso8601String(),
+            'formatted_date' => $auditLog?->created_at?->format('M d, Y • h:i A') ?? now()->format('M d, Y • h:i A'),
             'verified' => true,
         ];
     }

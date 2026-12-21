@@ -2,9 +2,99 @@ import { ref, reactive, computed } from 'vue';
 import client from '@/shared/api/client';
 
 export const STORAGE_KEY = 'candycutz_cookie_preferences';
+export const USER_STORAGE_PREFIX = 'candycutz_cookie_preferences_user_';
+export const CONSENT_COOKIE_NAME = 'candycutz_cookie_consent';
 export const GUEST_CONSENT_ID_KEY = 'candycutz_consent_id';
 export const CONSENT_EVENT = 'candycutz:consent-updated';
 export const OPEN_MODAL_EVENT = 'candycutz:open-cookie-preferences';
+
+const canUseBrowserCookies = () =>
+  typeof document !== 'undefined' && typeof document.cookie === 'string';
+
+const readConsentCookie = () => {
+  if (!canUseBrowserCookies()) return null;
+  const target = `${CONSENT_COOKIE_NAME}=`;
+  const parts = document.cookie.split(';');
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(target)) {
+      return decodeURIComponent(trimmed.slice(target.length));
+    }
+  }
+  return null;
+};
+
+const writeConsentCookie = (value = '1') => {
+  if (!canUseBrowserCookies()) return;
+  try {
+    const secure =
+      typeof window !== 'undefined' && window.location?.protocol === 'https:'
+        ? '; Secure'
+        : '';
+    document.cookie = `${CONSENT_COOKIE_NAME}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  } catch {
+    // Ignore cookie write failures in restricted contexts
+  }
+};
+
+const clearConsentCookie = () => {
+  if (!canUseBrowserCookies()) return;
+  try {
+    document.cookie = `${CONSENT_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax`;
+  } catch {
+    // Ignore cookie clear failures
+  }
+};
+
+const getUserStorageKey = (userId) => `${USER_STORAGE_PREFIX}${userId}`;
+
+const normalizeUserId = (userId) => {
+  if (userId === undefined || userId === null) return null;
+  const str = String(userId).trim();
+  return str === '' ? null : str;
+};
+
+const safeReadJson = (key) => {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const safeWriteJson = (key, payload) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(key, JSON.stringify(payload));
+    }
+  } catch (err) {
+    console.error('Failed to save cookie consent to localStorage:', err);
+  }
+};
+
+const clearAllStoredUserConsents = () => {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.removeItem(STORAGE_KEY);
+    const keysToRemove = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(USER_STORAGE_PREFIX)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // Ignore storage removal errors
+  }
+};
+
+const detectBrowserCookieReset = (parsed) => {
+  if (!parsed || typeof parsed !== 'object') return false;
+  return canUseBrowserCookies() && parsed.cookieSynced === true && readConsentCookie() === null;
+};
 
 /**
  * Stable anonymous identifier so guest cookie decisions can be audited
@@ -108,6 +198,7 @@ const hasConsented = ref(false);
 const isBannerVisible = ref(false);
 const isModalOpen = ref(false);
 const consentedAt = ref(null);
+const activeUserId = ref(null);
 const content = reactive({ ...DEFAULT_COOKIE_CONTENT });
 
 const preferences = reactive({
@@ -134,6 +225,42 @@ const emitConsentChange = (data) => {
   }
 };
 
+const applyUnconsentedState = ({ showBannerNow = false, delayMs = 350 } = {}) => {
+  preferences.necessary = true;
+  preferences.preferences = false;
+  preferences.analytics = false;
+  preferences.marketing = false;
+  consentedAt.value = null;
+  hasConsented.value = false;
+  if (bannerTimer) {
+    clearTimeout(bannerTimer);
+    bannerTimer = null;
+  }
+  if (showBannerNow) {
+    isBannerVisible.value = true;
+  } else {
+    bannerTimer = setTimeout(() => {
+      if (!hasConsented.value) {
+        isBannerVisible.value = true;
+      }
+    }, delayMs);
+  }
+};
+
+const applyConsentedState = (parsed) => {
+  preferences.necessary = true;
+  preferences.preferences = parsed.preferences === true;
+  preferences.analytics = parsed.analytics === true;
+  preferences.marketing = parsed.marketing === true;
+  consentedAt.value = parsed.updatedAt || parsed.consentedAt || null;
+  hasConsented.value = true;
+  isBannerVisible.value = false;
+  if (bannerTimer) {
+    clearTimeout(bannerTimer);
+    bannerTimer = null;
+  }
+};
+
 const persistConsent = (prefs) => {
   if (bannerTimer) {
     clearTimeout(bannerTimer);
@@ -147,16 +274,16 @@ const persistConsent = (prefs) => {
     analytics: Boolean(prefs.analytics),
     marketing: Boolean(prefs.marketing),
     updatedAt: timestamp,
-    version: 1,
+    version: 2,
+    cookieSynced: true,
+    userId: activeUserId.value,
   };
 
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    }
-  } catch (err) {
-    console.error('Failed to save cookie consent to localStorage:', err);
+  safeWriteJson(STORAGE_KEY, payload);
+  if (activeUserId.value !== null) {
+    safeWriteJson(getUserStorageKey(activeUserId.value), payload);
   }
+  writeConsentCookie('1');
 
   preferences.necessary = true;
   preferences.preferences = payload.preferences;
@@ -172,6 +299,61 @@ const persistConsent = (prefs) => {
   return payload;
 };
 
+export const syncCookieConsentUser = (userId) => {
+  if (typeof window === 'undefined') return;
+
+  const normalizedId = normalizeUserId(userId);
+  activeUserId.value = normalizedId;
+
+  const stored = safeReadJson(STORAGE_KEY);
+  if (stored && detectBrowserCookieReset(stored)) {
+    clearAllStoredUserConsents();
+    applyUnconsentedState({ showBannerNow: true });
+    return;
+  }
+
+  if (normalizedId === null) {
+    return;
+  }
+
+  const userStored = safeReadJson(getUserStorageKey(normalizedId));
+  if (userStored) {
+    if (detectBrowserCookieReset(userStored)) {
+      clearAllStoredUserConsents();
+      applyUnconsentedState({ showBannerNow: true });
+      return;
+    }
+    if (!userStored.cookieSynced) {
+      userStored.cookieSynced = true;
+      userStored.userId = normalizedId;
+      safeWriteJson(getUserStorageKey(normalizedId), userStored);
+    }
+    writeConsentCookie('1');
+    safeWriteJson(STORAGE_KEY, userStored);
+    applyConsentedState(userStored);
+    return;
+  }
+
+  // If the visitor just consented as a guest immediately before signing up / logging in
+  // on this browser, bind that decision to their new account seamlessly.
+  if (stored && (stored.userId === undefined || stored.userId === null)) {
+    const bound = {
+      ...stored,
+      userId: normalizedId,
+      cookieSynced: true,
+      version: 2,
+    };
+    safeWriteJson(STORAGE_KEY, bound);
+    safeWriteJson(getUserStorageKey(normalizedId), bound);
+    writeConsentCookie('1');
+    applyConsentedState(bound);
+    return;
+  }
+
+  // New or different user with no stored consent choice on this browser
+  applyUnconsentedState({ showBannerNow: true });
+};
+
 export const initCookieConsent = () => {
   if (typeof window === 'undefined') return;
 
@@ -179,43 +361,47 @@ export const initCookieConsent = () => {
     const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
     if (raw) {
       const parsed = JSON.parse(raw);
-      preferences.necessary = true;
-      preferences.preferences = parsed.preferences === true;
-      preferences.analytics = parsed.analytics === true;
-      preferences.marketing = parsed.marketing === true;
-      consentedAt.value = parsed.updatedAt || parsed.consentedAt || null;
-      hasConsented.value = true;
-      isBannerVisible.value = false;
-    } else {
-      hasConsented.value = false;
-      if (bannerTimer) clearTimeout(bannerTimer);
-      bannerTimer = setTimeout(() => {
-        if (!hasConsented.value) {
-          isBannerVisible.value = true;
+      if (detectBrowserCookieReset(parsed)) {
+        clearAllStoredUserConsents();
+        applyUnconsentedState({ showBannerNow: false });
+      } else if (activeUserId.value !== null) {
+        syncCookieConsentUser(activeUserId.value);
+      } else {
+        if (!parsed.cookieSynced) {
+          const upgraded = {
+            ...parsed,
+            cookieSynced: true,
+            version: 2,
+            userId: parsed.userId ?? null,
+          };
+          safeWriteJson(STORAGE_KEY, upgraded);
+          writeConsentCookie('1');
         }
-      }, 350);
+        applyConsentedState(parsed);
+      }
+    } else if (activeUserId.value !== null) {
+      syncCookieConsentUser(activeUserId.value);
+    } else {
+      applyUnconsentedState({ showBannerNow: false });
     }
   } catch (err) {
     console.warn('Failed to parse stored cookie consent:', err);
-    hasConsented.value = false;
-    isBannerVisible.value = true;
+    applyUnconsentedState({ showBannerNow: true });
   }
 
   if (!isInitialized) {
     isInitialized = true;
     window.addEventListener('storage', (event) => {
-      if (event.key === STORAGE_KEY && event.newValue) {
-        try {
-          const parsed = JSON.parse(event.newValue);
-          preferences.necessary = true;
-          preferences.preferences = parsed.preferences === true;
-          preferences.analytics = parsed.analytics === true;
-          preferences.marketing = parsed.marketing === true;
-          consentedAt.value = parsed.updatedAt || null;
-          hasConsented.value = true;
-          isBannerVisible.value = false;
-        } catch {
-          // ignore malformed external storage
+      if (event.key === STORAGE_KEY) {
+        if (event.newValue) {
+          try {
+            const parsed = JSON.parse(event.newValue);
+            applyConsentedState(parsed);
+          } catch {
+            // ignore malformed external storage
+          }
+        } else {
+          applyUnconsentedState({ showBannerNow: true });
         }
       }
     });
@@ -288,9 +474,13 @@ export const useCookieConsent = () => {
       clearTimeout(bannerTimer);
       bannerTimer = null;
     }
+    clearConsentCookie();
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem(STORAGE_KEY);
+        if (activeUserId.value !== null) {
+          window.localStorage.removeItem(getUserStorageKey(activeUserId.value));
+        }
       }
     } catch (e) {
       console.warn('Failed to clear cookie consent:', e);
@@ -323,6 +513,8 @@ export const useCookieConsent = () => {
   return {
     categories: COOKIE_CATEGORIES,
     STORAGE_KEY,
+    USER_STORAGE_PREFIX,
+    CONSENT_COOKIE_NAME,
     CONSENT_EVENT,
     OPEN_MODAL_EVENT,
     hasConsented,
@@ -333,6 +525,7 @@ export const useCookieConsent = () => {
     preferences,
     consentStatus,
     initCookieConsent,
+    syncCookieConsentUser,
     acceptAll,
     rejectNonEssential,
     savePreferences,

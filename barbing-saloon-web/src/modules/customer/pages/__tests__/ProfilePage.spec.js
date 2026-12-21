@@ -4,17 +4,22 @@ import { createPinia, setActivePinia } from 'pinia';
 import ProfilePage from '../ProfilePage.vue';
 import { client } from '@/shared/api/client';
 import { useAuthStore } from '@/modules/auth/store/auth.store';
+import { useCookieConsent } from '@/shared/composables/useCookieConsent';
 
 const mockToastSuccess = vi.fn();
 const mockToastError = vi.fn();
 
-vi.mock('@/shared/api/client', () => ({
-  client: {
+vi.mock('@/shared/api/client', () => {
+  const mocked = {
     get: vi.fn(),
     post: vi.fn(),
     delete: vi.fn(),
-  },
-}));
+  };
+  return {
+    default: mocked,
+    client: mocked,
+  };
+});
 
 vi.mock('@/portals/customer/layouts/CustomerLayout.vue', () => ({
   default: {
@@ -45,6 +50,10 @@ vi.mock('@/core/composables/useToast', () => ({
 describe('Customer ProfilePage.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    const consent = useCookieConsent();
+    consent.syncCookieConsentUser(null);
+    consent.resetConsent();
     setActivePinia(createPinia());
     const authStore = useAuthStore();
     authStore.user = {
@@ -263,5 +272,35 @@ describe('Customer ProfilePage.vue', () => {
     expect(mockToastError).toHaveBeenCalledWith(
       'Username must start with @ followed by 3-30 letters, numbers, underscores, or hyphens.'
     );
+  });
+
+  it('hides the cookie preferences card after user selects preferences and reappears on reset', async () => {
+    const consent = useCookieConsent();
+    const wrapper = mount(ProfilePage, {
+      global: {
+        stubs: {
+          'router-link': true,
+        },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="customer-cookie-preferences-section"]').exists()).toBe(true);
+
+    // Expand privacy panel and click Allow All
+    await wrapper.find('[data-testid="toggle-privacy-card-btn"]').trigger('click');
+    await flushPromises();
+    const allowAllBtn = wrapper.findAll('button').find((b) => b.text().includes('Allow All'));
+    expect(allowAllBtn).toBeDefined();
+    await allowAllBtn.trigger('click');
+    await flushPromises();
+
+    expect(consent.hasConsented.value).toBe(true);
+    expect(wrapper.find('[data-testid="customer-cookie-preferences-section"]').exists()).toBe(false);
+
+    // Resetting cookies brings the card back
+    consent.resetConsent();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="customer-cookie-preferences-section"]').exists()).toBe(true);
   });
 });

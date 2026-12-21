@@ -2,7 +2,7 @@
 
 namespace App\Domain\Shared\Traits;
 
-use App\Models\AuditLog;
+use App\Domain\Shared\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Model;
 
 trait HasAuditLog
@@ -13,17 +13,13 @@ trait HasAuditLog
      */
     public function logAction(string $action, Model $target, array $oldValue = [], array $newValue = []): void
     {
-        AuditLog::create([
-            'user_id' => auth()->id(),
-            'user_role' => auth()->user()?->role->value ?? null,
-            'action' => $action,
-            'module' => class_basename(static::class),
-            'target_type' => $target::class,
-            'target_id' => $target->getKey(),
-            'old_value' => $oldValue,
-            'new_value' => $newValue,
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
-        ]);
+        AuditLogger::log(
+            action: $action,
+            module: class_basename(static::class),
+            target: $target,
+            oldValue: $oldValue,
+            newValue: $newValue,
+            preserveTargetClass: true,
+        );
     }
 }

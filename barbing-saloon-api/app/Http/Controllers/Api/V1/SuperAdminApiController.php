@@ -36,9 +36,11 @@ class SuperAdminApiController
             is_string($search) ? $search : null,
             $perPage
         );
-        $users->setCollection($users->getCollection()->map(
-            fn (User $user): User => $user
-        ));
+        $users->setCollection(
+            $users->getCollection()->map(
+                fn (User $user): array => (new UserResource($user))->resolve($request)
+            )
+        );
 
         return ApiResponse::paginated($users, 'Users loaded');
     }

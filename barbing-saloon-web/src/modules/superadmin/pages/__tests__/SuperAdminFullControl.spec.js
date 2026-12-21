@@ -266,4 +266,34 @@ describe('Super Admin Full Control & Admin Parity', () => {
     expect(superadminApiMock.deleteUser).toHaveBeenCalledWith(2);
     expect(wrapper.get('[data-testid="delete-user-1"]').attributes('disabled')).toBeDefined();
   });
+
+  it('falls back to user initials on UsersPage when an avatar image fails to load', async () => {
+    superadminApiMock.users.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 77,
+            name: 'Ogagua Rukayat',
+            email: 'ogagua@candycutz.com',
+            role: 'customer',
+            is_active: true,
+            avatar: 'https://example.com/missing-avatar.webp',
+            avatar_url: 'https://example.com/missing-avatar.webp',
+          },
+        ],
+      },
+    });
+
+    const wrapper = mount(UsersPage);
+    await flushPromises();
+
+    const img = wrapper.find('img[alt="Ogagua Rukayat"]');
+    expect(img.exists()).toBe(true);
+
+    await img.trigger('error');
+    await flushPromises();
+
+    expect(wrapper.find('img[alt="Ogagua Rukayat"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('OR');
+  });
 });

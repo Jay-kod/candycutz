@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Identity\Actions\RecordConsent;
 use App\Domain\Identity\Services\ConsentService;
+use App\Domain\Shared\Services\AuditLogger;
 use App\Http\Responses\ApiResponse;
-use App\Models\AuditLog;
 use App\Models\UserConsent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -136,18 +136,15 @@ class ConsentApiController
         }
 
         if ($changed && $user) {
-            AuditLog::query()->create([
-                'user_id' => $user->id,
-                'user_role' => $user->role->value ?? $user->role,
-                'action' => 'consent.cookies_updated',
-                'module' => 'Consent',
-                'target_type' => UserConsent::class,
-                'target_id' => $consent->id,
-                'old_value' => [],
-                'new_value' => $preferences + ['version' => $version],
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-            ]);
+            AuditLogger::log(
+                action: 'consent.cookies_updated',
+                module: 'Consent',
+                target: $consent,
+                oldValue: [],
+                newValue: $preferences + ['version' => $version],
+                actor: $user,
+                preserveTargetClass: true,
+            );
         }
 
         return ApiResponse::success([

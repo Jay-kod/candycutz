@@ -155,10 +155,22 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useCookieConsent } from '@/shared/composables/useCookieConsent';
+import { useToast } from '@/core/composables/useToast';
 
 defineProps({
   embedded: { type: Boolean, default: false },
 });
+
+const notifySuccess = (message) => {
+  try {
+    const toast = useToast();
+    if (toast && typeof toast.success === 'function') {
+      toast.success(message);
+    }
+  } catch {
+    // Toast provider optional in isolated component mounts
+  }
+};
 
 const {
   categories,
@@ -259,6 +271,7 @@ const toggleCategory = (key) => {
 const handleSave = () => {
   savePreferences(localPrefs);
   statusMessage.value = 'Your cookie and privacy preferences have been updated on this device.';
+  notifySuccess(statusMessage.value);
   setTimeout(() => {
     statusMessage.value = '';
   }, 4000);
@@ -268,6 +281,7 @@ const handleAllowAll = () => {
   acceptAll();
   syncLocalPrefs();
   statusMessage.value = 'All optional cookie categories have been granted.';
+  notifySuccess(statusMessage.value);
   setTimeout(() => {
     statusMessage.value = '';
   }, 4000);
@@ -277,6 +291,7 @@ const handleRejectOptional = () => {
   rejectNonEssential();
   syncLocalPrefs();
   statusMessage.value = 'Optional cookies disabled. Essential storage remains active for booking security.';
+  notifySuccess(statusMessage.value);
   setTimeout(() => {
     statusMessage.value = '';
   }, 4000);

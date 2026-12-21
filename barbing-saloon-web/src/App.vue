@@ -20,7 +20,8 @@
 </template>
 
 <script setup>
-import { defineAsyncComponent, onMounted, onUnmounted } from 'vue';
+import { defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue';
+import { getActivePinia } from 'pinia';
 import NavigationProgressBar from './core/components/NavigationProgressBar.vue';
 const ConfirmModal = defineAsyncComponent(() => import('./core/components/ConfirmModal.vue'));
 const SystemConnectionBanner = defineAsyncComponent(() => import('./core/components/SystemConnectionBanner.vue'));
@@ -30,14 +31,28 @@ const BackToTop = defineAsyncComponent(() => import('./core/components/BackToTop
 const CookieConsentBanner = defineAsyncComponent(() => import('@/shared/components/CookieConsentBanner.vue'));
 const CookiePreferencesModal = defineAsyncComponent(() => import('@/shared/components/CookiePreferencesModal.vue'));
 import { useBrandIdentity } from '@/shared/composables/useBrandIdentity';
+import { useCookieConsent } from '@/shared/composables/useCookieConsent';
 import { useConnectionStatus } from '@/core/composables/useConnectionStatus';
 import { usePublicContentStore } from '@/core/stores/publicContent.store';
+import { useAuthStore } from '@/modules/auth/store/auth.store';
 
 let revealObserver = null;
 let revealRafId = null;
 const pendingRevealNodes = new Set();
 const { loadBrandIdentity } = useBrandIdentity();
 const { checkHealth } = useConnectionStatus();
+const { syncCookieConsentUser } = useCookieConsent();
+
+if (getActivePinia()) {
+  const authStore = useAuthStore();
+  watch(
+    () => authStore.user?.id ?? null,
+    (userId) => {
+      syncCookieConsentUser(userId);
+    },
+    { immediate: true }
+  );
+}
 
 function applyRevealDelays(root) {
   if (!root || root.nodeType !== 1) return;

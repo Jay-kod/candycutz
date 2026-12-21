@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Shared\Services\BackupEncryptionService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
@@ -122,31 +123,33 @@ class DatabaseBackupCommand extends Command
                 ]);
 
                 if (! $dumpExecutable) {
-                    throw new \RuntimeException('Neither mariadb-dump nor mysqldump is available on this server.');
-                }
+                    $this->warn('mariadb-dump/mysqldump unavailable; using streaming PDO exporter fallback...');
+                    $pdo = DB::connection('mysql')->getPdo();
+                    $this->exportMysqlDatabaseViaPdo($pdo, $dumpTarget);
+                } else {
+                    $process = new Process([
+                        $dumpExecutable,
+                        '--protocol=TCP',
+                        '--host='.(string) $host,
+                        '--port='.(string) $port,
+                        '--user='.(string) $username,
+                        '--single-transaction',
+                        '--quick',
+                        '--routines',
+                        '--triggers',
+                        '--events',
+                        '--hex-blob',
+                        '--default-character-set=utf8mb4',
+                        '--result-file='.$dumpTarget,
+                        (string) $database,
+                    ]);
+                    $process->setTimeout(null);
+                    $process->run(null, ['MYSQL_PWD' => (string) $password]);
 
-                $process = new Process([
-                    $dumpExecutable,
-                    '--protocol=TCP',
-                    '--host='.(string) $host,
-                    '--port='.(string) $port,
-                    '--user='.(string) $username,
-                    '--single-transaction',
-                    '--quick',
-                    '--routines',
-                    '--triggers',
-                    '--events',
-                    '--hex-blob',
-                    '--default-character-set=utf8mb4',
-                    '--result-file='.$dumpTarget,
-                    (string) $database,
-                ]);
-                $process->setTimeout(null);
-                $process->run(null, ['MYSQL_PWD' => (string) $password]);
-
-                if (! $process->isSuccessful()) {
-                    $error = trim($process->getErrorOutput() ?: $process->getOutput());
-                    throw new \RuntimeException($error !== '' ? $error : 'mariadb-dump exited unsuccessfully.');
+                    if (! $process->isSuccessful()) {
+                        $error = trim($process->getErrorOutput() ?: $process->getOutput());
+                        throw new \RuntimeException($error !== '' ? $error : 'mariadb-dump exited unsuccessfully.');
+                    }
                 }
             } else {
                 $this->error("Database driver [{$connection}] is not supported for backups.");
@@ -162,7 +165,7 @@ class DatabaseBackupCommand extends Command
             }
 
             if ($shouldEncrypt) {
-                $encryptionService = app(\App\Domain\Shared\Services\BackupEncryptionService::class);
+                $encryptionService = app(BackupEncryptionService::class);
                 $encryptionService->encryptFile($dumpTarget, $destination);
                 @unlink($dumpTarget);
             }
@@ -262,6 +265,115 @@ class DatabaseBackupCommand extends Command
             throw $e;
         } finally {
             $target->exec('PRAGMA foreign_keys = ON;');
+        }
+    }
+
+    private function exportMysqlDatabaseViaPdo(\PDO $pdo, string $dumpTarget): void
+    {
+        $handle = fopen($dumpTarget, 'wb');
+        if ($handle === false) {
+            throw new \RuntimeException("Unable to open backup output file for writing: {$dumpTarget}");
+        }
+
+        $previousBuffered = null;
+        try {
+            if (defined('\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY')) {
+                $previousBuffered = $pdo->getAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
+            }
+        } catch (Throwable) {
+            $previousBuffered = null;
+        }
+
+        try {
+            fwrite($handle, "-- CandyCutz PDO SQL Backup\n");
+            fwrite($handle, '-- Generated at '.date('c')."\n\n");
+            fwrite($handle, "SET NAMES utf8mb4;\n");
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\n\n");
+
+            $tablesStmt = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'");
+            $tables = $tablesStmt ? $tablesStmt->fetchAll(\PDO::FETCH_NUM) : [];
+
+            foreach ($tables as $tableRow) {
+                $table = (string) ($tableRow[0] ?? '');
+                if ($table === '') {
+                    continue;
+                }
+                $quotedTable = '`'.str_replace('`', '``', $table).'`';
+
+                $createStmt = $pdo->query("SHOW CREATE TABLE {$quotedTable}");
+                $createRow = $createStmt ? $createStmt->fetch(\PDO::FETCH_NUM) : false;
+                if (! is_array($createRow) || ! isset($createRow[1])) {
+                    continue;
+                }
+
+                fwrite($handle, "DROP TABLE IF EXISTS {$quotedTable};\n");
+                fwrite($handle, $createRow[1].";\n\n");
+
+                if (defined('\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY')) {
+                    $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+                }
+
+                $rowsStmt = $pdo->query("SELECT * FROM {$quotedTable}");
+                if ($rowsStmt) {
+                    $colNames = null;
+                    $colCount = $rowsStmt->columnCount();
+                    $columnMeta = [];
+                    for ($i = 0; $i < $colCount; $i++) {
+                        $meta = $rowsStmt->getColumnMeta($i);
+                        $columnMeta[$i] = $meta !== false ? $meta : [];
+                    }
+
+                    while ($row = $rowsStmt->fetch(\PDO::FETCH_ASSOC)) {
+                        if ($colNames === null) {
+                            $colNames = implode(', ', array_map(
+                                fn (string $c): string => '`'.str_replace('`', '``', $c).'`',
+                                array_keys($row)
+                            ));
+                        }
+
+                        $values = [];
+                        $idx = 0;
+                        foreach ($row as $value) {
+                            if ($value === null) {
+                                $values[] = 'NULL';
+                            } elseif (is_bool($value)) {
+                                $values[] = $value ? '1' : '0';
+                            } elseif (is_int($value) || is_float($value)) {
+                                $values[] = (string) $value;
+                            } else {
+                                $nativeType = strtoupper((string) ($columnMeta[$idx]['native_type'] ?? ''));
+                                if (is_string($value) && in_array($nativeType, ['BLOB', 'TINY_BLOB', 'MEDIUM_BLOB', 'LONG_BLOB', 'BINARY', 'VAR_BINARY'], true)) {
+                                    $values[] = $value === '' ? "''" : '0x'.bin2hex($value);
+                                } else {
+                                    $quoted = $pdo->quote((string) $value);
+                                    $values[] = $quoted !== false ? $quoted : "''";
+                                }
+                            }
+                            $idx++;
+                        }
+
+                        fwrite($handle, "INSERT INTO {$quotedTable} ({$colNames}) VALUES (".implode(', ', $values).");\n");
+                    }
+                    $rowsStmt->closeCursor();
+                }
+
+                if (defined('\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY') && $previousBuffered !== null) {
+                    $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $previousBuffered);
+                }
+
+                fwrite($handle, "\n");
+            }
+
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS=1;\n");
+        } finally {
+            if (defined('\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY') && $previousBuffered !== null) {
+                try {
+                    $pdo->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $previousBuffered);
+                } catch (Throwable) {
+                    // Ignore restore failure
+                }
+            }
+            fclose($handle);
         }
     }
 }

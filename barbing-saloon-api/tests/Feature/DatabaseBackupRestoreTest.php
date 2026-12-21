@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Shared\Services\BackupEncryptionService;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 
@@ -56,6 +57,26 @@ it('restores database and recovers mutated state during restore drill', function
 
     // 5. Verify the canary record is completely recovered
     expect(User::where('email', $canaryEmail)->exists())->toBeTrue();
+
+    // Cleanup
+    if (file_exists($backupPath)) {
+        unlink($backupPath);
+    }
+});
+
+it('creates an encrypted database backup snapshot via db:backup --encrypt', function () {
+    $filename = 'automated_encrypted_backup_'.uniqid().'.sqlite.enc';
+    $exitCode = Artisan::call('db:backup', [
+        '--filename' => $filename,
+        '--encrypt' => true,
+    ]);
+
+    expect($exitCode)->toBe(0);
+
+    $backupPath = storage_path('app/backups/'.$filename);
+    expect(file_exists($backupPath))->toBeTrue();
+    expect(filesize($backupPath))->toBeGreaterThan(0);
+    expect(app(BackupEncryptionService::class)->isEncrypted($backupPath))->toBeTrue();
 
     // Cleanup
     if (file_exists($backupPath)) {

@@ -8,7 +8,10 @@ RUN composer dump-autoload --optimize --no-dev
 
 # --- 2. Runtime (FrankenPHP: PHP 8.5 + Caddy) ---
 FROM dunglas/frankenphp:1-php8.5
-RUN install-php-extensions pdo_mysql pdo_pgsql bcmath intl zip gd opcache pcntl
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends default-mysql-client \
+ && rm -rf /var/lib/apt/lists/* \
+ && install-php-extensions pdo_mysql pdo_pgsql bcmath intl zip gd opcache pcntl
 WORKDIR /app
 COPY --from=vendor /app /app
 RUN mkdir -p /app/docker/seed-storage \

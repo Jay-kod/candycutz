@@ -7,5 +7,5 @@ Schedule::command('bookings:send-reminders --minutes=30')->everyMinute()->withou
 Schedule::command('bookings:process-no-shows')->everyMinute()->withoutOverlapping();
 Schedule::command('payments:reconcile --minutes=10 --limit=50')->everyFifteenMinutes();
 Schedule::command('payments:reconcile-refunds --minutes=30')->hourly();
-Schedule::command('db:backup')->dailyAt('02:00');
+Schedule::command('db:backup --encrypt')->dailyAt('02:00');
 Schedule::command('sanctum:prune-expired --hours=24')->daily();

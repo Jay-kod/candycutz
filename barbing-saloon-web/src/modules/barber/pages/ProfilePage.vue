@@ -44,7 +44,7 @@
               @add="addSpecialty"
             />
 
-            <UserProfileCookiePreferencesCard />
+            <UserProfileCookiePreferencesCard v-if="!hasConsented" />
           </div>
         </form>
       </template>
@@ -56,6 +56,7 @@
 import BarberLayout from '@/portals/barber/layouts/BarberLayout.vue';
 import EmailVerificationCard from '@/shared/components/EmailVerificationCard.vue';
 import UserProfileCookiePreferencesCard from '@/shared/components/UserProfileCookiePreferencesCard.vue';
+import { useCookieConsent } from '@/shared/composables/useCookieConsent';
 import ThemeToggleSwitch from '@/components/ThemeToggleSwitch.vue';
 import { useTheme } from '@/core/composables/useTheme';
 import { useBarberProfile } from '../composables/useBarberProfile';
@@ -65,6 +66,7 @@ import BarberSpecialtiesCard from '../components/profile/BarberSpecialtiesCard.v
 import ProfileSkeleton from '../components/profile/ProfileSkeleton.vue';
 
 const { isDark } = useTheme();
+const { hasConsented } = useCookieConsent();
 
 const {
   loading,

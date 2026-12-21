@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Domain\Identity\Actions\RecordConsent;
 use App\Domain\Payment\Enums\AppointmentPaymentStatus;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Shared\Enums\AppointmentStatus;
 use App\Domain\Shared\Services\AuditLogger;
+use App\Domain\Shared\Traits\HasAuditLog;
 use App\Models\Address;
 use App\Models\Appointment;
 use App\Models\AuditLog;
@@ -181,4 +183,102 @@ test('hash-chains audit logs and detects database tampering', function () {
     $checkTampered = AuditLogger::verifyChain();
     expect($checkTampered['verified'])->toBeFalse();
     expect($checkTampered['broken_id'])->toBe($first->id);
+});
+
+test('keeps audit chain valid when unsigned rows, RecordConsent, and HasAuditLog interleave', function () {
+    $admin = User::factory()->admin()->create();
+    $customer = User::factory()->customer()->create();
+
+    $this->actingAs($admin);
+    AuditLogger::log('security.first_event', 'Security', $admin, [], ['step' => 1]);
+
+    // Simulate a direct unsigned row insert
+    AuditLog::create([
+        'user_id' => $admin->id,
+        'user_role' => 'admin',
+        'action' => 'legacy.unsigned_event',
+        'module' => 'Legacy',
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'test',
+    ]);
+
+    app(RecordConsent::class)->execute(
+        $customer,
+        'terms',
+        '2026-01-01',
+        'register',
+        ['source' => 'test']
+    );
+
+    $helper = new class
+    {
+        use HasAuditLog;
+    };
+    $helper->logAction('trait.event', $customer, [], ['ok' => true]);
+
+    AuditLogger::log('security.final_event', 'Security', $admin, [], ['step' => 2]);
+
+    $check = AuditLogger::verifyChain();
+    expect($check['verified'])->toBeTrue();
+    expect($check['broken_id'])->toBeNull();
+});
+
+test('rechainUnbrokenSegments repairs legacy GENESIS resets but refuses tampered entries', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $first = AuditLogger::log('security.entry_one', 'Security', $admin, [], ['step' => 1]);
+    expect($first)->not->toBeNull();
+
+    // Insert unsigned legacy row
+    $unsigned = AuditLog::create([
+        'user_id' => $admin->id,
+        'user_role' => 'admin',
+        'action' => 'legacy.unsigned',
+        'module' => 'Legacy',
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'test',
+    ]);
+
+    // Simulate the old bug where the next signed row reset prev_hash to GENESIS
+    $genesisHash = AuditLogger::computeHash(
+        prevHash: 'GENESIS',
+        userId: $admin->id,
+        userRole: 'admin',
+        action: 'security.entry_after_unsigned',
+        module: 'Security',
+        targetType: 'User',
+        targetId: $admin->id,
+        newValue: ['step' => 2],
+    );
+    $resetRow = AuditLog::create([
+        'user_id' => $admin->id,
+        'user_role' => 'admin',
+        'action' => 'security.entry_after_unsigned',
+        'module' => 'Security',
+        'target_type' => 'User',
+        'target_id' => $admin->id,
+        'new_value' => ['step' => 2],
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'test',
+        'prev_hash' => 'GENESIS',
+        'entry_hash' => $genesisHash,
+    ]);
+
+    expect(AuditLogger::verifyChain()['verified'])->toBeFalse();
+    expect(AuditLogger::verifyChain()['broken_id'])->toBe($resetRow->id);
+
+    $repair = AuditLogger::rechainUnbrokenSegments();
+    expect($repair['repaired'])->toBeTrue();
+    expect(AuditLogger::verifyChain()['verified'])->toBeTrue();
+    expect($unsigned->fresh()->entry_hash)->not->toBeNull();
+
+    // Now tamper with a signed row's action and confirm repair refuses
+    DB::table('audit_logs')->where('id', $resetRow->id)->update(['action' => 'tampered.action']);
+
+    $refused = AuditLogger::rechainUnbrokenSegments();
+    expect($refused['repaired'])->toBeFalse();
+    expect($refused['reason'])->toBe('content_hash_mismatch');
+    expect($refused['tampered_id'])->toBe($resetRow->id);
+    expect(AuditLogger::verifyChain()['verified'])->toBeFalse();
 });

@@ -97,7 +97,13 @@
                 <td class="px-6 py-4">
                   <div class="flex items-center gap-3">
                     <div :class="['flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display font-bold text-sm border overflow-hidden', avatarClass]">
-                      <img v-if="user.avatar || user.avatar_url" :src="getStorageUrl(user.avatar || user.avatar_url)" :alt="user.name" class="h-full w-full object-cover" />
+                      <img
+                        v-if="resolveUserAvatar(user)"
+                        :src="resolveUserAvatar(user)"
+                        :alt="user.name"
+                        class="h-full w-full object-cover"
+                        @error="handleAvatarError(user.id)"
+                      />
                       <span v-else>{{ getInitials(user.name) }}</span>
                     </div>
                     <div class="min-w-0">
@@ -464,6 +470,7 @@ const authStore = useAuthStore();
 const { isDark } = useTheme();
 
 const users = ref([]);
+const failedAvatarIds = ref(new Set());
 const loading = ref(true);
 const actionInProgress = ref(null);
 const searchQuery = ref('');
@@ -550,11 +557,23 @@ const formatRole = (role) => {
   return role || 'User';
 };
 
+const resolveUserAvatar = (user) => {
+  if (!user || failedAvatarIds.value.has(user.id)) return null;
+  const raw = user.avatar_url || user.avatar;
+  if (!raw) return null;
+  return getStorageUrl(raw);
+};
+
+const handleAvatarError = (userId) => {
+  failedAvatarIds.value = new Set([...failedAvatarIds.value, userId]);
+};
+
 async function loadUsers() {
   loading.value = true;
   try {
     const response = await superadminApi.users({ per_page: 100 });
     users.value = response.data?.data || response.data || [];
+    failedAvatarIds.value = new Set();
   } catch (err) {
     console.error('Failed to load users:', err);
     toast.error('Failed to load users');

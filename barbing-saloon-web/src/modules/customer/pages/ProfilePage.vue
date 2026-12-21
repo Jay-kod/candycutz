@@ -130,7 +130,11 @@
           </div>
 
           <!-- Cookie & Tracking Privacy Preferences Dropdown -->
-          <div class="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] shadow-sm">
+          <div
+            v-if="!hasConsented"
+            data-testid="customer-cookie-preferences-section"
+            class="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] shadow-sm"
+          >
             <button
               type="button"
               data-testid="toggle-privacy-card-btn"
@@ -197,6 +201,7 @@ import { compressImageFile } from '@/shared/utils/compressImage';
 import { ChevronDownIcon, EnvelopeIcon, ShieldCheckIcon } from '@heroicons/vue/24/outline';
 import EmailVerificationCard from '@/shared/components/EmailVerificationCard.vue';
 import UserProfileCookiePreferencesCard from '@/shared/components/UserProfileCookiePreferencesCard.vue';
+import { useCookieConsent } from '@/shared/composables/useCookieConsent';
 import CustomerProfileHeader from '../components/profile/CustomerProfileHeader.vue';
 import CustomerProfileFormCard from '../components/profile/CustomerProfileFormCard.vue';
 import CustomerProfileActivityCard from '../components/profile/CustomerProfileActivityCard.vue';
@@ -206,6 +211,7 @@ const route = useRoute?.() || {};
 const toast = useToast();
 const authStore = useAuthStore();
 const { isDark } = useTheme();
+const { hasConsented } = useCookieConsent();
 const cachedUser = authStore.user || {};
 const cachedPhone = String(cachedUser.phone || '').trim();
 const form = reactive({

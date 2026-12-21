@@ -150,3 +150,31 @@ it('blocks regular admin from accessing super-admin endpoints', function () {
         ->getJson('/api/v1/super-admin/users')
         ->assertStatus(403);
 });
+
+it('returns signed private-media avatar urls on super-admin users listing', function () {
+    $superAdmin = User::factory()->create([
+        'role' => 'super_admin',
+        'email' => 'sa.media@candycutz.test',
+        'is_active' => true,
+        'status' => 'active',
+    ]);
+    $userWithAvatar = User::factory()->create([
+        'name' => 'Media User',
+        'role' => 'customer',
+        'email' => 'media.user@candycutz.test',
+        'is_active' => true,
+        'status' => 'active',
+        'avatar' => 'user-media/999/avatar/sample.webp',
+    ]);
+    $userWithAvatar->update(['avatar' => "user-media/{$userWithAvatar->id}/avatar/sample.webp"]);
+
+    $response = $this->actingAs($superAdmin, 'sanctum')
+        ->getJson('/api/v1/super-admin/users?search=Media%20User&per_page=20')
+        ->assertStatus(200)
+        ->assertJsonPath('success', true);
+
+    $items = $response->json('data.data') ?? $response->json('data');
+    expect($items)->toHaveCount(1);
+    expect($items[0]['avatar_url'])->toContain('/api/v1/private-media/');
+    expect($items[0]['avatar'])->toContain('/api/v1/private-media/');
+});

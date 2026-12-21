@@ -88,4 +88,45 @@ class BarberManagementTest extends TestCase
             'password' => 'BarberLatest99!',
         ])->assertOk();
     }
+
+    public function test_admin_can_create_barber_and_receives_201_resource_payload(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::admin]);
+
+        $response = $this->actingAs($admin)->postJson('/api/v1/admin/barbers', [
+            'name' => 'New Master Barber',
+            'email' => 'newbarber@candycutz.com',
+            'password' => 'StrongPass99!',
+            'phone' => '+2348011223344',
+            'experience_years' => 6,
+            'specialties' => 'Skin Fade, Beard Trim',
+            'bio' => 'Precision cuts and razor lineups.',
+            'status' => 'active',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.name', 'New Master Barber')
+            ->assertJsonPath('data.email', 'newbarber@candycutz.com')
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonCount(7, 'data.working_hours');
+
+        $this->postJson('/api/v1/auth/login', [
+            'identity' => 'newbarber@candycutz.com',
+            'password' => 'StrongPass99!',
+            'portal' => 'barber',
+        ])->assertOk();
+    }
+
+    public function test_creating_barber_with_duplicate_email_returns_409(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::admin]);
+        User::factory()->create(['email' => 'dupbarber@candycutz.com', 'role' => UserRole::barber]);
+
+        $this->actingAs($admin)->postJson('/api/v1/admin/barbers', [
+            'name' => 'Duplicate Barber',
+            'email' => 'dupbarber@candycutz.com',
+            'password' => 'StrongPass99!',
+        ])->assertStatus(409);
+    }
 }
