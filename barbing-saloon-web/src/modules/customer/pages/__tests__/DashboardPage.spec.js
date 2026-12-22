@@ -58,9 +58,30 @@ describe('Customer DashboardPage.vue', () => {
             data: {
               stats: {
                 total_bookings: 3,
-                upcoming_bookings: 1,
+                upcoming_bookings: 2,
+                upcoming_confirmed: 1,
+                upcoming_pending: 1,
                 completed_bookings: 2,
+                cancelled_bookings: 1,
+                bookings_added_30d: 2,
+                bookings_deducted_30d: 1,
+                upcoming_added_7d: 1,
+                upcoming_deducted_7d: 1,
+                completed_added_30d: 1,
+                completion_rate: 67,
+                bookings_last_6_weeks: [0, 1, 0, 2, 0, 1],
+                next_appointment: {
+                  id: 77,
+                  appointment_date: '2026-12-01',
+                  appointment_time: '14:00',
+                  status: 'confirmed',
+                  service_name: 'Executive Skin Fade',
+                },
                 reviews_count: 1,
+                reviews_added_30d: 1,
+                reviews_approved_count: 1,
+                reviews_average_rating: 4.5,
+                reviews_pending_count: 1,
               },
               upcoming_appointments: [
                 {
@@ -123,14 +144,80 @@ describe('Customer DashboardPage.vue', () => {
     expect(quickLinksGrid.exists()).toBe(true);
     expect(quickLinksGrid.findAll('a').length).toBe(6);
 
-    // Clickable KPI StatCards route to bookings and reviews
+    // Purpose-built clickable KPI cards with live additions/deductions & tailored metrics
+    const bookingsCard = wrapper.find('[data-testid="customer-card-bookings"]');
+    const upcomingCard = wrapper.find('[data-testid="customer-card-upcoming"]');
+    const completedCard = wrapper.find('[data-testid="customer-card-completed"]');
+    const reviewsCard = wrapper.find('[data-testid="customer-card-reviews"]');
+    expect(bookingsCard.exists()).toBe(true);
+    expect(upcomingCard.exists()).toBe(true);
+    expect(completedCard.exists()).toBe(true);
+    expect(reviewsCard.exists()).toBe(true);
+
+    expect(wrapper.find('[data-testid="bookings-added-badge"]').text()).toBe('+2');
+    expect(wrapper.find('[data-testid="bookings-deducted-badge"]').text()).toBe('-1');
+    expect(wrapper.find('[data-testid="upcoming-added-badge"]').text()).toBe('+1 booked');
+    expect(wrapper.find('[data-testid="upcoming-deducted-badge"]').text()).toBe('-1 removed');
+    expect(wrapper.find('[data-testid="upcoming-next-visit"]').text()).toContain('Executive Skin Fade');
+    expect(wrapper.find('[data-testid="completed-added-badge"]').text()).toBe('+1 · 30d');
+    expect(wrapper.find('[data-testid="completion-rate-value"]').text()).toBe('67%');
+    expect(wrapper.find('[data-testid="reviews-added-badge"]').text()).toBe('+1 · 30d');
+    expect(wrapper.find('[data-testid="reviews-pending-badge"]').text()).toBe('1 to review');
+    expect(reviewsCard.text()).toContain('4.5 avg');
+
     const statButtons = wrapper.findAll('[role="button"]');
     expect(statButtons.length).toBe(4);
-    await statButtons[0].trigger('click');
+    await bookingsCard.trigger('click');
     expect(pushMock).toHaveBeenCalledWith('/customer/dashboard/bookings');
 
-    await statButtons[3].trigger('click');
+    await reviewsCard.trigger('click');
     expect(pushMock).toHaveBeenCalledWith('/customer/dashboard/reviews');
+  });
+
+  it('renders clean neutral zero states without fake trends when customer has no activity', async () => {
+    getMock.mockImplementation((url) => {
+      if (url === '/customer/dashboard') {
+        return Promise.resolve({
+          data: {
+            data: {
+              stats: {
+                total_bookings: 0,
+                upcoming_bookings: 0,
+                completed_bookings: 0,
+                cancelled_bookings: 0,
+                bookings_added_30d: 0,
+                bookings_deducted_30d: 0,
+                upcoming_added_7d: 0,
+                upcoming_deducted_7d: 0,
+                completed_added_30d: 0,
+                completion_rate: 0,
+                bookings_last_6_weeks: [0, 0, 0, 0, 0, 0],
+                next_appointment: null,
+                reviews_count: 0,
+                reviews_added_30d: 0,
+                reviews_average_rating: null,
+                reviews_pending_count: 0,
+              },
+              upcoming_appointments: [],
+              recent_appointments: [],
+              account_activities: [],
+            },
+          },
+        });
+      }
+      return Promise.resolve({ data: { data: [] } });
+    });
+
+    const wrapper = mount(DashboardPage);
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="bookings-added-badge"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="bookings-deducted-badge"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="upcoming-next-visit"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="customer-card-bookings"]').text()).toContain('0 recent');
+    expect(wrapper.find('[data-testid="customer-card-upcoming"]').text()).toContain('No visits scheduled');
+    expect(wrapper.find('[data-testid="completion-rate-value"]').text()).toBe('0%');
+    expect(wrapper.find('[data-testid="customer-card-reviews"]').text()).toContain('Not rated');
   });
 
   it('reloads dashboard data when draft banner emits discarded and preserves appointment copy actions', async () => {

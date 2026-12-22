@@ -32,25 +32,111 @@ class CustomerService
     public function dashboard(User $user): array
     {
         $today = today()->toDateString();
+        $since30d = now()->subDays(30)->toDateTimeString();
+        $since7d = now()->subDays(7)->toDateTimeString();
 
-        $totalBookings = Appointment::where('customer_id', $user->id)->count();
+        $pendingStatus = AppointmentStatus::pending->value;
+        $confirmedStatus = AppointmentStatus::confirmed->value;
+        $completedStatus = AppointmentStatus::completed->value;
+        $cancelledStatus = AppointmentStatus::cancelled->value;
+        $noShowStatus = AppointmentStatus::no_show->value;
+        $draftStatus = AppointmentStatus::draft->value;
 
-        $upcomingBookings = Appointment::where('customer_id', $user->id)
-            ->where('appointment_date', '>=', $today)
-            ->whereIn('status', [AppointmentStatus::pending->value, AppointmentStatus::confirmed->value])
-            ->count();
+        $appointmentStats = Appointment::query()
+            ->where('customer_id', $user->id)
+            ->selectRaw(
+                'COUNT(*) as total_bookings,
+                 SUM(CASE WHEN appointment_date >= ? AND status IN (?, ?) THEN 1 ELSE 0 END) as upcoming_bookings,
+                 SUM(CASE WHEN appointment_date >= ? AND status = ? THEN 1 ELSE 0 END) as upcoming_confirmed,
+                 SUM(CASE WHEN appointment_date >= ? AND status = ? THEN 1 ELSE 0 END) as upcoming_pending,
+                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as completed_bookings,
+                 SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) as cancelled_bookings,
+                 SUM(CASE WHEN status != ? AND created_at >= ? THEN 1 ELSE 0 END) as bookings_added_30d,
+                 SUM(CASE WHEN status IN (?, ?) AND updated_at >= ? THEN 1 ELSE 0 END) as bookings_deducted_30d,
+                 SUM(CASE WHEN appointment_date >= ? AND status IN (?, ?) AND created_at >= ? THEN 1 ELSE 0 END) as upcoming_added_7d,
+                 SUM(CASE WHEN status IN (?, ?) AND updated_at >= ? THEN 1 ELSE 0 END) as upcoming_deducted_7d,
+                 SUM(CASE WHEN status = ? AND updated_at >= ? THEN 1 ELSE 0 END) as completed_added_30d,
+                 MAX(CASE WHEN status = ? THEN appointment_date ELSE NULL END) as last_completed_at,
+                 SUM(CASE WHEN status IN (?, ?) THEN total_price ELSE 0 END) as total_spent',
+                [
+                    $today, $pendingStatus, $confirmedStatus,
+                    $today, $confirmedStatus,
+                    $today, $pendingStatus,
+                    $completedStatus,
+                    $cancelledStatus, $noShowStatus,
+                    $draftStatus, $since30d,
+                    $cancelledStatus, $noShowStatus, $since30d,
+                    $today, $pendingStatus, $confirmedStatus, $since7d,
+                    $cancelledStatus, $noShowStatus, $since7d,
+                    $completedStatus, $since30d,
+                    $completedStatus,
+                    $confirmedStatus, $completedStatus,
+                ]
+            )
+            ->first();
 
-        $completedBookings = Appointment::where('customer_id', $user->id)
-            ->where('status', AppointmentStatus::completed->value)
-            ->count();
+        $totalBookings = (int) ($appointmentStats->total_bookings ?? 0);
+        $upcomingBookings = (int) ($appointmentStats->upcoming_bookings ?? 0);
+        $upcomingConfirmed = (int) ($appointmentStats->upcoming_confirmed ?? 0);
+        $upcomingPending = (int) ($appointmentStats->upcoming_pending ?? 0);
+        $completedBookings = (int) ($appointmentStats->completed_bookings ?? 0);
+        $cancelledBookings = (int) ($appointmentStats->cancelled_bookings ?? 0);
+        $bookingsAdded30d = (int) ($appointmentStats->bookings_added_30d ?? 0);
+        $bookingsDeducted30d = (int) ($appointmentStats->bookings_deducted_30d ?? 0);
+        $upcomingAdded7d = (int) ($appointmentStats->upcoming_added_7d ?? 0);
+        $upcomingDeducted7d = (int) ($appointmentStats->upcoming_deducted_7d ?? 0);
+        $completedAdded30d = (int) ($appointmentStats->completed_added_30d ?? 0);
+        $lastCompletedAt = $appointmentStats->last_completed_at ?? null;
+        $totalSpent = (float) ($appointmentStats->total_spent ?? 0);
 
-        $reviewsCount = Testimonial::where('customer_id', $user->id)->count();
+        $firstWeekStart = now()->startOfWeek()->subWeeks(5);
+        $recentBookingDates = Appointment::query()
+            ->where('customer_id', $user->id)
+            ->where('status', '!=', $draftStatus)
+            ->where('created_at', '>=', $firstWeekStart->toDateTimeString())
+            ->pluck('created_at');
+
+        $bookingsLast6Weeks = array_fill(0, 6, 0);
+        foreach ($recentBookingDates as $createdAt) {
+            if ($createdAt === null) {
+                continue;
+            }
+            $weekStart = Carbon::parse($createdAt)->startOfWeek();
+            $bucketIndex = (int) $firstWeekStart->diffInWeeks($weekStart, false);
+            if ($bucketIndex >= 0 && $bucketIndex < 6) {
+                $bookingsLast6Weeks[$bucketIndex]++;
+            }
+        }
+
+        $reviewStats = Testimonial::query()
+            ->where('customer_id', $user->id)
+            ->selectRaw(
+                'COUNT(*) as reviews_count,
+                 SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as reviews_added_30d,
+                 SUM(CASE WHEN is_approved = 1 THEN 1 ELSE 0 END) as reviews_approved_count,
+                 AVG(rating) as reviews_average_rating',
+                [$since30d]
+            )
+            ->first();
+
+        $reviewsCount = (int) ($reviewStats?->getAttribute('reviews_count') ?? 0);
+        $reviewsAdded30d = (int) ($reviewStats?->getAttribute('reviews_added_30d') ?? 0);
+        $reviewsApprovedCount = (int) ($reviewStats?->getAttribute('reviews_approved_count') ?? 0);
+        $avgRatingRaw = $reviewStats?->getAttribute('reviews_average_rating');
+        $reviewsAverageRating = $reviewsCount > 0 && $avgRatingRaw !== null
+            ? round((float) $avgRatingRaw, 1)
+            : null;
+
+        $completionRate = $totalBookings > 0
+            ? (int) round(($completedBookings / $totalBookings) * 100)
+            : 0;
+        $reviewsPendingCount = max(0, $completedBookings - $reviewsCount);
 
         $upcomingAppointments = Appointment::query()
             ->with(['service.category', 'barber.user', 'serviceZone', 'customer', 'payment'])
             ->where('customer_id', $user->id)
             ->where('appointment_date', '>=', $today)
-            ->whereIn('status', [AppointmentStatus::pending->value, AppointmentStatus::confirmed->value])
+            ->whereIn('status', [$pendingStatus, $confirmedStatus])
             ->orderBy('appointment_date')
             ->orderBy('appointment_time')
             ->limit(10)
@@ -83,6 +169,16 @@ class CustomerService
                 ];
             });
 
+        $nextItem = $upcomingAppointments->first();
+        $nextAppointment = is_array($nextItem) ? [
+            'id' => $nextItem['id'],
+            'appointment_date' => $nextItem['appointment_date'],
+            'appointment_time' => $nextItem['appointment_time'],
+            'status' => $nextItem['status'],
+            'service_name' => $nextItem['service']['name'] ?? 'Appointment',
+            'barber_name' => $nextItem['barber']['name'] ?? null,
+        ] : null;
+
         $recentAppointments = Appointment::query()
             ->with(['service', 'barber.user'])
             ->where('customer_id', $user->id)
@@ -91,16 +187,28 @@ class CustomerService
             ->limit(5)
             ->get();
 
-        $totalSpent = (float) Appointment::where('customer_id', $user->id)
-            ->whereIn('status', [AppointmentStatus::confirmed->value, AppointmentStatus::completed->value])
-            ->sum('total_price');
-
         return [
             'stats' => [
                 'total_bookings' => $totalBookings,
                 'upcoming_bookings' => $upcomingBookings,
+                'upcoming_confirmed' => $upcomingConfirmed,
+                'upcoming_pending' => $upcomingPending,
                 'completed_bookings' => $completedBookings,
+                'cancelled_bookings' => $cancelledBookings,
+                'bookings_added_30d' => $bookingsAdded30d,
+                'bookings_deducted_30d' => $bookingsDeducted30d,
+                'upcoming_added_7d' => $upcomingAdded7d,
+                'upcoming_deducted_7d' => $upcomingDeducted7d,
+                'completed_added_30d' => $completedAdded30d,
+                'completion_rate' => $completionRate,
+                'last_completed_at' => $lastCompletedAt ? Carbon::parse((string) $lastCompletedAt)->toDateString() : null,
+                'bookings_last_6_weeks' => $bookingsLast6Weeks,
+                'next_appointment' => $nextAppointment,
                 'reviews_count' => $reviewsCount,
+                'reviews_added_30d' => $reviewsAdded30d,
+                'reviews_approved_count' => $reviewsApprovedCount,
+                'reviews_average_rating' => $reviewsAverageRating,
+                'reviews_pending_count' => $reviewsPendingCount,
             ],
             'upcoming_appointments' => $upcomingAppointments,
             'recent_appointments' => $recentAppointments,
