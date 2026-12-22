@@ -1,67 +1,64 @@
 <template>
-  <div class="mx-auto grid max-w-[344px] grid-cols-2 gap-2 sm:max-w-none sm:gap-4 lg:grid-cols-4">
+  <div class="grid w-full grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
     <!-- 1. Bookings Card (Amber/Gold — real 6-week activity bars + added/deducted deltas) -->
     <div
       role="button"
       tabindex="0"
       data-testid="customer-card-bookings"
-      class="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl sm:rounded-2xl border border-amber-500/25 bg-gradient-to-b from-amber-500/[0.06] via-[var(--color-bg-secondary)] to-[var(--color-bg-tertiary)] p-2.5 sm:p-5 shadow-[0_8px_24px_var(--color-shadow)] transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-400/55 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
       @click="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.enter.prevent="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.space.prevent="emit('navigate', '/customer/dashboard/bookings')"
     >
-      <div aria-hidden="true" class="pointer-events-none absolute inset-x-3 sm:inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-amber-500/70 to-transparent" />
-
-      <div class="flex items-start justify-between gap-1.5 sm:gap-2">
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-[9px] sm:text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <p class="truncate text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
             <span class="sm:hidden">Bookings</span>
             <span class="hidden sm:inline">Total Bookings</span>
           </p>
-          <p class="mt-1 sm:mt-1.5 font-display text-xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
+          <div class="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-amber-500/30 bg-amber-500/12 text-amber-600 dark:text-amber-400 transition-transform duration-200 group-hover:scale-105">
+            <CalendarDaysIcon class="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+          </div>
+        </div>
+
+        <div class="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+          <p class="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {{ formatNumber(totalBookings) }}
           </p>
+          <span
+            v-if="bookingsAdded30d > 0"
+            data-testid="bookings-added-badge"
+            class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
+          >
+            +{{ bookingsAdded30d }}
+          </span>
+          <span
+            v-if="bookingsDeducted30d > 0"
+            data-testid="bookings-deducted-badge"
+            class="inline-flex items-center rounded-full border border-rose-500/30 bg-rose-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-rose-600 dark:text-rose-400"
+          >
+            -{{ bookingsDeducted30d }}
+          </span>
+          <span
+            v-if="bookingsAdded30d === 0 && bookingsDeducted30d === 0"
+            class="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/70 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-medium text-[var(--color-text-muted)]"
+          >
+            0 recent
+          </span>
         </div>
-        <div class="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-amber-500/35 bg-amber-500/15 text-amber-600 dark:text-amber-400 transition-transform duration-300 group-hover:scale-105">
-          <CalendarDaysIcon class="h-3.5 w-3.5 sm:h-5 sm:w-5" aria-hidden="true" />
-        </div>
-      </div>
-
-      <!-- Delta chips -->
-      <div class="mt-1.5 sm:mt-2.5 flex flex-wrap items-center gap-1">
-        <span
-          v-if="bookingsAdded30d > 0"
-          data-testid="bookings-added-badge"
-          class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
-        >
-          +{{ bookingsAdded30d }}
-        </span>
-        <span
-          v-if="bookingsDeducted30d > 0"
-          data-testid="bookings-deducted-badge"
-          class="inline-flex items-center rounded-full border border-rose-500/30 bg-rose-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-rose-600 dark:text-rose-400"
-        >
-          -{{ bookingsDeducted30d }}
-        </span>
-        <span
-          v-if="bookingsAdded30d === 0 && bookingsDeducted30d === 0"
-          class="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/70 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-medium text-[var(--color-text-muted)]"
-        >
-          0 recent
-        </span>
       </div>
 
       <!-- Bespoke 6-week activity mini bar chart -->
-      <div class="mt-2 sm:mt-3 flex items-end justify-between gap-1.5 sm:gap-2 border-t border-[var(--color-border-subtle)] pt-1.5 sm:pt-2.5">
+      <div class="mt-2.5 sm:mt-3 flex min-h-[28px] sm:min-h-[32px] items-end justify-between gap-1.5 border-t border-[var(--color-border-subtle)] pt-2">
         <span class="truncate text-[9px] sm:text-[11px] font-medium text-[var(--color-text-muted)]">
           {{ cancelledBookings > 0 ? `${cancelledBookings} cancelled` : '6-wk activity' }}
         </span>
-        <div class="flex h-4 sm:h-6 items-end gap-[2px] sm:gap-[3px] shrink-0" aria-hidden="true">
+        <div class="flex h-4 sm:h-5 items-end gap-[2px] sm:gap-[3px] shrink-0" aria-hidden="true">
           <span
             v-for="(bar, idx) in weeklyBars"
             :key="idx"
             :title="`${bar.count} booking${bar.count === 1 ? '' : 's'}`"
-            class="w-1 sm:w-2 rounded-sm transition-all duration-300"
+            class="w-1 sm:w-1.5 rounded-sm transition-all duration-300"
             :class="bar.count > 0 ? 'bg-amber-500 dark:bg-amber-400' : 'bg-[var(--color-border)] opacity-60'"
             :style="{ height: `${bar.heightPct}%` }"
           />
@@ -69,75 +66,77 @@
       </div>
     </div>
 
-    <!-- 2. Upcoming Card (Sky/Blue — next visit ticket strip + 7d added/removed) -->
+    <!-- 2. Upcoming Card (Sky/Blue — next visit strip + 7d added/removed) -->
     <div
       role="button"
       tabindex="0"
       data-testid="customer-card-upcoming"
-      class="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl sm:rounded-2xl border border-sky-500/25 bg-gradient-to-b from-sky-500/[0.06] via-[var(--color-bg-secondary)] to-[var(--color-bg-tertiary)] p-2.5 sm:p-5 shadow-[0_8px_24px_var(--color-shadow)] transition-all duration-300 hover:-translate-y-0.5 hover:border-sky-400/55 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
       @click="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.enter.prevent="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.space.prevent="emit('navigate', '/customer/dashboard/bookings')"
     >
-      <div aria-hidden="true" class="pointer-events-none absolute inset-x-3 sm:inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-sky-500/70 to-transparent" />
-
-      <div class="flex items-start justify-between gap-1.5 sm:gap-2">
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-[9px] sm:text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <p class="truncate text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
             Upcoming
           </p>
-          <p class="mt-1 sm:mt-1.5 font-display text-xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
+          <div class="relative flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-sky-500/30 bg-sky-500/12 text-sky-600 dark:text-sky-400 transition-transform duration-200 group-hover:scale-105">
+            <ClockIcon class="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+            <span
+              v-if="upcomingBookings > 0"
+              class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border-2 border-[var(--color-bg-secondary)] bg-sky-500"
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+
+        <div class="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+          <p class="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {{ formatNumber(upcomingBookings) }}
           </p>
-        </div>
-        <div class="relative flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-sky-500/35 bg-sky-500/15 text-sky-600 dark:text-sky-400 transition-transform duration-300 group-hover:scale-105">
-          <ClockIcon class="h-3.5 w-3.5 sm:h-5 sm:w-5" aria-hidden="true" />
           <span
-            v-if="upcomingBookings > 0"
-            class="absolute -right-0.5 -top-0.5 h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full border-2 border-[var(--color-bg-secondary)] bg-sky-500"
-            aria-hidden="true"
-          />
+            v-if="upcomingAdded7d > 0"
+            data-testid="upcoming-added-badge"
+            class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
+          >
+            +{{ upcomingAdded7d }} booked
+          </span>
+          <span
+            v-if="upcomingDeducted7d > 0"
+            data-testid="upcoming-deducted-badge"
+            class="inline-flex items-center rounded-full border border-rose-500/30 bg-rose-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-rose-600 dark:text-rose-400"
+          >
+            -{{ upcomingDeducted7d }} removed
+          </span>
+          <span
+            v-if="upcomingAdded7d === 0 && upcomingDeducted7d === 0 && upcomingConfirmed > 0"
+            class="inline-flex items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-sky-600 dark:text-sky-400"
+          >
+            {{ upcomingConfirmed }} confirmed
+          </span>
+          <span
+            v-else-if="upcomingAdded7d === 0 && upcomingDeducted7d === 0 && upcomingPending > 0"
+            class="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400"
+          >
+            {{ upcomingPending }} pending
+          </span>
+          <span
+            v-else-if="upcomingAdded7d === 0 && upcomingDeducted7d === 0"
+            class="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/70 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-medium text-[var(--color-text-muted)]"
+          >
+            Open
+          </span>
         </div>
       </div>
 
-      <!-- Delta / status chips -->
-      <div class="mt-1.5 sm:mt-2.5 flex flex-wrap items-center gap-1">
+      <!-- Bespoke next visit inline row -->
+      <div class="mt-2.5 sm:mt-3 flex min-h-[28px] sm:min-h-[32px] items-center gap-1.5 border-t border-[var(--color-border-subtle)] pt-2">
         <span
-          v-if="upcomingAdded7d > 0"
-          data-testid="upcoming-added-badge"
-          class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
-        >
-          +{{ upcomingAdded7d }} booked
-        </span>
-        <span
-          v-if="upcomingDeducted7d > 0"
-          data-testid="upcoming-deducted-badge"
-          class="inline-flex items-center rounded-full border border-rose-500/30 bg-rose-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-rose-600 dark:text-rose-400"
-        >
-          -{{ upcomingDeducted7d }} removed
-        </span>
-        <span
-          v-if="upcomingAdded7d === 0 && upcomingDeducted7d === 0 && upcomingConfirmed > 0"
-          class="inline-flex items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-sky-600 dark:text-sky-400"
-        >
-          {{ upcomingConfirmed }} confirmed
-        </span>
-        <span
-          v-else-if="upcomingAdded7d === 0 && upcomingDeducted7d === 0 && upcomingPending > 0"
-          class="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400"
-        >
-          {{ upcomingPending }} pending
-        </span>
-        <span
-          v-else-if="upcomingAdded7d === 0 && upcomingDeducted7d === 0"
-          class="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/70 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-medium text-[var(--color-text-muted)]"
-        >
-          Open
-        </span>
-      </div>
-
-      <!-- Bespoke next visit ticket strip -->
-      <div class="mt-2 sm:mt-3 rounded-lg border border-dashed border-sky-500/30 bg-sky-500/[0.06] px-1.5 py-1 sm:px-2 sm:py-1.5">
+          aria-hidden="true"
+          class="h-1.5 w-1.5 shrink-0 rounded-full"
+          :class="nextVisitLabel ? 'bg-sky-500' : 'bg-[var(--color-border)]'"
+        />
         <p
           v-if="nextVisitLabel"
           data-testid="upcoming-next-visit"
@@ -159,59 +158,56 @@
       role="button"
       tabindex="0"
       data-testid="customer-card-completed"
-      class="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl sm:rounded-2xl border border-emerald-500/25 bg-gradient-to-b from-emerald-500/[0.06] via-[var(--color-bg-secondary)] to-[var(--color-bg-tertiary)] p-2.5 sm:p-5 shadow-[0_8px_24px_var(--color-shadow)] transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-400/55 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
       @click="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.enter.prevent="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.space.prevent="emit('navigate', '/customer/dashboard/bookings')"
     >
-      <div aria-hidden="true" class="pointer-events-none absolute inset-x-3 sm:inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/70 to-transparent" />
-
-      <div class="flex items-start justify-between gap-1.5 sm:gap-2">
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-[9px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <p class="truncate text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
             Completed
           </p>
-          <p class="mt-1 sm:mt-1.5 font-display text-xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
+          <div class="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-emerald-500/30 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 transition-transform duration-200 group-hover:scale-105">
+            <CheckCircleIcon class="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+          </div>
+        </div>
+
+        <div class="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+          <p class="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {{ formatNumber(completedBookings) }}
           </p>
+          <span
+            v-if="completedAdded30d > 0"
+            data-testid="completed-added-badge"
+            class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
+          >
+            +{{ completedAdded30d }} · 30d
+          </span>
+          <span
+            v-else-if="bookingsDeducted30d > 0"
+            class="inline-flex items-center rounded-full border border-rose-500/30 bg-rose-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-rose-600 dark:text-rose-400"
+          >
+            -{{ bookingsDeducted30d }} cancelled
+          </span>
+          <span
+            v-else
+            class="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/70 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-medium tabular-nums text-[var(--color-text-muted)]"
+          >
+            0 · 30d
+          </span>
         </div>
-        <div class="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-transform duration-300 group-hover:scale-105">
-          <CheckCircleIcon class="h-3.5 w-3.5 sm:h-5 sm:w-5" aria-hidden="true" />
-        </div>
-      </div>
-
-      <!-- Delta chips -->
-      <div class="mt-1.5 sm:mt-2.5 flex flex-wrap items-center gap-1">
-        <span
-          v-if="completedAdded30d > 0"
-          data-testid="completed-added-badge"
-          class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
-        >
-          +{{ completedAdded30d }} · 30d
-        </span>
-        <span
-          v-else-if="bookingsDeducted30d > 0"
-          class="inline-flex items-center rounded-full border border-rose-500/30 bg-rose-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-rose-600 dark:text-rose-400"
-        >
-          -{{ bookingsDeducted30d }} cancelled
-        </span>
-        <span
-          v-else
-          class="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/70 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-medium tabular-nums text-[var(--color-text-muted)]"
-        >
-          0 · 30d
-        </span>
       </div>
 
       <!-- Bespoke completion rate progress gauge -->
-      <div class="mt-2 sm:mt-3 space-y-1 sm:space-y-1.5 border-t border-[var(--color-border-subtle)] pt-1.5 sm:pt-2.5">
+      <div class="mt-2.5 sm:mt-3 flex min-h-[28px] sm:min-h-[32px] flex-col justify-center gap-1 border-t border-[var(--color-border-subtle)] pt-2">
         <div class="flex items-center justify-between gap-2 text-[9px] sm:text-[11px]">
           <span class="font-medium text-[var(--color-text-muted)]">Completion</span>
           <span data-testid="completion-rate-value" class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
             {{ completionRate }}%
           </span>
         </div>
-        <div class="h-1 sm:h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-border)]/70" role="progressbar" :aria-valuenow="completionRate" aria-valuemin="0" aria-valuemax="100" aria-label="Booking completion rate">
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-border)]/70" role="progressbar" :aria-valuenow="completionRate" aria-valuemin="0" aria-valuemax="100" aria-label="Booking completion rate">
           <div
             class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
             :style="{ width: `${completionRate}%` }"
@@ -225,54 +221,51 @@
       role="button"
       tabindex="0"
       data-testid="customer-card-reviews"
-      class="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl sm:rounded-2xl border border-violet-500/25 bg-gradient-to-b from-violet-500/[0.06] via-[var(--color-bg-secondary)] to-[var(--color-bg-tertiary)] p-2.5 sm:p-5 shadow-[0_8px_24px_var(--color-shadow)] transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-400/55 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
       @click="emit('navigate', '/customer/dashboard/reviews')"
       @keydown.enter.prevent="emit('navigate', '/customer/dashboard/reviews')"
       @keydown.space.prevent="emit('navigate', '/customer/dashboard/reviews')"
     >
-      <div aria-hidden="true" class="pointer-events-none absolute inset-x-3 sm:inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-violet-500/70 to-transparent" />
-
-      <div class="flex items-start justify-between gap-1.5 sm:gap-2">
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-[9px] sm:text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <p class="truncate text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
             <span class="sm:hidden">Reviews</span>
             <span class="hidden sm:inline">Reviews Given</span>
           </p>
-          <p class="mt-1 sm:mt-1.5 font-display text-xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
+          <div class="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-violet-500/30 bg-violet-500/12 text-violet-600 dark:text-violet-400 transition-transform duration-200 group-hover:scale-105">
+            <StarIcon class="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+          </div>
+        </div>
+
+        <div class="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+          <p class="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {{ formatNumber(reviewsCount) }}
           </p>
+          <span
+            v-if="reviewsAdded30d > 0"
+            data-testid="reviews-added-badge"
+            class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
+          >
+            +{{ reviewsAdded30d }} · 30d
+          </span>
+          <span
+            v-if="reviewsPendingCount > 0"
+            data-testid="reviews-pending-badge"
+            class="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400"
+          >
+            {{ reviewsPendingCount }} to review
+          </span>
+          <span
+            v-if="reviewsAdded30d === 0 && reviewsPendingCount === 0"
+            class="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/70 px-1.5 py-[1px] text-[9px] sm:text-[10px] font-medium text-[var(--color-text-muted)]"
+          >
+            No feedback
+          </span>
         </div>
-        <div class="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-violet-500/35 bg-violet-500/15 text-violet-600 dark:text-violet-400 transition-transform duration-300 group-hover:scale-105">
-          <StarIcon class="h-3.5 w-3.5 sm:h-5 sm:w-5" aria-hidden="true" />
-        </div>
-      </div>
-
-      <!-- Delta / pending chips -->
-      <div class="mt-1.5 sm:mt-2.5 flex flex-wrap items-center gap-1">
-        <span
-          v-if="reviewsAdded30d > 0"
-          data-testid="reviews-added-badge"
-          class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"
-        >
-          +{{ reviewsAdded30d }} · 30d
-        </span>
-        <span
-          v-if="reviewsPendingCount > 0"
-          data-testid="reviews-pending-badge"
-          class="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400"
-        >
-          {{ reviewsPendingCount }} to review
-        </span>
-        <span
-          v-if="reviewsAdded30d === 0 && reviewsPendingCount === 0"
-          class="inline-flex items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/70 px-1.5 py-[1px] sm:py-0.5 text-[9px] sm:text-[10px] font-medium text-[var(--color-text-muted)]"
-        >
-          No feedback
-        </span>
       </div>
 
       <!-- Bespoke 5-star rating strip -->
-      <div class="mt-2 sm:mt-3 flex items-center justify-between gap-1.5 sm:gap-2 border-t border-[var(--color-border-subtle)] pt-1.5 sm:pt-2.5">
+      <div class="mt-2.5 sm:mt-3 flex min-h-[28px] sm:min-h-[32px] items-center justify-between gap-1.5 border-t border-[var(--color-border-subtle)] pt-2">
         <div class="flex items-center gap-0.5 shrink-0" aria-hidden="true">
           <svg
             v-for="star in 5"

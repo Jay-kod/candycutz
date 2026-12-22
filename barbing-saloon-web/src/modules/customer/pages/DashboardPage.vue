@@ -1,6 +1,6 @@
 <template>
   <CustomerLayout>
-    <section class="space-y-4 sm:space-y-6 lg:space-y-8 animate-fade-in pb-4 sm:pb-8 max-w-[1600px] mx-auto">
+    <section class="space-y-3.5 sm:space-y-5 lg:space-y-6 animate-fade-in pb-4 sm:pb-8 max-w-[1600px] mx-auto">
       <!-- Welcome Header -->
       <CustomerWelcomeHeader />
 
@@ -8,11 +8,11 @@
       <DraftBookingBanner @discarded="loadData" @resumed="loadData" />
 
       <!-- Skeleton Loading State -->
-      <div v-if="loading" class="space-y-4 sm:space-y-6">
+      <div v-if="loading" class="space-y-3.5 sm:space-y-5">
         <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
           <div v-for="i in 4" :key="i" class="h-24 sm:h-28 rounded-2xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] animate-pulse"></div>
         </div>
-        <div class="grid gap-4 sm:gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div class="grid gap-3.5 sm:gap-5 lg:grid-cols-[1.2fr_0.8fr]">
           <div class="h-64 sm:h-80 rounded-2xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] animate-pulse"></div>
           <div class="h-64 sm:h-80 rounded-2xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] animate-pulse"></div>
         </div>
@@ -27,7 +27,7 @@
         />
 
         <!-- Bookings & Shortcuts Grid -->
-        <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div class="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-[1.2fr_0.8fr]">
           <!-- Upcoming Appointments -->
           <CustomerUpcomingBookings
             :appointments="dashboard.upcoming_appointments || []"

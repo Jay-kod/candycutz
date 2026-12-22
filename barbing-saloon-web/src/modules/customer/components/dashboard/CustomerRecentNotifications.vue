@@ -1,9 +1,9 @@
 <template>
-  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm lg:col-span-2">
-    <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-3 sm:pb-4 border-b border-[var(--color-border-subtle)]">
-      <h2 class="font-display text-base sm:text-xl text-[var(--color-text-primary)] flex items-center gap-2 min-w-0">
+  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 shadow-sm lg:col-span-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-[var(--color-border-subtle)]">
+      <h2 class="font-display text-base sm:text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2 min-w-0">
         <BellIcon class="w-5 h-5 text-[var(--color-accent)] shrink-0" />
-        <span class="truncate">Recent <strong class="text-[var(--color-accent)] font-semibold">Activity & Alerts</strong></span>
+        <span class="truncate">Recent Activity &amp; Alerts</span>
       </h2>
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
@@ -26,7 +26,7 @@
       </div>
     </div>
 
-    <div class="mt-4 sm:mt-5 space-y-2.5 sm:space-y-3">
+    <div class="mt-3.5 sm:mt-4 space-y-2.5">
       <div
         v-for="activity in visibleActivities"
         :key="activity.key"
@@ -50,7 +50,7 @@
         </div>
       </div>
       
-      <div v-if="visibleActivities.length === 0" class="rounded-xl border border-dashed border-[var(--color-border)] p-5 sm:p-8 text-center bg-[var(--color-bg-tertiary)]/30">
+      <div v-if="visibleActivities.length === 0" class="rounded-xl border border-dashed border-[var(--color-border)] px-3.5 py-4 sm:px-4 sm:py-5 text-center bg-[var(--color-bg-tertiary)]/30">
         <BellIcon class="h-6 w-6 text-[var(--color-text-muted)] mx-auto mb-2 opacity-50" />
         <p v-if="activityReset" class="text-xs text-[var(--color-text-secondary)]">
           Activity cleared from this view. Reload the page to restore it.

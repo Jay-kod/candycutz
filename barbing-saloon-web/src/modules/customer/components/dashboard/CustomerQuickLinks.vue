@@ -1,19 +1,19 @@
 <template>
-  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm flex flex-col justify-between">
+  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
     <div>
-      <div class="pb-3 sm:pb-4 border-b border-[var(--color-border-subtle)]">
-        <h2 class="font-display text-base sm:text-xl text-[var(--color-text-primary)] flex items-center gap-2">
+      <div class="pb-3 border-b border-[var(--color-border-subtle)]">
+        <h2 class="font-display text-base sm:text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2">
           <SparklesIcon class="w-5 h-5 text-[var(--color-accent)] shrink-0" />
-          <span>Quick <strong class="text-[var(--color-accent)] font-semibold">Shortcuts</strong></span>
+          <span>Quick Shortcuts</span>
         </h2>
       </div>
 
-      <div class="mt-4 sm:mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-1 lg:gap-2.5">
+      <div class="mt-3.5 sm:mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-1 lg:gap-2.5">
         <RouterLink 
           v-for="link in quickLinks" 
           :key="link.to" 
           :to="link.to" 
-          class="group relative min-w-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/50 p-3 sm:p-3.5 transition-all duration-300 hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-bg-tertiary)] active:scale-[0.98]"
+          class="group relative min-w-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/50 p-2.5 sm:p-3.5 transition-all duration-200 hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-bg-tertiary)] active:scale-[0.98]"
         >
           <div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-3 min-w-0">
             <div class="flex items-center justify-between">

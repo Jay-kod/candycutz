@@ -1,10 +1,10 @@
 <template>
-  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm flex flex-col justify-between">
+  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 shadow-sm flex flex-col justify-between">
     <div>
-      <div class="flex items-center justify-between gap-2 pb-3 sm:pb-4 border-b border-[var(--color-border-subtle)]">
-        <h2 class="font-display text-base sm:text-xl text-[var(--color-text-primary)] flex items-center gap-2 min-w-0">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--color-border-subtle)]">
+        <h2 class="font-display text-base sm:text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2 min-w-0">
           <CalendarIcon class="w-5 h-5 text-[var(--color-accent)] shrink-0" />
-          <span class="truncate">Upcoming <strong class="text-[var(--color-accent)] font-semibold">Appointments</strong></span>
+          <span class="truncate">Upcoming Appointments</span>
         </h2>
         <RouterLink
           to="/customer/dashboard/bookings"
@@ -14,7 +14,7 @@
         </RouterLink>
       </div>
 
-      <div class="mt-4 sm:mt-5 space-y-3 sm:space-y-4">
+      <div class="mt-3.5 sm:mt-4 space-y-3">
         <div 
           v-for="booking in appointments" 
           :key="booking.id" 
@@ -90,13 +90,25 @@
           </div>
         </div>
 
-        <div v-if="appointments.length === 0" class="rounded-xl border border-dashed border-[var(--color-border)] p-5 sm:p-8 text-center bg-[var(--color-bg-tertiary)]/30">
-          <p class="text-xs sm:text-sm text-[var(--color-text-secondary)]">No upcoming appointments scheduled.</p>
+        <div
+          v-if="appointments.length === 0"
+          class="flex flex-col xs:flex-row xs:items-center justify-between gap-2.5 rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/30 px-3.5 py-3.5 sm:px-4 sm:py-4"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-muted)]">
+              <CalendarIcon class="h-4.5 w-4.5" aria-hidden="true" />
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-medium text-[var(--color-text-primary)]">No upcoming appointments scheduled.</p>
+              <p class="text-[11px] text-[var(--color-text-muted)]">Your next confirmed visit will appear here.</p>
+            </div>
+          </div>
           <RouterLink
             to="/customer/dashboard/services"
-            class="mt-3 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/25 px-4 py-2 text-xs font-bold text-[var(--color-accent)] hover:bg-[var(--color-accent)]/15 transition-colors"
+            class="inline-flex min-h-[36px] items-center gap-1 text-xs font-bold text-[var(--color-accent)] hover:underline shrink-0"
           >
-            Explore available grooming services &rarr;
+            <span>Book now</span>
+            <span aria-hidden="true">&rarr;</span>
           </RouterLink>
         </div>
       </div>
