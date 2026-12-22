@@ -1,99 +1,133 @@
 <template>
-  <div class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] backdrop-blur-sm overflow-hidden">
-    <div class="flex items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
-      <div class="flex items-center gap-3">
-        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/20">
-          <CalendarDaysIcon class="h-4.5 w-4.5 text-[var(--color-accent)]" />
-        </div>
-        <div>
-          <h2 class="text-sm font-bold text-[var(--color-text-primary)]">Today's Appointments</h2>
-          <p class="text-[10px] text-[var(--color-text-secondary)] mt-0.5">Your schedule for the day</p>
-        </div>
-      </div>
+  <article class="min-w-0 w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 shadow-sm">
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--color-border-subtle)]">
+      <h2 class="font-display text-base sm:text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2 min-w-0">
+        <CalendarDaysIcon class="h-5 w-5 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
+        <span class="truncate">Today's Appointments</span>
+      </h2>
       <RouterLink
         to="/barber/appointments"
-        class="text-[11px] font-semibold text-[var(--color-accent)] hover:brightness-110 transition-colors"
+        class="inline-flex min-h-[36px] items-center px-1.5 -mr-1.5 text-xs font-bold text-[var(--color-accent)] hover:underline shrink-0"
       >
-        View All →
+        View all &rarr;
       </RouterLink>
     </div>
 
-    <div class="divide-y divide-[var(--color-border)]">
+    <div class="mt-3.5 sm:mt-4 space-y-2.5 sm:space-y-3">
       <div
         v-for="appointment in appointments"
         :key="appointment.id"
-        class="group flex items-start gap-5 px-6 py-5 transition-colors hover:bg-[var(--color-bg-tertiary)]/50"
+        class="flex flex-col xs:flex-row xs:items-start gap-2.5 xs:gap-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/50 p-3 sm:p-4 transition-colors hover:border-[var(--color-accent)]/35"
       >
-        <!-- Time Indicator -->
-        <div class="flex flex-col items-center pt-1.5 min-w-[50px]">
-          <span class="text-xs font-bold text-[var(--color-accent)] tracking-wider">{{ appointment.appointment_time }}</span>
+        <!-- Time Pill -->
+        <div class="inline-flex xs:flex-col items-center xs:items-start shrink-0 gap-1.5">
+          <span class="inline-flex items-center rounded-lg border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/10 px-2 py-1 font-mono text-[11px] font-bold tabular-nums text-[var(--color-accent)]">
+            {{ appointment.appointment_time }}
+          </span>
         </div>
-        
-        <div class="h-full w-px bg-[var(--color-border)] relative top-1"></div>
 
-        <div class="flex-1 min-w-0 bg-[var(--color-bg-tertiary)] p-4 rounded-xl border border-[var(--color-border)] group-hover:border-[var(--color-accent)]/30 transition-colors">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-sm font-semibold text-[var(--color-text-primary)] truncate flex items-center gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-sm font-semibold text-[var(--color-text-primary)] truncate">
               {{ appointment.client_name }}
-              <span v-if="appointment.status === 'confirmed'" class="flex h-2 w-2 rounded-full bg-emerald-400"></span>
-              <span v-else-if="appointment.status === 'completed'" class="flex h-2 w-2 rounded-full bg-blue-400"></span>
             </p>
-          </div>
-          <p class="mt-1 text-xs text-[var(--color-text-secondary)] flex items-center gap-1.5">
-            <SparklesIcon class="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-            {{ appointment.service?.name || 'General' }}
-          </p>
-          <div class="mt-4 flex flex-wrap items-center gap-2">
-            <span class="inline-flex items-center rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest"
+            <span
+              class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
               :class="statusClass(appointment.status)"
             >
-              {{ appointment.status }}
+              {{ formatStatusLabel(appointment.status) }}
             </span>
-            <button v-if="['confirmed', 'checked_in', 'in_progress'].includes(appointment.status)"
+          </div>
+
+          <p
+            class="mt-0.5 text-xs text-[var(--color-text-secondary)] flex items-center gap-1.5 truncate"
+            style="text-align: left; hyphens: none;"
+          >
+            <ScissorsIcon class="h-3.5 w-3.5 text-[var(--color-text-muted)] shrink-0" aria-hidden="true" />
+            <span class="truncate">{{ appointment.service?.name || appointment.service_name || 'General' }}</span>
+          </p>
+
+          <div
+            v-if="['confirmed', 'checked_in', 'in_progress', 'pending'].includes(appointment.status)"
+            class="mt-2.5 flex flex-wrap items-center gap-2"
+          >
+            <button
+              v-if="['confirmed', 'checked_in', 'in_progress'].includes(appointment.status)"
+              type="button"
               @click="$emit('complete', appointment.id)"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-3 py-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest hover:bg-emerald-500 hover:text-white transition-colors border border-emerald-500/20 hover:border-emerald-500"
+              class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-emerald-500/12 px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-white transition-colors cursor-pointer"
             >
-              <CheckIcon class="h-3.5 w-3.5" />
-              Complete
+              <CheckIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Complete</span>
             </button>
-            <button v-if="appointment.status === 'confirmed' || appointment.status === 'pending'"
+            <button
+              v-if="appointment.status === 'confirmed' || appointment.status === 'pending'"
+              type="button"
               @click="$emit('no-show', appointment.id)"
-              class="inline-flex items-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-1 text-[10px] font-bold text-red-500 dark:text-red-400 uppercase tracking-widest hover:bg-red-500 hover:text-white transition-colors hover:border-red-500"
+              class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/8 px-3 py-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
             >
-              No show
+              No Show
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Empty state -->
-      <div v-if="appointments.length === 0" class="px-6 py-16 text-center">
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-bg-tertiary)] border border-[var(--color-border)] mb-4">
-          <CalendarDaysIcon class="h-8 w-8 text-[var(--color-text-muted)]" />
+      <!-- Compact Empty State -->
+      <div
+        v-if="appointments.length === 0"
+        class="flex flex-col xs:flex-row xs:items-center justify-between gap-2.5 rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/30 px-3.5 py-3.5 sm:px-4 sm:py-4"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-muted)]">
+            <CalendarDaysIcon class="h-4.5 w-4.5" aria-hidden="true" />
+          </div>
+          <div class="min-w-0">
+            <p
+              class="text-xs sm:text-sm font-medium text-[var(--color-text-primary)]"
+              style="text-align: left; hyphens: none;"
+            >
+              No appointments today.
+            </p>
+            <p
+              class="text-[11px] text-[var(--color-text-muted)]"
+              style="text-align: left; hyphens: none;"
+            >
+              Check your schedule or log a walk-in.
+            </p>
+          </div>
         </div>
-        <p class="text-sm font-semibold text-[var(--color-text-secondary)]">No appointments today</p>
-        <p class="mt-1 text-xs text-[var(--color-text-muted)] max-w-[200px] mx-auto leading-relaxed">Enjoy your day off or double check your schedule availability.</p>
+        <RouterLink
+          to="/barber/walk-in"
+          class="inline-flex min-h-[36px] items-center gap-1 text-xs font-bold text-[var(--color-accent)] hover:underline shrink-0"
+        >
+          <span>Add Walk-In</span>
+          <span aria-hidden="true">&rarr;</span>
+        </RouterLink>
       </div>
     </div>
-  </div>
+  </article>
 </template>
 
 <script setup>
 import { RouterLink } from 'vue-router';
-import { CalendarDaysIcon, SparklesIcon, CheckIcon } from '@heroicons/vue/24/outline';
+import { CalendarDaysIcon, ScissorsIcon, CheckIcon } from '@heroicons/vue/24/outline';
 
 defineProps({
-  appointments: { type: Array, required: true }
+  appointments: { type: Array, required: true },
 });
 
 defineEmits(['complete', 'no-show']);
 
+function formatStatusLabel(status) {
+  return String(status || 'pending').replace(/_/g, ' ');
+}
+
 function statusClass(status) {
   const s = (status || '').toLowerCase();
-  if (s === 'confirmed' || s === 'completed') return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
-  if (s === 'checked_in' || s === 'in_progress') return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20';
-  if (s === 'pending') return 'bg-[var(--color-accent)]/10 text-[var(--color-accent)] border border-[var(--color-accent)]/20';
-  if (s === 'cancelled' || s === 'no_show') return 'bg-red-500/10 text-red-500 dark:text-red-400 border border-red-500/20';
+  if (s === 'confirmed' || s === 'completed') return 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25';
+  if (s === 'checked_in' || s === 'in_progress') return 'bg-sky-500/12 text-sky-700 dark:text-sky-400 border border-sky-500/25';
+  if (s === 'pending') return 'bg-amber-500/12 text-amber-700 dark:text-amber-400 border border-amber-500/25';
+  if (s === 'cancelled' || s === 'no_show') return 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border border-rose-500/25';
   return 'bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)] border border-[var(--color-border)]';
 }
 </script>

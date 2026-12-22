@@ -1,6 +1,6 @@
 <template>
   <BarberLayout>
-    <section class="max-w-7xl mx-auto pb-16 pt-4 px-4 sm:px-6 lg:px-8 space-y-6">
+    <section class="space-y-3.5 sm:space-y-5 lg:space-y-6 pb-4 sm:pb-8 animate-fade-in w-full min-w-0">
       <ProfileSkeleton v-if="loading" />
 
       <template v-else>
@@ -9,42 +9,47 @@
           @save="saveProfile"
         />
 
-        <form @submit.prevent="saveProfile" class="grid gap-6 lg:grid-cols-[1.3fr_0.7fr] items-start">
+        <form @submit.prevent="saveProfile" class="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-[1.3fr_0.7fr] items-start w-full min-w-0">
           <ProfilePersonalCard
+            class="min-w-0 w-full"
             :form="form"
             @avatar-selected="onAvatarSelected"
             @cover-selected="onCoverSelected"
           />
 
-          <div class="lg:sticky lg:top-8 space-y-6">
+          <div class="min-w-0 w-full lg:sticky lg:top-8 space-y-3.5 sm:space-y-5">
             <!-- Display & Appearance Theme Toggle -->
             <div
               data-test="barber-profile-theme-card"
-              class="rounded-2xl border border-[var(--color-border)] dark:border-white/[0.08] bg-[var(--color-bg-secondary)] dark:bg-[#101116] p-4 sm:p-5 shadow-sm"
+              class="min-w-0 w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 shadow-sm"
             >
               <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 class="text-sm font-bold text-[var(--color-text-primary)]">
                     Display &amp; Appearance
                   </h3>
-                  <p class="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                  <p
+                    class="mt-0.5 text-xs text-[var(--color-text-secondary)]"
+                    style="text-align: left; hyphens: none;"
+                  >
                     {{ isDark ? 'Dark appearance' : 'Light appearance' }}
                   </p>
                 </div>
-                <ThemeToggleSwitch />
+                <ThemeToggleSwitch class="shrink-0" />
               </div>
             </div>
 
-            <EmailVerificationCard :email="form.email" />
+            <EmailVerificationCard :email="form.email" class="min-w-0 w-full" />
 
             <BarberSpecialtiesCard
+              class="min-w-0 w-full"
               :specialties="form.specialties"
               :all-styles="allStyles"
               @toggle="toggleSpecialty"
               @add="addSpecialty"
             />
 
-            <UserProfileCookiePreferencesCard v-if="!hasConsented" />
+            <UserProfileCookiePreferencesCard v-if="!hasConsented" class="min-w-0 w-full" />
           </div>
         </form>
       </template>

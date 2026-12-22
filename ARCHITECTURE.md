@@ -1,6 +1,6 @@
 # CandyCutz — Target Architecture
 
-**Status:** Target state. This document is authoritative. Where the codebase disagrees with this document, the codebase is wrong.
+**Status:** Architectural contract (authoritative). **Implemented baseline:** see [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) for current live verified state (2026-12-22); sections below that describe pre-rebuild gaps are retained as historical rationale only, while structural/security contracts remain binding.
 **Supersedes:** `docs/architecture/ARCHITECTURE.md`, `docs/Architecture.md`, `docs/Architecture-Essentials.md`, `docs/architecture/ARCHITECTURE_ESSENTIALS.md`
 **Scope:** `barbing-saloon-api` (Laravel 12, PHP 8.5) and `barbing-saloon-web` (Vue 3). The separately maintained Expo project lives in `MOBILE/`.
 

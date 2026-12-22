@@ -1,6 +1,6 @@
 <template>
   <BarberLayout>
-    <section class="max-w-7xl mx-auto pb-16 pt-4 px-4 sm:px-6 lg:px-8 space-y-6">
+    <section class="space-y-3.5 sm:space-y-5 lg:space-y-6 pb-4 sm:pb-8 animate-fade-in w-full min-w-0">
       <!-- Loading Skeleton -->
       <BarberDashboardSkeleton v-if="loading" />
 
@@ -15,9 +15,9 @@
 
         <BarberKpiGrid :stats="dashboard.stats" />
 
-        <div class="grid gap-6 lg:grid-cols-3 items-start">
-          <!-- Left Column (2/3) - Today's Appointments & Pending Payments -->
-          <div class="lg:col-span-2 space-y-6">
+        <div class="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-3 lg:items-start">
+          <!-- Left Column (2/3) - Pending Payments & Today's Appointments -->
+          <div class="min-w-0 lg:col-span-2 space-y-3.5 sm:space-y-5">
             <BarberPendingPayments
               :payments="dashboard.pending_payments"
               @view-receipt="viewReceipt"
@@ -30,8 +30,8 @@
             />
           </div>
 
-          <!-- Right Column (1/3) - Quick Actions & Progress -->
-          <div class="space-y-6 lg:sticky lg:top-8">
+          <!-- Right Column (1/3) - Progress & Quick Actions -->
+          <div class="min-w-0 space-y-3.5 sm:space-y-5 lg:sticky lg:top-8">
             <BarberQuickActions
               :stats="dashboard.stats"
               :progressWidth="progressWidth"
@@ -98,6 +98,7 @@ import {
 
 const {
   dashboard,
+  barberStatus,
   loading,
   progressWidth,
   loadDashboard,
@@ -105,7 +106,7 @@ const {
   markNoShow,
 } = useBarberDashboard();
 
-const { myStatus, loadMyStatus, formatStatus, toggleMyStatus } = useBarberStatus();
+const { myStatus, setInitialStatus, loadMyStatus, formatStatus, toggleMyStatus } = useBarberStatus();
 const { showNotificationModal, sendingNotification, notificationForm, sendNotification } =
   useBarberNotification();
 
@@ -177,11 +178,15 @@ const onPaymentVerified = () => {
   loadDashboard();
 };
 
-onMounted(() => {
+onMounted(async () => {
   updateClock();
-  clockInterval = setInterval(updateClock, 1000);
-  loadDashboard();
-  loadMyStatus();
+  clockInterval = setInterval(updateClock, 30000);
+  await loadDashboard();
+  if (barberStatus.value) {
+    setInitialStatus(barberStatus.value);
+  } else {
+    loadMyStatus();
+  }
 });
 
 onUnmounted(() => {

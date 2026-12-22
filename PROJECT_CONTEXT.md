@@ -1,7 +1,7 @@
 # CandyCutz Project Context
 
 **Status:** Verified production snapshot. Facts below are confirmed from the live repository and Railway deployments.  
-**Last verified:** 2026-12-18
+**Last verified:** 2026-12-22
 
 ---
 
@@ -62,11 +62,13 @@ Four roles defined in `UserRole` enum, each strictly isolated to its own login p
 
 - **API Surface:** `429` routes registered under `/api/v1/*` (`artisan openapi:generate`).
 - **Database Schema:** `68` migrations, `48` Eloquent models.
-- **Backend Automated Tests:** `C:\xampp\php\php.exe artisan test` → **548 passed** (3,561 assertions).
-- **Frontend Automated Tests:** `npx vitest run` → **201 test files passed** (674 tests).
-- **Frontend Lint & Responsiveness:** `npm run lint` → exits `0` (`613` files scanned, `0` responsiveness violations).
+- **Backend Automated Tests:** `C:\xampp\php\php.exe artisan test` → **574 passed** (3,785 assertions).
+- **Frontend Automated Tests:** `npx vitest run` → **205 test files passed** (695 tests).
+- **Frontend Lint & Responsiveness:** `npm run lint` → exits `0` (`622` files scanned, `0` responsiveness violations).
 - **Frontend Production Build:** `npm run build` → exits `0`.
-- **Encryption & Security:** `SafeEncryptedString` / `SafeEncryptedArray` / `BlindIndex` / `EncryptedFileVault`, Admin Login 2FA + Step-Up (`X-Step-Up-Token`), admin lockout, hash-chained `audit_logs`, and strict 1-to-1 portal login isolation (`PortalLoginIsolationTest.php`, `PortalLoginIsolation.spec.js`).
+- **Encryption & Security:** `SafeEncryptedString` / `SafeEncryptedArray` / `BlindIndex` / `EncryptedFileVault`, Admin Login 2FA + Step-Up (`X-Step-Up-Token`), admin lockout, canonical JSON-sorted HMAC hash-chained `audit_logs` (routed through `AuditLogger::log`), and strict 1-to-1 portal login isolation (`PortalLoginIsolationTest.php`, `PortalLoginIsolation.spec.js`).
+- **Operations & Backups:** SuperAdmin Operations Console (`/superadmin/operations`), scheduled encrypted database backups (`db:backup --encrypt`, `default-mysql-client` + PDO fallback), signed private-media avatars with initials fallback, and real browser-cookie consent persistence (`candycutz_cookie_consent`, auto-hides after selection on Customer & Barber Profile pages and reappears on cookie reset).
+- **Dashboards & Mobile UX:** Unified Porcelain Light / OLED Dark `--color-*` design contract (`docs/DESIGN-SYSTEM.md`), flush-aligned `0px`-overflow mobile layouts across Customer Dashboard (first-name hero greeting, live telemetry KPI cards) and Barber Dashboard/Profile (single conditional-aggregate API query, single-call frontend loading, equal-height KPI cards, responsive headshot/cover controls).
 - **Payments & Operations:** Paystack primary gateway (customer-paid processing fees, HMAC-SHA512 webhooks), Manual Bank Transfer SLA workflow, Unified Payments & Refunds Command Center with session outcome indicators and issue-gated refunds, Express Daily-Counter Walk-In flow (`CUS/WALK-IN/YYYY-MM-DD/HH:MM`).
 - **Communications:** Brevo API primary email delivery (+ SMTP fallback), immediate in-app welcome notifications, SSE/short-poll notification stream.
 - **Bulk Imports:** Ready-to-use CSV and PDF templates committed under `imports/`.

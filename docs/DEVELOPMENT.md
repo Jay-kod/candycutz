@@ -1,6 +1,6 @@
 # CandyCutz Development & Contributor Guide
 
-**Last verified:** 2026-12-18
+**Last verified:** 2026-12-22
 
 This guide provides local setup instructions, operational Artisan commands, quality gates, and the Railway deployment workflow for CandyCutz.
 
@@ -93,10 +93,10 @@ npx tsc --noEmit
 npm test
 ```
 
-Last verified baseline (2026-12-18):
-- Backend Pest: **548 passed** (3,561 assertions)
-- Frontend Vitest: **201 files passed** (674 tests)
-- Frontend Lint & Responsiveness: **0 errors** (613 files scanned)
+Last verified baseline (2026-12-22):
+- Backend Pest: **574 passed** (3,785 assertions)
+- Frontend Vitest: **205 files passed** (695 tests)
+- Frontend Lint & Responsiveness: **0 errors** (622 files scanned)
 - OpenAPI Spec: **429 `/api/v1/*` routes**
 
 ---
@@ -121,16 +121,21 @@ CandyCutz deploys as two Railway services in project `production`:
 - **`candycutz-web`**: `barbing-saloon-web/dist/` (Nginx Dockerfile)
 
 ```powershell
-# 1. Build web frontend
+# 1. Build web frontend (syncs dist to barbing-saloon-api/public/index.html)
 cd barbing-saloon-web
 npm run build
 
-# 2. Deploy API
-cd ..\barbing-saloon-api
-railway up -s candycutz-api --detach
+# 2. Restore tracked API index.html before committing
+cd ..
+git checkout -- barbing-saloon-api/public/index.html
 
-# 3. Deploy Web (from directory containing Dockerfile + nginx.conf + dist/)
-railway up -s candycutz-web --detach
+# 3. Deploy API
+cd barbing-saloon-api
+railway up --service candycutz-api --detach
+
+# 4. Deploy Web (--no-gitignore is mandatory so gitignored dist/ is uploaded)
+cd ..\barbing-saloon-web
+railway up --service candycutz-web --no-gitignore --detach
 ```
 
 Verify both services reach `SUCCESS` and return HTTP `200` on:

@@ -42,23 +42,28 @@ class GetBarberDashboard
                 'price' => (float) ($a->total_price ?? $a->service->price ?? 0),
             ]);
 
-        $todayBookingsCount = Appointment::where('barber_id', $barber->id)
-            ->whereDate('appointment_date', $today)
-            ->count();
+        $statsRow = Appointment::where('barber_id', $barber->id)
+            ->selectRaw(
+                'SUM(CASE WHEN DATE(appointment_date) = ? THEN 1 ELSE 0 END) as today_bookings, '
+                .'SUM(CASE WHEN DATE(appointment_date) >= ? AND status IN (?, ?) THEN 1 ELSE 0 END) as upcoming_bookings, '
+                .'SUM(CASE WHEN DATE(appointment_date) = ? AND status = ? THEN 1 ELSE 0 END) as completed_bookings, '
+                .'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as no_show_count',
+                [
+                    $today,
+                    $today,
+                    AppointmentStatus::pending->value,
+                    AppointmentStatus::confirmed->value,
+                    $today,
+                    AppointmentStatus::completed->value,
+                    AppointmentStatus::no_show->value,
+                ]
+            )
+            ->first();
 
-        $upcomingCount = Appointment::where('barber_id', $barber->id)
-            ->whereDate('appointment_date', '>=', $today)
-            ->whereIn('status', [AppointmentStatus::pending->value, AppointmentStatus::confirmed->value])
-            ->count();
-
-        $completedToday = Appointment::where('barber_id', $barber->id)
-            ->whereDate('appointment_date', $today)
-            ->where('status', AppointmentStatus::completed->value)
-            ->count();
-
-        $noShowCount = Appointment::where('barber_id', $barber->id)
-            ->where('status', AppointmentStatus::no_show->value)
-            ->count();
+        $todayBookingsCount = (int) ($statsRow?->getAttribute('today_bookings') ?? 0);
+        $upcomingCount = (int) ($statsRow?->getAttribute('upcoming_bookings') ?? 0);
+        $completedToday = (int) ($statsRow?->getAttribute('completed_bookings') ?? 0);
+        $noShowCount = (int) ($statsRow?->getAttribute('no_show_count') ?? 0);
 
         // Pending payments: bookings assigned to this barber where payment is awaiting verification or pending
         $pendingPayments = Appointment::with(['service', 'customer', 'payment'])
@@ -90,6 +95,7 @@ class GetBarberDashboard
             ]);
 
         return [
+            'barber_status' => $barber->status,
             'today_appointments' => $todayAppointments,
             'pending_payments' => $pendingPayments,
             'stats' => [
