@@ -27,19 +27,21 @@
         />
 
         <!-- Bookings & Shortcuts Grid -->
-        <div class="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+        <div class="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
           <!-- Upcoming Appointments -->
           <CustomerUpcomingBookings
+            class="lg:col-start-1 lg:row-start-1"
             :appointments="dashboard.upcoming_appointments || []"
             :fallback-bank="salonFallbackBank"
             @copy="copyCode"
           />
 
           <!-- Quick Navigation Hub -->
-          <CustomerQuickLinks />
+          <CustomerQuickLinks class="lg:col-start-2 lg:row-start-1 lg:row-span-2" />
 
           <!-- Recent Notifications & Alerts -->
           <CustomerRecentNotifications
+            class="lg:col-start-1 lg:row-start-2"
             :notifications="notifications"
             :appointments="dashboard.recent_appointments || []"
             :account-activities="dashboard.account_activities || []"

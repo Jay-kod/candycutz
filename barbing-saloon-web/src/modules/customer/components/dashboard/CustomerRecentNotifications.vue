@@ -1,5 +1,5 @@
 <template>
-  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 shadow-sm lg:col-span-2">
+  <article class="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-[var(--color-border-subtle)]">
       <h2 class="font-display text-base sm:text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2 min-w-0">
         <BellIcon class="w-5 h-5 text-[var(--color-accent)] shrink-0" />
@@ -44,7 +44,10 @@
               {{ activity.dateLabel }}
             </span>
           </div>
-          <p class="mt-1 sm:mt-0.5 text-xs text-[var(--color-text-secondary)] leading-relaxed break-words">
+          <p
+            class="mt-1 sm:mt-0.5 text-xs text-[var(--color-text-secondary)] leading-relaxed break-words"
+            style="text-align: left; hyphens: none;"
+          >
             {{ activity.message }}
           </p>
         </div>

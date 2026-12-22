@@ -99,8 +99,18 @@
               <CalendarIcon class="h-4.5 w-4.5" aria-hidden="true" />
             </div>
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm font-medium text-[var(--color-text-primary)]">No upcoming appointments scheduled.</p>
-              <p class="text-[11px] text-[var(--color-text-muted)]">Your next confirmed visit will appear here.</p>
+              <p
+                class="text-xs sm:text-sm font-medium text-[var(--color-text-primary)]"
+                style="text-align: left; hyphens: none;"
+              >
+                No upcoming appointments scheduled.
+              </p>
+              <p
+                class="text-[11px] text-[var(--color-text-muted)]"
+                style="text-align: left; hyphens: none;"
+              >
+                Your next confirmed visit will appear here.
+              </p>
             </div>
           </div>
           <RouterLink

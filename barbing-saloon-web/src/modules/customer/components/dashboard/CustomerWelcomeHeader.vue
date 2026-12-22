@@ -1,7 +1,8 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm">
-    <div aria-hidden="true" class="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[var(--color-accent)]/[0.08] blur-2xl"></div>
-
+  <div
+    class="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm"
+    style="background-image: radial-gradient(circle at 96% 4%, rgba(245, 158, 11, 0.08), transparent 52%);"
+  >
     <div class="relative z-10 flex flex-col gap-3.5 sm:gap-5 md:flex-row md:items-center md:justify-between">
       <div class="min-w-0">
         <h1
@@ -10,7 +11,10 @@
         >
           Hey, <span class="text-[var(--color-accent)]">{{ greetingTarget }}</span>
         </h1>
-        <p class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-snug">
+        <p
+          class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-snug"
+          style="text-align: left; hyphens: none;"
+        >
           Manage your bookings, check-in codes, and grooming schedule.
         </p>
       </div>

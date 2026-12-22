@@ -5,7 +5,7 @@
       role="button"
       tabindex="0"
       data-testid="customer-card-bookings"
-      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-2.5 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
       @click="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.enter.prevent="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.space.prevent="emit('navigate', '/customer/dashboard/bookings')"
@@ -21,7 +21,7 @@
           </div>
         </div>
 
-        <div class="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+        <div class="mt-1 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <p class="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {{ formatNumber(totalBookings) }}
           </p>
@@ -49,7 +49,7 @@
       </div>
 
       <!-- Bespoke 6-week activity mini bar chart -->
-      <div class="mt-2.5 sm:mt-3 flex min-h-[28px] sm:min-h-[32px] items-end justify-between gap-1.5 border-t border-[var(--color-border-subtle)] pt-2">
+      <div class="mt-2 sm:mt-3 flex h-[28px] sm:h-[32px] items-end justify-between gap-1.5 border-t border-[var(--color-border-subtle)] pt-1.5 sm:pt-2">
         <span class="truncate text-[9px] sm:text-[11px] font-medium text-[var(--color-text-muted)]">
           {{ cancelledBookings > 0 ? `${cancelledBookings} cancelled` : '6-wk activity' }}
         </span>
@@ -71,7 +71,7 @@
       role="button"
       tabindex="0"
       data-testid="customer-card-upcoming"
-      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-2.5 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
       @click="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.enter.prevent="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.space.prevent="emit('navigate', '/customer/dashboard/bookings')"
@@ -91,7 +91,7 @@
           </div>
         </div>
 
-        <div class="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+        <div class="mt-1 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <p class="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {{ formatNumber(upcomingBookings) }}
           </p>
@@ -131,7 +131,7 @@
       </div>
 
       <!-- Bespoke next visit inline row -->
-      <div class="mt-2.5 sm:mt-3 flex min-h-[28px] sm:min-h-[32px] items-center gap-1.5 border-t border-[var(--color-border-subtle)] pt-2">
+      <div class="mt-2 sm:mt-3 flex h-[28px] sm:h-[32px] items-center gap-1.5 border-t border-[var(--color-border-subtle)] pt-1.5 sm:pt-2">
         <span
           aria-hidden="true"
           class="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -158,7 +158,7 @@
       role="button"
       tabindex="0"
       data-testid="customer-card-completed"
-      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-2.5 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
       @click="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.enter.prevent="emit('navigate', '/customer/dashboard/bookings')"
       @keydown.space.prevent="emit('navigate', '/customer/dashboard/bookings')"
@@ -173,7 +173,7 @@
           </div>
         </div>
 
-        <div class="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+        <div class="mt-1 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <p class="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {{ formatNumber(completedBookings) }}
           </p>
@@ -200,14 +200,14 @@
       </div>
 
       <!-- Bespoke completion rate progress gauge -->
-      <div class="mt-2.5 sm:mt-3 flex min-h-[28px] sm:min-h-[32px] flex-col justify-center gap-1 border-t border-[var(--color-border-subtle)] pt-2">
-        <div class="flex items-center justify-between gap-2 text-[9px] sm:text-[11px]">
+      <div class="mt-2 sm:mt-3 flex h-[28px] sm:h-[32px] flex-col justify-center gap-0.5 border-t border-[var(--color-border-subtle)] pt-1.5 sm:pt-2">
+        <div class="flex items-center justify-between gap-2 text-[9px] sm:text-[11px] leading-none">
           <span class="font-medium text-[var(--color-text-muted)]">Completion</span>
           <span data-testid="completion-rate-value" class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
             {{ completionRate }}%
           </span>
         </div>
-        <div class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-border)]/70" role="progressbar" :aria-valuenow="completionRate" aria-valuemin="0" aria-valuemax="100" aria-label="Booking completion rate">
+        <div class="h-1 sm:h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-border)]/70" role="progressbar" :aria-valuenow="completionRate" aria-valuemin="0" aria-valuemax="100" aria-label="Booking completion rate">
           <div
             class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
             :style="{ width: `${completionRate}%` }"
@@ -221,7 +221,7 @@
       role="button"
       tabindex="0"
       data-testid="customer-card-reviews"
-      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+      class="group relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-2.5 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-500/45 active:scale-[0.98] cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
       @click="emit('navigate', '/customer/dashboard/reviews')"
       @keydown.enter.prevent="emit('navigate', '/customer/dashboard/reviews')"
       @keydown.space.prevent="emit('navigate', '/customer/dashboard/reviews')"
@@ -237,7 +237,7 @@
           </div>
         </div>
 
-        <div class="mt-1.5 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+        <div class="mt-1 sm:mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <p class="font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {{ formatNumber(reviewsCount) }}
           </p>
@@ -265,7 +265,7 @@
       </div>
 
       <!-- Bespoke 5-star rating strip -->
-      <div class="mt-2.5 sm:mt-3 flex min-h-[28px] sm:min-h-[32px] items-center justify-between gap-1.5 border-t border-[var(--color-border-subtle)] pt-2">
+      <div class="mt-2 sm:mt-3 flex h-[28px] sm:h-[32px] items-center justify-between gap-1.5 border-t border-[var(--color-border-subtle)] pt-1.5 sm:pt-2">
         <div class="flex items-center gap-0.5 shrink-0" aria-hidden="true">
           <svg
             v-for="star in 5"
