@@ -142,9 +142,9 @@ describe('Customer DashboardPage.vue', () => {
     const wrapper = mount(DashboardPage);
     await flushPromises();
 
-    // Hero removes "Customer Portal" eyebrow and shows personalized "Hey, Full Name" before CTAs
+    // Hero removes "Customer Portal" eyebrow and shows personalized "Hey, <FirstName>" before CTAs
     expect(wrapper.text()).not.toContain('Customer Portal');
-    expect(wrapper.find('[data-testid="customer-welcome-greeting"]').text()).toBe('Hey, Damilola Client');
+    expect(wrapper.find('[data-testid="customer-welcome-greeting"]').text()).toBe('Hey, Damilola');
 
     // Hero primary + secondary CTAs
     const bookLink = wrapper.find('a[href="/customer/dashboard/services"]');
@@ -257,11 +257,11 @@ describe('Customer DashboardPage.vue', () => {
     expect(afterDashboardCalls).toBe(initialDashboardCalls + 1);
   });
 
-  it('greets user by @username in the hero card when a custom username is set', async () => {
+  it('greets user by their first name even when a custom username and multi-part name exist, falling back to @username when name is empty', async () => {
     const authStore = useAuthStore();
     authStore.user = {
       id: 9,
-      name: 'Damilola Client',
+      name: 'Dominic John Kefas',
       username: 'damilola_vip',
       has_username: true,
       role: 'customer',
@@ -270,7 +270,18 @@ describe('Customer DashboardPage.vue', () => {
     const wrapper = mount(DashboardPage);
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="customer-welcome-greeting"]').text()).toBe('Hey, @damilola_vip');
+    expect(wrapper.find('[data-testid="customer-welcome-greeting"]').text()).toBe('Hey, Dominic');
     expect(wrapper.text()).not.toContain('Customer Portal');
+
+    authStore.user = {
+      id: 9,
+      name: '',
+      username: 'damilola_vip',
+      has_username: true,
+      role: 'customer',
+    };
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="customer-welcome-greeting"]').text()).toBe('Hey, @damilola_vip');
   });
 });

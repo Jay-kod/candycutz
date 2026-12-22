@@ -68,17 +68,12 @@ const greetingTarget = computed(() => {
   const u = activeUser.value;
   if (!u) return 'there';
 
+  const firstName = String(u.name || '').trim().split(/\s+/).filter(Boolean)[0] || '';
+  if (firstName) {
+    return firstName;
+  }
+
   const rawUsername = String(u.username || '').trim();
-  const hasExplicitHandle = Boolean(u.has_username) || rawUsername.startsWith('@');
-  if (hasExplicitHandle && rawUsername) {
-    return formatHandle(rawUsername) || 'there';
-  }
-
-  const fullName = String(u.name || '').trim();
-  if (fullName) {
-    return fullName;
-  }
-
   if (rawUsername) {
     return formatHandle(rawUsername) || 'there';
   }
