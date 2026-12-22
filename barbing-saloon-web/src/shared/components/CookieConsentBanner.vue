@@ -129,12 +129,6 @@ onMounted(() => {
   bottom: max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
 }
 
-@media (max-width: 767px) {
-  :global(html.has-mobile-tab-bar) .cookie-pill-container {
-    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
-  }
-}
-
 .cookie-pill-enter-active,
 .cookie-pill-leave-active {
   transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -144,5 +138,13 @@ onMounted(() => {
 .cookie-pill-leave-to {
   opacity: 0;
   transform: translateY(16px) scale(0.97);
+}
+</style>
+
+<style>
+@media (max-width: 767px) {
+  html.has-mobile-tab-bar .cookie-pill-container {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 </style>
