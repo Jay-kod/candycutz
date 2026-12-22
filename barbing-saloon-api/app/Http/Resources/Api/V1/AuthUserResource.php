@@ -28,6 +28,7 @@ class AuthUserResource extends JsonResource
             'name' => $this->name,
             'real_name' => $this->real_name ?? $this->name,
             'username' => $this->username ?? strtolower(explode('@', $this->email)[0]),
+            'has_username' => filled($this->username),
             'email' => $this->email,
             'role' => $this->role->value ?? $this->role,
             'avatar' => $avatarUrl,

@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import DashboardPage from '../DashboardPage.vue';
+import { useAuthStore } from '@/modules/auth/store/auth.store';
 
 const { pushMock, getMock, toastSuccess, toastError } = vi.hoisted(() => ({
   pushMock: vi.fn(),
@@ -51,6 +53,15 @@ vi.mock('../../components/booking/DraftBookingBanner.vue', () => ({
 describe('Customer DashboardPage.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setActivePinia(createPinia());
+    const authStore = useAuthStore();
+    authStore.user = {
+      id: 9,
+      name: 'Damilola Client',
+      username: 'damilola',
+      has_username: false,
+      role: 'customer',
+    };
     getMock.mockImplementation((url) => {
       if (url === '/customer/dashboard') {
         return Promise.resolve({
@@ -130,6 +141,10 @@ describe('Customer DashboardPage.vue', () => {
   it('renders mobile-responsive hero actions, 2x3 quick shortcuts, and clickable KPI cards', async () => {
     const wrapper = mount(DashboardPage);
     await flushPromises();
+
+    // Hero removes "Customer Portal" eyebrow and shows personalized "Hey, Full Name" before CTAs
+    expect(wrapper.text()).not.toContain('Customer Portal');
+    expect(wrapper.find('[data-testid="customer-welcome-greeting"]').text()).toBe('Hey, Damilola Client');
 
     // Hero primary + secondary CTAs
     const bookLink = wrapper.find('a[href="/customer/dashboard/services"]');
@@ -240,5 +255,22 @@ describe('Customer DashboardPage.vue', () => {
     await flushPromises();
     const afterDashboardCalls = getMock.mock.calls.filter(([url]) => url === '/customer/dashboard').length;
     expect(afterDashboardCalls).toBe(initialDashboardCalls + 1);
+  });
+
+  it('greets user by @username in the hero card when a custom username is set', async () => {
+    const authStore = useAuthStore();
+    authStore.user = {
+      id: 9,
+      name: 'Damilola Client',
+      username: 'damilola_vip',
+      has_username: true,
+      role: 'customer',
+    };
+
+    const wrapper = mount(DashboardPage);
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="customer-welcome-greeting"]').text()).toBe('Hey, @damilola_vip');
+    expect(wrapper.text()).not.toContain('Customer Portal');
   });
 });

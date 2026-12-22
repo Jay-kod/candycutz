@@ -70,6 +70,8 @@ export const useAuthStore = defineStore('auth', {
         const minimal = {
           id: user.id,
           name: user.name,
+          username: user.username || null,
+          has_username: Boolean(user.has_username),
           role: user.role,
           email: user.email,
           email_verified_at: user.email_verified_at || null,
