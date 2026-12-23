@@ -4,10 +4,7 @@
       <ProfileSkeleton v-if="loading" />
 
       <template v-else>
-        <ProfileHeader
-          :saving="saving"
-          @save="saveProfile"
-        />
+        <ProfileHeader :has-unsaved-changes="hasUnsavedChanges" />
 
         <form @submit.prevent="saveProfile" class="grid grid-cols-1 gap-3.5 sm:gap-5 lg:grid-cols-[1.3fr_0.7fr] items-start w-full min-w-0">
           <ProfilePersonalCard
@@ -51,27 +48,20 @@
 
             <UserProfileCookiePreferencesCard v-if="!hasConsented" class="min-w-0 w-full" />
           </div>
-
-          <div class="lg:hidden w-full min-w-0">
-            <button
-              type="submit"
-              :disabled="saving"
-              class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-accent)] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm shadow-[var(--color-accent)]/20 hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
-              data-test="save-profile-bottom-btn"
-            >
-              <span v-if="saving" class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
-              <CheckCircleIcon v-else class="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{{ saving ? 'Saving...' : 'Save Profile' }}</span>
-            </button>
-          </div>
         </form>
+
+        <ProfileSaveBar
+          :visible="hasUnsavedChanges"
+          :saving="saving"
+          @save="saveProfile"
+          @discard="discardChanges"
+        />
       </template>
     </section>
   </BarberLayout>
 </template>
 
 <script setup>
-import { CheckCircleIcon } from '@heroicons/vue/24/outline';
 import BarberLayout from '@/portals/barber/layouts/BarberLayout.vue';
 import EmailVerificationCard from '@/shared/components/EmailVerificationCard.vue';
 import UserProfileCookiePreferencesCard from '@/shared/components/UserProfileCookiePreferencesCard.vue';
@@ -82,6 +72,7 @@ import { useBarberProfile } from '../composables/useBarberProfile';
 import ProfileHeader from '../components/profile/ProfileHeader.vue';
 import ProfilePersonalCard from '../components/profile/ProfilePersonalCard.vue';
 import BarberSpecialtiesCard from '../components/profile/BarberSpecialtiesCard.vue';
+import ProfileSaveBar from '../components/profile/ProfileSaveBar.vue';
 import ProfileSkeleton from '../components/profile/ProfileSkeleton.vue';
 
 const { isDark } = useTheme();
@@ -90,12 +81,14 @@ const { hasConsented } = useCookieConsent();
 const {
   loading,
   saving,
+  hasUnsavedChanges,
   form,
   allStyles,
   toggleSpecialty,
   addSpecialty,
   onAvatarSelected,
   onCoverSelected,
+  discardChanges,
   saveProfile,
 } = useBarberProfile();
 </script>

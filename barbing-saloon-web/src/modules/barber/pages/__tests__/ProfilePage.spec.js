@@ -4,6 +4,11 @@ import { ref } from 'vue';
 import BarberProfilePage from '../ProfilePage.vue';
 import { useCookieConsent, CONSENT_COOKIE_NAME } from '@/shared/composables/useCookieConsent';
 
+const mockHasUnsavedChanges = ref(false);
+const mockSaving = ref(false);
+const mockSaveProfile = vi.fn();
+const mockDiscardChanges = vi.fn();
+
 vi.mock('@/portals/barber/layouts/BarberLayout.vue', () => ({
   default: {
     name: 'BarberLayout',
@@ -24,7 +29,10 @@ vi.mock('@/shared/components/EmailVerificationCard.vue', () => ({
 }));
 
 vi.mock('../../components/profile/ProfileHeader.vue', () => ({
-  default: { template: '<div data-testid="profile-header" />' },
+  default: {
+    props: ['hasUnsavedChanges'],
+    template: '<div data-testid="profile-header" :data-unsaved="hasUnsavedChanges" />',
+  },
 }));
 
 vi.mock('../../components/profile/ProfilePersonalCard.vue', () => ({
@@ -42,14 +50,16 @@ vi.mock('../../components/profile/ProfileSkeleton.vue', () => ({
 vi.mock('../../composables/useBarberProfile', () => ({
   useBarberProfile: () => ({
     loading: ref(false),
-    saving: ref(false),
+    saving: mockSaving,
+    hasUnsavedChanges: mockHasUnsavedChanges,
     form: ref({ email: 'barber@candycutz.com', specialties: [] }),
     allStyles: ref([]),
     toggleSpecialty: vi.fn(),
     addSpecialty: vi.fn(),
     onAvatarSelected: vi.fn(),
     onCoverSelected: vi.fn(),
-    saveProfile: vi.fn(),
+    discardChanges: mockDiscardChanges,
+    saveProfile: mockSaveProfile,
   }),
 }));
 
@@ -64,6 +74,9 @@ vi.mock('@/core/composables/useToast', () => ({
 
 describe('Barber ProfilePage.vue', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    mockHasUnsavedChanges.value = false;
+    mockSaving.value = false;
     localStorage.clear();
     document.cookie = `${CONSENT_COOKIE_NAME}=; Path=/; Max-Age=0`;
     const consent = useCookieConsent();
@@ -90,5 +103,25 @@ describe('Barber ProfilePage.vue', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="user-profile-cookie-card"]').exists()).toBe(true);
+  });
+
+  it('hides the floating save bar when there are no unsaved changes and shows it when dirty', async () => {
+    const wrapper = mount(BarberProfilePage);
+    await flushPromises();
+
+    expect(wrapper.find('[data-test="floating-save-bar"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="save-profile-btn"]').exists()).toBe(false);
+
+    mockHasUnsavedChanges.value = true;
+    await flushPromises();
+
+    const saveBar = wrapper.find('[data-test="floating-save-bar"]');
+    expect(saveBar.exists()).toBe(true);
+
+    await wrapper.find('[data-test="save-profile-btn"]').trigger('click');
+    expect(mockSaveProfile).toHaveBeenCalledTimes(1);
+
+    await wrapper.find('[data-test="discard-profile-btn"]').trigger('click');
+    expect(mockDiscardChanges).toHaveBeenCalledTimes(1);
   });
 });

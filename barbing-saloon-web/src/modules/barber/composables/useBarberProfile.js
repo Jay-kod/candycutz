@@ -1,4 +1,4 @@
-import { ref, reactive, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import api from '@/shared/api/client';
 import { useAuthStore } from '@/modules/auth/store/auth.store';
 import { useToast } from '@/core/composables/useToast';
@@ -14,6 +14,8 @@ export function useBarberProfile() {
   const coverFile = ref(null);
   let avatarBlobUrl = null;
   let coverBlobUrl = null;
+  const initialSnapshot = ref('');
+  let initialValues = null;
 
   const form = reactive({
     name: '',
@@ -26,6 +28,54 @@ export function useBarberProfile() {
     cover_image: null,
     specialties: [],
   });
+
+  function serializeFormState() {
+    return JSON.stringify({
+      name: String(form.name ?? ''),
+      email: String(form.email ?? ''),
+      phone: String(form.phone ?? ''),
+      bio: String(form.bio ?? ''),
+      instagram_url: String(form.instagram_url ?? ''),
+      specialties: [...form.specialties].sort(),
+    });
+  }
+
+  function captureBaseline() {
+    initialValues = {
+      name: form.name,
+      email: form.email,
+      phone: form.phone,
+      bio: form.bio,
+      instagram_url: form.instagram_url,
+      specialties: [...form.specialties],
+      profile_image: form.profile_image,
+      cover_image: form.cover_image,
+    };
+    initialSnapshot.value = serializeFormState();
+  }
+
+  const hasUnsavedChanges = computed(() => {
+    if (loading.value || !initialSnapshot.value) return false;
+    if (avatarFile.value || coverFile.value) return true;
+    return serializeFormState() !== initialSnapshot.value;
+  });
+
+  function discardChanges() {
+    if (!initialValues) return;
+    avatarFile.value = null;
+    coverFile.value = null;
+    clearAvatarBlobUrl();
+    clearCoverBlobUrl();
+
+    form.name = initialValues.name;
+    form.email = initialValues.email;
+    form.phone = initialValues.phone;
+    form.bio = initialValues.bio;
+    form.instagram_url = initialValues.instagram_url;
+    form.specialties = [...initialValues.specialties];
+    form.profile_image = initialValues.profile_image;
+    form.cover_image = initialValues.cover_image;
+  }
 
   function revokeBlobUrl(url) {
     if (url && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
@@ -130,11 +180,13 @@ export function useBarberProfile() {
         const rawCover = user.cover_image || barber.cover_image;
         form.cover_image = rawCover.startsWith('http') ? rawCover : getStorageUrl(rawCover);
       }
+      captureBaseline();
     } catch {
       form.name = authStore.user?.name || 'Master Barber';
       form.username = authStore.user?.username || '';
       form.email = authStore.user?.email || '';
       form.specialties = ['Classic Fade', 'Taper Fade', 'Full Beard Trim'];
+      captureBaseline();
     } finally {
       loading.value = false;
     }
@@ -201,6 +253,7 @@ export function useBarberProfile() {
         await authStore.fetchUser();
       }
 
+      captureBaseline();
       toast.success('Profile details saved successfully!');
     } catch (e) {
       const msg = e.response?.data?.message || 'Failed to save profile';
@@ -222,12 +275,14 @@ export function useBarberProfile() {
   return {
     loading,
     saving,
+    hasUnsavedChanges,
     form,
     allStyles,
     toggleSpecialty,
     addSpecialty,
     onAvatarSelected,
     onCoverSelected,
+    discardChanges,
     loadProfile,
     saveProfile,
   };
