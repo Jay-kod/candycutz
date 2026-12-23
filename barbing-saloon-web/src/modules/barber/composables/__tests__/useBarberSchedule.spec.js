@@ -89,6 +89,29 @@ describe('useBarberSchedule', () => {
     expect(card.text()).toContain('Beard Trim');
     expect(card.text()).toContain('Haircut');
 
+    // Verify stats, weekday copy, unsaved detection, and discard
+    expect(schedule.hasUnsavedChanges.value).toBe(false);
+    expect(schedule.scheduleStats.value).toMatchObject({
+      openDays: 1,
+      closedDays: 6,
+      weeklyHours: 8,
+      upcomingCount: 2,
+    });
+
+    schedule.applyWeekdaysFromMonday();
+    expect(schedule.hasUnsavedChanges.value).toBe(true);
+    expect(schedule.workingHours.value[2]).toMatchObject({
+      open_time: '10:00',
+      close_time: '18:00',
+      is_closed: false,
+    });
+    expect(schedule.scheduleStats.value.openDays).toBe(5);
+    expect(schedule.scheduleStats.value.weeklyHours).toBe(40);
+
+    schedule.discardChanges();
+    expect(schedule.hasUnsavedChanges.value).toBe(false);
+    expect(schedule.workingHours.value[2].is_closed).toBe(true);
+
     wrapper.unmount();
     card.unmount();
   });

@@ -1,62 +1,154 @@
 <template>
-  <div class="rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12161C] overflow-hidden shadow-sm dark:shadow-2xl">
-    <div class="flex items-center gap-3 border-b border-slate-200 dark:border-white/[0.08] px-6 py-5 bg-slate-50 dark:bg-[#0B0F13]/40">
-      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/10 border border-gold/20">
-        <CalendarDaysIcon class="h-4 w-4 text-gold" />
+  <article class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-sm overflow-hidden min-w-0">
+    <!-- Header Bar -->
+    <div class="flex items-center justify-between gap-2.5 border-b border-[var(--color-border)] px-4 sm:px-5 py-3.5 sm:py-4 bg-[var(--color-bg-tertiary)]/55">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-accent)]/12 border border-[var(--color-accent)]/25 text-[var(--color-accent)] shrink-0">
+          <CalendarDaysIcon class="h-4 w-4" />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="font-display text-base sm:text-lg font-semibold text-[var(--color-text-primary)] leading-tight truncate">
+              Upcoming Bookings
+            </h2>
+            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-md bg-[var(--color-accent)]/15 text-[var(--color-accent)] text-[10px] font-bold tabular-nums">
+              {{ normalizedAppointments.length }}
+            </span>
+          </div>
+          <p
+            class="text-[11px] text-[var(--color-text-muted)] truncate"
+            style="text-align: left; hyphens: none;"
+          >
+            Pending and confirmed appointments
+          </p>
+        </div>
+      </div>
+
+      <a
+        href="/barber/appointments"
+        @click="navigate($event, '/barber/appointments')"
+        class="inline-flex min-h-[36px] items-center gap-1 px-1.5 text-xs font-bold text-[var(--color-accent)] hover:underline whitespace-nowrap shrink-0"
+      >
+        <span>View all</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+
+    <!-- Empty State -->
+    <div v-if="normalizedAppointments.length === 0" class="px-5 py-10 text-center space-y-3">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-bg-tertiary)] border border-[var(--color-border)] text-[var(--color-accent)]">
+        <CalendarDaysIcon class="h-6 w-6" />
       </div>
       <div>
-        <h2 class="font-display text-lg text-slate-900 dark:text-white font-bold">Upcoming Bookings</h2>
-        <p class="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-widest font-semibold">Pending and confirmed appointments</p>
+        <p
+          class="text-sm font-display font-semibold text-[var(--color-text-primary)]"
+          style="text-align: center; hyphens: none;"
+        >
+          No Upcoming Appointments
+        </p>
+        <p
+          class="mt-0.5 text-xs text-[var(--color-text-muted)]"
+          style="text-align: center; hyphens: none;"
+        >
+          Future scheduled clients will appear here automatically.
+        </p>
+      </div>
+      <div class="pt-1">
+        <a
+          href="/barber/walk-in"
+          @click="navigate($event, '/barber/walk-in')"
+          class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2 text-xs font-bold text-[var(--color-accent-foreground)] hover:brightness-110 transition-all"
+        >
+          <UserPlusIcon class="h-4 w-4 shrink-0" />
+          <span>New Walk-In</span>
+        </a>
       </div>
     </div>
 
-    <div v-if="appointments.length === 0" class="px-6 py-14 text-center">
-      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] mb-3">
-        <CalendarDaysIcon class="h-6 w-6 text-slate-500" />
-      </div>
-      <p class="text-sm font-display font-bold text-slate-900 dark:text-white mb-0.5">No Upcoming Appointments</p>
-      <p class="text-xs text-slate-500 dark:text-slate-400">Future scheduled clients will appear here automatically.</p>
-    </div>
-
-    <div v-else class="divide-y divide-slate-100 dark:divide-white/[0.06]">
+    <!-- Soft Status-Tinted Upcoming Cards (No Left Vertical Strip) -->
+    <div v-else class="p-3 sm:p-4 space-y-2.5">
       <div
-        v-for="appointment in appointments"
-        :key="appointment.id"
-        class="flex items-start gap-3.5 px-6 py-4 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
+        v-for="item in normalizedAppointments"
+        :key="item.id"
+        data-test="upcoming-booking-card"
+        class="flex items-start gap-3 rounded-2xl border p-3 sm:p-3.5 transition-colors min-w-0"
+        :class="paletteFor(item.status).card"
       >
-        <!-- Date Block -->
-        <div class="flex flex-col items-center shrink-0 rounded-2xl bg-slate-100 dark:bg-[#0B0F13] border border-slate-200 dark:border-white/[0.08] px-3 py-2 min-w-[50px] shadow-inner text-center">
-          <span class="text-[9px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold">
-            {{ getMonth(appointment.appointment_date) }}
+        <!-- Calendar Date Tile -->
+        <div
+          class="flex flex-col items-center justify-center shrink-0 rounded-xl border px-2.5 py-1.5 min-w-[48px] text-center bg-white/80 dark:bg-black/25"
+          :class="isTodayDate(item.dateIso) ? 'border-[var(--color-accent)]/50' : 'border-[var(--color-border)]'"
+        >
+          <span class="text-[9px] uppercase tracking-widest text-[var(--color-text-muted)] font-bold">
+            {{ getMonth(item.dateIso) }}
           </span>
-          <span class="text-lg font-bold text-slate-900 dark:text-white font-display leading-tight">
-            {{ getDay(appointment.appointment_date) }}
+          <span class="text-base font-bold text-[var(--color-text-primary)] font-display leading-tight tabular-nums">
+            {{ getDay(item.dateIso) }}
           </span>
         </div>
 
+        <!-- Client, Service, Status & Time -->
         <div class="flex-1 min-w-0">
-          <p class="text-xs font-bold text-slate-900 dark:text-white truncate">
-            {{ appointment.client_name || appointment.customer?.name || 'Client' }}
+          <div class="flex items-start justify-between gap-2 min-w-0">
+            <p
+              class="text-sm font-semibold text-[var(--color-text-primary)] truncate"
+              style="text-align: left; hyphens: none;"
+            >
+              {{ item.clientName }}
+            </p>
+            <span
+              class="inline-flex shrink-0 items-center rounded-lg border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
+              :class="paletteFor(item.status).badge"
+            >
+              {{ formatStatus(item.status) }}
+            </span>
+          </div>
+
+          <p
+            class="text-xs text-[var(--color-text-secondary)] truncate mt-0.5"
+            style="text-align: left; hyphens: none;"
+          >
+            {{ item.serviceName }}
           </p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-            {{ appointment.service?.name || 'Saloon Service' }}
-          </p>
-          <div class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-gold/10 px-2 py-0.5 border border-gold/20">
-            <ClockIcon class="h-3 w-3 text-gold" />
-            <span class="text-[10px] text-amber-800 dark:text-gold font-bold tracking-wider">
-              {{ formatTimeDisplay(appointment.appointment_time) }}
+
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-white/75 dark:bg-black/25 px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--color-text-primary)] tabular-nums">
+                <ClockIcon class="h-3 w-3 text-[var(--color-accent)] shrink-0" />
+                <span>{{ formatTimeDisplay(item.timeLabel) }}</span>
+              </span>
+              <span
+                v-if="isTodayDate(item.dateIso)"
+                class="rounded-md bg-[var(--color-accent)]/15 border border-[var(--color-accent)]/30 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--color-accent)]"
+              >
+                Today
+              </span>
+            </div>
+
+            <span
+              v-if="item.price > 0"
+              class="font-mono text-xs font-bold text-[var(--color-text-primary)] tabular-nums shrink-0"
+            >
+              ₦{{ item.price.toLocaleString() }}
             </span>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </article>
 </template>
 
 <script setup>
-import { CalendarDaysIcon, ClockIcon } from '@heroicons/vue/24/outline';
+import { computed, getCurrentInstance } from 'vue';
+import { CalendarDaysIcon, ClockIcon, UserPlusIcon } from '@heroicons/vue/24/outline';
+import {
+  formatStatusLabel,
+  getAppointmentCardPalette,
+  isAppointmentToday,
+  normalizeAppointment,
+} from '@/features/appointments/utils/barberAppointmentHelpers';
 
-defineProps({
+const props = defineProps({
   appointments: {
     type: Array,
     default: () => [],
@@ -74,4 +166,30 @@ defineProps({
     required: true,
   },
 });
+
+const normalizedAppointments = computed(() =>
+  (props.appointments || []).map((a) => (a?.clientName ? a : normalizeAppointment(a)))
+);
+
+function paletteFor(status) {
+  return getAppointmentCardPalette(status);
+}
+
+function formatStatus(status) {
+  return formatStatusLabel(status);
+}
+
+function isTodayDate(dateStr) {
+  return isAppointmentToday(dateStr);
+}
+
+const instance = getCurrentInstance();
+
+function navigate(event, path) {
+  const router = instance?.appContext?.config?.globalProperties?.$router;
+  if (router?.push) {
+    event.preventDefault();
+    router.push(path);
+  }
+}
 </script>

@@ -1,11 +1,34 @@
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import api from '@/shared/api/client';
 import { useToast } from '@/core/composables/useToast';
+
+function toMinutes(timeStr) {
+  if (!timeStr || typeof timeStr !== 'string') return null;
+  const parts = timeStr.split(':');
+  if (parts.length < 2) return null;
+  const h = Number(parts[0]);
+  const m = Number(parts[1]);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+export function formatShiftDuration(openTime, closeTime) {
+  const start = toMinutes(openTime);
+  const end = toMinutes(closeTime);
+  if (start === null || end === null || end <= start) return '';
+  const diff = end - start;
+  const hours = Math.floor(diff / 60);
+  const mins = diff % 60;
+  if (hours > 0 && mins > 0) return `${hours}h ${mins}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${mins}m`;
+}
 
 export function useBarberSchedule() {
   const toast = useToast();
 
   const loading = ref(true);
+  const isRefreshing = ref(false);
   const isSaving = ref(false);
   const appointments = ref([]);
   const workingHours = ref([]);
@@ -46,8 +69,66 @@ export function useBarberSchedule() {
     }));
   };
 
-  async function loadData() {
-    loading.value = true;
+  const hasUnsavedChanges = computed(() => {
+    if (!originalHours.value.length || !workingHours.value.length) return false;
+    return JSON.stringify(workingHours.value) !== JSON.stringify(originalHours.value);
+  });
+
+  const scheduleStats = computed(() => {
+    const list = workingHours.value || [];
+    let openDays = 0;
+    let closedDays = 0;
+    let totalMinutes = 0;
+
+    for (const hour of list) {
+      if (hour.is_closed) {
+        closedDays += 1;
+      } else {
+        openDays += 1;
+        const start = toMinutes(hour.open_time);
+        const end = toMinutes(hour.close_time);
+        if (start !== null && end !== null && end > start) {
+          totalMinutes += end - start;
+        }
+      }
+    }
+
+    const rawHours = totalMinutes / 60;
+    const weeklyHours = Number.isInteger(rawHours) ? rawHours : Number(rawHours.toFixed(1));
+
+    return {
+      openDays,
+      closedDays,
+      weeklyHours,
+      upcomingCount: (appointments.value || []).length,
+    };
+  });
+
+  function discardChanges() {
+    if (!originalHours.value.length) return;
+    workingHours.value = JSON.parse(JSON.stringify(originalHours.value));
+  }
+
+  function applyWeekdaysFromMonday() {
+    const monday = workingHours.value.find((h) => h.day_of_week === 1);
+    if (!monday) return;
+    for (const hour of workingHours.value) {
+      if (hour.day_of_week >= 2 && hour.day_of_week <= 5) {
+        hour.open_time = monday.open_time;
+        hour.close_time = monday.close_time;
+        hour.is_closed = Boolean(monday.is_closed);
+      }
+    }
+    toast.success('Applied Monday shift to Tue–Fri');
+  }
+
+  async function loadData({ silent = false } = {}) {
+    if (silent) {
+      isRefreshing.value = true;
+    } else {
+      loading.value = true;
+    }
+
     try {
       const [scheduleResult, appointmentsResult] = await Promise.allSettled([
         api.get('/barber/schedule'),
@@ -61,7 +142,12 @@ export function useBarberSchedule() {
         if (hours.length > 0) {
           const map = {};
           hours.forEach((hour) => {
-            map[hour.day_of_week] = hour;
+            map[hour.day_of_week] = {
+              ...hour,
+              open_time: (hour.open_time || hour.start_time || '09:00').slice(0, 5),
+              close_time: (hour.close_time || hour.end_time || '17:00').slice(0, 5),
+              is_closed: Boolean(hour.is_closed ?? hour.is_off),
+            };
           });
           workingHours.value = Array.from({ length: 7 }, (_, day) => (
             map[day] || {
@@ -99,6 +185,7 @@ export function useBarberSchedule() {
       }
     } finally {
       loading.value = false;
+      isRefreshing.value = false;
     }
   }
 
@@ -129,13 +216,19 @@ export function useBarberSchedule() {
 
   return {
     loading,
+    isRefreshing,
     isSaving,
     appointments,
     workingHours,
+    hasUnsavedChanges,
+    scheduleStats,
     dayName,
     getMonth,
     getDay,
     formatTimeDisplay,
+    formatShiftDuration,
+    applyWeekdaysFromMonday,
+    discardChanges,
     loadData,
     saveSchedule,
   };
