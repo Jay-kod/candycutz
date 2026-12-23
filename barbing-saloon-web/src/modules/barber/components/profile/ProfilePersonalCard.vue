@@ -8,24 +8,6 @@
       @cover-selected="$emit('cover-selected', $event)"
     />
 
-    <!-- Section Header -->
-    <div class="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 sm:px-6 py-3.5 sm:py-4">
-      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent)]/12 border border-[var(--color-accent)]/25">
-        <UserIcon class="h-4.5 w-4.5 text-[var(--color-accent)]" aria-hidden="true" />
-      </div>
-      <div class="min-w-0">
-        <h3 class="font-display text-base sm:text-lg font-semibold text-[var(--color-text-primary)] truncate">
-          Personal &amp; Professional Info
-        </h3>
-        <p
-          class="text-[11px] font-medium text-[var(--color-text-muted)] truncate"
-          style="text-align: left; hyphens: none;"
-        >
-          Your public presentation
-        </p>
-      </div>
-    </div>
-
     <div class="p-4 sm:p-6 space-y-4 sm:space-y-5">
       <!-- Identity Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
@@ -119,7 +101,7 @@
 <script setup>
 import { computed } from 'vue';
 import { getActivePinia } from 'pinia';
-import { UserIcon, CheckCircleIcon, ClockIcon } from '@heroicons/vue/24/outline';
+import { CheckCircleIcon, ClockIcon } from '@heroicons/vue/24/outline';
 import { useAuthStore } from '@/modules/auth/store/auth.store';
 import ProfileMediaBanner from './ProfileMediaBanner.vue';
 
