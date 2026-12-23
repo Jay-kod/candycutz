@@ -39,5 +39,20 @@ describe('BarberAppointmentsFilters.vue', () => {
     expect(wrapper.emitted('update:currentFilter')).toBeTruthy();
     expect(wrapper.emitted('update:currentFilter')[0]).toEqual(['pending']);
   });
+
+  it('prevents flex shrinking and text wrapping on mobile filter pills', () => {
+    const wrapper = mount(BarberAppointmentsFilters, {
+      props: {
+        tabs,
+        currentFilter: 'all',
+      },
+    });
+
+    const buttons = wrapper.findAll('button');
+    for (const button of buttons) {
+      expect(button.classes()).toContain('shrink-0');
+      expect(button.classes()).toContain('whitespace-nowrap');
+    }
+  });
 });
 
