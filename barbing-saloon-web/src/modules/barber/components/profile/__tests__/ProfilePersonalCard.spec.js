@@ -49,12 +49,13 @@ describe('ProfilePersonalCard.vue', () => {
     expect(wrapper.text()).toContain('Verified');
   });
 
-  it('keeps only the two minimal camera buttons and opens preview modal when tapping cover or avatar', async () => {
+  it('renders joined date, nests bottom-right avatar on cover card, and keeps two camera buttons', async () => {
     const form = {
       name: 'Obo Master Barber',
       email: 'obo@candycutz.com',
       profile_image: 'https://example.com/avatar.jpg',
       cover_image: 'https://example.com/cover.jpg',
+      created_at: '2026-11-27T10:00:00Z',
     };
 
     const wrapper = mount(ProfilePersonalCard, {
@@ -66,9 +67,13 @@ describe('ProfilePersonalCard.vue', () => {
       },
     });
 
+    const coverCard = wrapper.find('[data-test="cover-preview-card"]');
     const coverImg = wrapper.find('[data-test="cover-image-preview"]');
     expect(coverImg.exists()).toBe(true);
     expect(coverImg.attributes('src')).toBe('https://example.com/cover.jpg');
+
+    expect(coverCard.find('[data-test="avatar-preview-trigger"]').exists()).toBe(true);
+    expect(coverCard.find('[data-test="barber-joined-date"]').text()).toContain('Joined Nov 27, 2026');
 
     expect(wrapper.find('[data-test="btn-change-cover"]').exists()).toBe(true);
     expect(wrapper.find('[data-test="btn-avatar-camera"]').exists()).toBe(true);
@@ -77,7 +82,7 @@ describe('ProfilePersonalCard.vue', () => {
     expect(wrapper.find('[data-test="btn-view-avatar-preview"]').exists()).toBe(false);
 
     // Tapping cover surface opens cover preview modal
-    await wrapper.find('[data-test="cover-preview-card"]').trigger('click');
+    await coverCard.trigger('click');
     const modal = wrapper.find('[data-test="dashboard-image-preview-modal"]');
     expect(modal.exists()).toBe(true);
     expect(modal.text()).toContain('Cover Photo');

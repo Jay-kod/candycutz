@@ -1,8 +1,8 @@
 <template>
   <div class="w-full min-w-0">
-    <!-- Edge-to-Edge Cover Banner (Tap to preview or upload) -->
+    <!-- Tall Edge-to-Edge Hero Cover Banner (Tap to preview or upload) -->
     <div
-      class="relative w-full h-40 sm:h-48 overflow-hidden bg-[var(--color-bg-tertiary)] group cursor-pointer"
+      class="relative w-full h-64 sm:h-72 overflow-hidden bg-[#141820] group cursor-pointer"
       @click="handleCoverSurfaceClick"
       data-test="cover-preview-card"
     >
@@ -16,91 +16,114 @@
       />
       <div
         v-else
-        class="h-full w-full flex flex-col items-center justify-center gap-1.5 px-4 text-center text-[var(--color-text-muted)]"
-        style="background-image: linear-gradient(135deg, var(--color-bg-tertiary) 0%, var(--color-bg-secondary) 55%, rgba(230, 118, 0, 0.12) 100%);"
+        class="h-full w-full flex flex-col items-center justify-start pt-10 sm:pt-12 gap-1.5 px-4 text-center text-white/80"
+        style="background-image: linear-gradient(135deg, #161b24 0%, #241f18 58%, #6b3808 100%);"
       >
-        <div class="h-9 w-9 rounded-xl bg-[var(--color-bg-secondary)]/90 border border-[var(--color-border)] flex items-center justify-center shadow-sm">
-          <PhotoIcon class="h-4.5 w-4.5 text-[var(--color-accent)]" aria-hidden="true" />
+        <div class="h-9 w-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shadow-sm">
+          <PhotoIcon class="h-4.5 w-4.5 text-amber-300" aria-hidden="true" />
         </div>
-        <p class="text-xs font-medium text-center" style="text-align: center; hyphens: none;">
+        <p class="text-xs font-medium text-center text-white/85" style="text-align: center; hyphens: none;">
           Tap to add a cover picture
         </p>
       </div>
 
-      <!-- Subtle vignette for bottom-right cover button readability -->
+      <!-- Subtle bottom backdrop-blur layer (gradual mask, no .pointer-events-none) -->
       <div
-        v-if="form.cover_image && !coverFailed"
-        class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10 pointer-events-none"
+        class="absolute inset-x-0 bottom-0 h-[56%] z-[5]"
+        style="backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); mask-image: linear-gradient(to top, black 0%, black 46%, transparent 100%); -webkit-mask-image: linear-gradient(to top, black 0%, black 46%, transparent 100%);"
+        aria-hidden="true"
       ></div>
 
-      <!-- Single Cover Edit Control (Bottom-Right) -->
+      <!-- Dark bottom gradient scrim -->
+      <div
+        class="absolute inset-x-0 bottom-0 h-[65%] z-[6]"
+        style="background: linear-gradient(to top, rgba(7, 9, 13, 0.90) 0%, rgba(7, 9, 13, 0.56) 52%, rgba(7, 9, 13, 0) 100%);"
+        aria-hidden="true"
+      ></div>
+
+      <!-- Single Cover Edit Control (Top-Right) -->
       <button
         type="button"
         @click.stop="triggerCoverInput"
-        class="absolute bottom-2.5 right-2.5 z-10 inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/80 transition-colors cursor-pointer whitespace-nowrap"
+        class="absolute top-3 right-3 z-20 inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/80 transition-colors cursor-pointer whitespace-nowrap"
         data-test="btn-change-cover"
       >
         <CameraIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{{ form.cover_image && !coverFailed ? 'Edit Cover' : 'Add Cover' }}</span>
       </button>
-    </div>
 
-    <!-- Overlapping Bottom-Left Circular Avatar with Single Camera Rim Button -->
-    <div class="relative z-10 flex items-end px-4 sm:px-6 -mt-12 sm:-mt-14">
-      <div class="relative shrink-0">
-        <div
-          class="h-24 w-24 sm:h-28 sm:w-28 rounded-full ring-4 ring-[var(--color-bg-secondary)] bg-[var(--color-bg-tertiary)] shadow-md overflow-hidden flex items-center justify-center cursor-pointer group"
-          @click="handleAvatarSurfaceClick"
-          data-test="avatar-preview-trigger"
-        >
-          <img
-            v-if="form.profile_image && !avatarFailed"
-            :src="form.profile_image"
-            @error="avatarFailed = true"
-            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            alt="Barber Portrait"
-            data-test="avatar-image-preview"
-          />
-          <UserIcon v-else class="h-10 w-10 text-[var(--color-text-muted)]" aria-hidden="true" />
+      <!-- Bottom Overlay Row ON the Cover Image: Identity + Joined Date (Left) & Circular Avatar (Right) -->
+      <div class="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 px-4 pb-4 sm:px-6 sm:pb-5">
+        <!-- Bottom-Left: Barber Identity & Joined Date -->
+        <div class="min-w-0 flex-1 space-y-0.5" @click.stop>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h2 class="font-display text-lg sm:text-2xl font-bold text-white truncate drop-shadow-xs leading-tight">
+              {{ form.name || 'Your Display Name' }}
+            </h2>
+            <CheckBadgeIcon
+              v-if="isEmailVerified"
+              class="h-4.5 w-4.5 sm:h-5 sm:w-5 shrink-0 text-[var(--color-accent)]"
+              title="Verified Account"
+              aria-hidden="true"
+            />
+          </div>
+
+          <p
+            class="text-xs sm:text-sm text-white/85 truncate"
+            style="text-align: left; hyphens: none;"
+          >
+            <span v-if="displayHandle" class="font-medium text-white/75">{{ displayHandle }} · </span>
+            <span>Master Barber</span>
+          </p>
+
+          <div
+            v-if="formattedJoinedDate"
+            data-test="barber-joined-date"
+            class="pt-1 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 py-0.5 text-[11px] sm:text-xs font-medium text-white/85 backdrop-blur-sm"
+          >
+            <CalendarIcon class="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+            <span>Joined {{ formattedJoinedDate }}</span>
+          </div>
         </div>
 
-        <button
-          type="button"
-          @click.stop="triggerAvatarInput"
-          class="absolute bottom-0 right-0 h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[var(--color-accent)] text-white ring-2 ring-[var(--color-bg-secondary)] shadow-md flex items-center justify-center hover:brightness-110 transition-all cursor-pointer"
-          aria-label="Change Profile Photo"
-          data-test="btn-avatar-camera"
-        >
-          <CameraIcon class="h-4 w-4" aria-hidden="true" />
-        </button>
+        <!-- Bottom-Right: Circular Profile Picture ON the Cover Image -->
+        <div class="relative shrink-0" @click.stop>
+          <div
+            class="h-20 w-20 sm:h-24 sm:w-24 rounded-full ring-3 ring-white/90 dark:ring-[var(--color-bg-secondary)] bg-[var(--color-bg-tertiary)] shadow-xl overflow-hidden flex items-center justify-center cursor-pointer group/avatar"
+            @click.stop="handleAvatarSurfaceClick"
+            data-test="avatar-preview-trigger"
+          >
+            <img
+              v-if="form.profile_image && !avatarFailed"
+              :src="form.profile_image"
+              @error="avatarFailed = true"
+              class="h-full w-full object-cover transition-transform duration-300 group-hover/avatar:scale-105"
+              alt="Barber Portrait"
+              data-test="avatar-image-preview"
+            />
+            <UserIcon v-else class="h-9 w-9 sm:h-10 sm:w-10 text-[var(--color-text-muted)]" aria-hidden="true" />
+          </div>
+
+          <button
+            type="button"
+            @click.stop="triggerAvatarInput"
+            class="absolute -bottom-0.5 -right-0.5 h-8 w-8 rounded-full bg-[var(--color-accent)] text-white ring-2 ring-black/60 shadow-md flex items-center justify-center hover:brightness-110 transition-all cursor-pointer"
+            aria-label="Change Profile Photo"
+            data-test="btn-avatar-camera"
+          >
+            <CameraIcon class="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Live Identity Strip -->
-    <div class="px-4 sm:px-6 pt-3 pb-4 border-b border-[var(--color-border-subtle)] min-w-0">
-      <div class="flex items-center gap-1.5 min-w-0">
-        <h2 class="font-display text-lg sm:text-xl font-bold text-[var(--color-text-primary)] truncate">
-          {{ form.name || 'Your Display Name' }}
-        </h2>
-        <CheckBadgeIcon
-          v-if="isEmailVerified"
-          class="h-4.5 w-4.5 shrink-0 text-[var(--color-accent)]"
-          title="Verified Account"
-          aria-hidden="true"
-        />
-      </div>
+    <!-- Subtle Compact Hint Strip Below Cover -->
+    <div class="px-4 sm:px-6 py-2.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-tertiary)]/35 min-w-0">
       <p
-        class="text-xs text-[var(--color-text-secondary)] mt-0.5 truncate"
+        class="text-[11px] sm:text-xs text-[var(--color-text-muted)] leading-snug"
         style="text-align: left; hyphens: none;"
       >
-        <span v-if="displayHandle" class="font-medium text-[var(--color-text-muted)]">{{ displayHandle }} · </span>
-        <span>Master Barber</span>
-      </p>
-      <p
-        class="text-[11px] sm:text-xs text-[var(--color-text-muted)] mt-1 leading-snug"
-        style="text-align: left; hyphens: none;"
-      >
-        Tap photo to preview · Tap camera to change
+        Tap any photo to preview · Tap camera to update
       </p>
     </div>
 
@@ -173,6 +196,7 @@ import {
   UserIcon,
   CameraIcon,
   PhotoIcon,
+  CalendarIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline';
 import { CheckBadgeIcon } from '@heroicons/vue/24/solid';
@@ -215,6 +239,18 @@ const displayHandle = computed(() => {
   const ig = props.form?.instagram_url?.trim();
   if (ig) return `@${ig.replace(/^@/, '')}`;
   return '';
+});
+
+const formattedJoinedDate = computed(() => {
+  const raw = props.form?.created_at;
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 });
 
 const previewModal = ref({

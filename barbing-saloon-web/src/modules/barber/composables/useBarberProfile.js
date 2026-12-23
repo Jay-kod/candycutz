@@ -26,6 +26,7 @@ export function useBarberProfile() {
     instagram_url: '',
     profile_image: null,
     cover_image: null,
+    created_at: null,
     specialties: [],
   });
 
@@ -156,6 +157,7 @@ export function useBarberProfile() {
       form.phone = user.phone || barber.phone || '';
       form.bio = barber.bio || user.bio || '';
       form.instagram_url = barber.instagram_url || '';
+      form.created_at = user.created_at || barber.created_at || authStore.user?.created_at || null;
 
       const specs = barber.specialties;
       if (Array.isArray(specs) && specs.length > 0) {
@@ -185,6 +187,7 @@ export function useBarberProfile() {
       form.name = authStore.user?.name || 'Master Barber';
       form.username = authStore.user?.username || '';
       form.email = authStore.user?.email || '';
+      form.created_at = authStore.user?.created_at || null;
       form.specialties = ['Classic Fade', 'Taper Fade', 'Full Beard Trim'];
       captureBaseline();
     } finally {
