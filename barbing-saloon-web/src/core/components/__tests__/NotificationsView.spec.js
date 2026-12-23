@@ -217,6 +217,35 @@ describe('NotificationsView.vue', () => {
     await loadMoreBtn.trigger('click');
     expect(wrapper.text()).toContain('Booking Event #24');
   });
+
+  it('places Read all between Filters and Clear all and marks unread notifications read', async () => {
+    const wrapper = mount(NotificationsView, {
+      global: { stubs: { Teleport: true } },
+    });
+    await flushPromises();
+
+    const actionButtons = wrapper.findAll('[data-test="notifications-header-actions"] button');
+    expect(actionButtons.map((btn) => btn.attributes('data-test'))).toEqual([
+      'toggle-filters-btn',
+      'read-all-notifications-btn',
+      'clear-all-notifications-btn',
+    ]);
+    expect(actionButtons.map((btn) => btn.text().replace(/\s+/g, ' ').trim())).toEqual([
+      'Filters',
+      'Read all',
+      'Clear all',
+    ]);
+
+    const readAllBtn = wrapper.find('[data-test="read-all-notifications-btn"]');
+    expect(readAllBtn.attributes('disabled')).toBeUndefined();
+
+    await readAllBtn.trigger('click');
+    await flushPromises();
+
+    expect(api.patch).toHaveBeenCalledWith('/v1/notifications/read-all');
+    expect(mockToastSuccess).toHaveBeenCalledWith('All notifications marked as read');
+    expect(readAllBtn.attributes('disabled')).toBeDefined();
+  });
 });
 
 describe('NotificationFilterBar.vue', () => {

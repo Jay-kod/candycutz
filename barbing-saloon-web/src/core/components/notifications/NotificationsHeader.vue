@@ -124,20 +124,24 @@
       </div>
 
       <!-- Balanced Action Buttons -->
-      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+      <div
+        class="grid sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto"
+        :class="totalCount > 0 ? 'grid-cols-3' : 'grid-cols-1'"
+        data-test="notifications-header-actions"
+      >
         <button
           type="button"
+          data-test="toggle-filters-btn"
           @click="$emit('toggle-filters')"
           :aria-expanded="showFilters"
-          class="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          class="min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
           :class="[
-            totalCount === 0 ? 'col-span-2 sm:col-span-1' : '',
             showFilters || hasActiveFilters
               ? 'border-[var(--color-accent)]/40 bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
               : 'border-[var(--color-border)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)]',
           ]"
         >
-          <FunnelIcon class="w-4 h-4 shrink-0" />
+          <FunnelIcon class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span>Filters</span>
           <span
             v-if="activeFilterCount > 0"
@@ -150,23 +154,32 @@
         <button
           v-if="totalCount > 0"
           type="button"
-          @click="$emit('clear-all')"
-          :disabled="isClearing"
-          class="min-h-[38px] px-3 py-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-500 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
-          title="Clear all notifications"
+          data-test="read-all-notifications-btn"
+          @click="$emit('mark-all-read')"
+          :disabled="unreadCount === 0 || isMarkingAllRead || isLoading"
+          title="Mark all notifications as read"
+          class="min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl border text-[11px] sm:text-xs inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-all"
+          :class="
+            unreadCount > 0
+              ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-foreground)] font-bold hover:brightness-110 cursor-pointer'
+              : 'border-[var(--color-border)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)] font-semibold opacity-60 cursor-not-allowed'
+          "
         >
-          <TrashIcon class="w-4 h-4 shrink-0" />
-          <span>{{ isClearing ? 'Clearing...' : 'Clear all' }}</span>
+          <CheckCircleIcon class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span>{{ isMarkingAllRead ? 'Reading...' : 'Read all' }}</span>
         </button>
 
         <button
-          v-if="unreadCount > 0"
+          v-if="totalCount > 0"
           type="button"
-          @click="$emit('mark-all-read')"
-          class="col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-accent-foreground)] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition-all cursor-pointer"
+          data-test="clear-all-notifications-btn"
+          @click="$emit('clear-all')"
+          :disabled="isClearing"
+          class="min-h-[38px] px-2 sm:px-3.5 py-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-500 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50 cursor-pointer"
+          title="Clear all notifications"
         >
-          <CheckCircleIcon class="w-4 h-4 shrink-0" />
-          <span>Mark all read</span>
+          <TrashIcon class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span>{{ isClearing ? 'Clearing...' : 'Clear all' }}</span>
         </button>
       </div>
     </div>
@@ -187,6 +200,7 @@ defineProps({
   unreadCount: { type: Number, default: 0 },
   isLoading: { type: Boolean, default: false },
   isRefreshing: { type: Boolean, default: false },
+  isMarkingAllRead: { type: Boolean, default: false },
   isClearing: { type: Boolean, default: false },
   showFilters: { type: Boolean, default: false },
   showSettings: { type: Boolean, default: false },

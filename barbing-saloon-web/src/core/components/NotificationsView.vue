@@ -6,6 +6,7 @@
       :unread-count="unreadCount"
       :is-loading="isLoading"
       :is-refreshing="isRefreshing"
+      :is-marking-all-read="isMarkingAllRead"
       :is-clearing="isClearing"
       :show-filters="showFilters"
       :show-settings="authStore.isCustomer"
@@ -141,6 +142,7 @@ const {
   stopPolling,
 } = useNotifications();
 
+const isMarkingAllRead = ref(false);
 const isClearing = ref(false);
 const readFilter = ref('all');
 const activeTimeFilter = ref('all');
@@ -224,8 +226,14 @@ async function handleMarkAsRead(id) {
 }
 
 async function handleMarkAllRead() {
-  if (await markAllRead()) toast.success('All notifications marked as read');
-  else toast.error('Could not mark all notifications as read');
+  if (unreadCount.value === 0 || isMarkingAllRead.value) return;
+  isMarkingAllRead.value = true;
+  try {
+    if (await markAllRead()) toast.success('All notifications marked as read');
+    else toast.error('Could not mark all notifications as read');
+  } finally {
+    isMarkingAllRead.value = false;
+  }
 }
 
 async function handleDeleteNotification(id) {
