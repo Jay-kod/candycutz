@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4 sm:space-y-5 animate-fade-in relative max-w-4xl mx-auto">
+  <div class="space-y-3.5 sm:space-y-5 animate-fade-in relative w-full min-w-0 max-w-5xl mx-auto pb-4 sm:pb-8">
     <!-- Header & Balanced Controls -->
     <NotificationsHeader
       :total-count="notifications.length"

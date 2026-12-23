@@ -1,6 +1,6 @@
 <template>
   <BarberLayout>
-    <section class="space-y-4 sm:space-y-6 animate-fade-in pb-6 sm:pb-10 w-full min-w-0">
+    <section class="space-y-3.5 sm:space-y-5 lg:space-y-6 animate-fade-in pb-4 sm:pb-8 w-full min-w-0">
       <ReportsHeader
         title="Operational"
         titleHighlight="Reports"

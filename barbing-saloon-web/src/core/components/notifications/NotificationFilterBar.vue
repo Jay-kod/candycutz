@@ -10,7 +10,7 @@
     <section
       v-if="showFilters"
       aria-label="Filter notifications"
-      class="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 space-y-4"
+      class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-5 shadow-sm space-y-4 w-full min-w-0"
     >
       <!-- Search Input -->
       <div class="relative">
@@ -101,7 +101,10 @@
         v-if="hasActiveFilters"
         class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--color-border)]"
       >
-        <p class="text-xs text-[var(--color-text-secondary)] text-left-forced">
+        <p
+          class="text-xs text-[var(--color-text-secondary)]"
+          style="text-align: left; hyphens: none;"
+        >
           Showing
           <span class="text-[var(--color-accent)] font-bold tabular-nums">{{ filteredCount }}</span>
           of

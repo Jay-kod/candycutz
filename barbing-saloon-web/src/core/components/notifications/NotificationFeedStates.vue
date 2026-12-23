@@ -24,7 +24,7 @@
   <!-- Empty State: Inbox Completely Empty -->
   <div
     v-else-if="mode === 'empty'"
-    class="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-12 sm:p-16 flex flex-col items-center justify-center text-center"
+    class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-12 sm:p-16 shadow-sm flex flex-col items-center justify-center text-center"
   >
     <div
       class="h-16 w-16 rounded-xl bg-[var(--color-bg-tertiary)] border border-[var(--color-border)] flex items-center justify-center mb-4"
@@ -34,7 +34,10 @@
     <h2 class="font-display text-xl sm:text-2xl font-bold text-[var(--color-text-primary)] mb-1.5">
       You're all caught up
     </h2>
-    <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-sm text-center">
+    <p
+      class="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-sm text-center"
+      style="text-align: center; hyphens: none;"
+    >
       When new bookings, payment updates, or reminders arrive, they will appear here in real-time.
     </p>
     <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -59,7 +62,7 @@
   <!-- Empty State: No Unread Notifications -->
   <div
     v-else-if="mode === 'empty-unread'"
-    class="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-12 sm:p-14 flex flex-col items-center justify-center text-center"
+    class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-12 sm:p-14 shadow-sm flex flex-col items-center justify-center text-center"
   >
     <div
       class="h-14 w-14 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 text-emerald-600 dark:text-emerald-400"
@@ -69,7 +72,10 @@
     <h2 class="font-display text-xl font-bold text-[var(--color-text-primary)] mb-1.5">
       No unread notifications
     </h2>
-    <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-sm mb-5 text-center">
+    <p
+      class="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-sm mb-5 text-center"
+      style="text-align: center; hyphens: none;"
+    >
       Every notification in your stream has been read.
     </p>
     <button
@@ -84,7 +90,7 @@
   <!-- Empty State: Filters Returned No Matches -->
   <div
     v-else
-    class="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-12 sm:p-14 flex flex-col items-center justify-center text-center"
+    class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-12 sm:p-14 shadow-sm flex flex-col items-center justify-center text-center"
   >
     <div
       class="h-14 w-14 rounded-xl bg-[var(--color-bg-tertiary)] border border-[var(--color-border)] flex items-center justify-center mb-4"
@@ -94,7 +100,10 @@
     <h2 class="font-display text-xl font-bold text-[var(--color-text-primary)] mb-1.5">
       No matching notifications
     </h2>
-    <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-sm mb-5 text-center">
+    <p
+      class="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-sm mb-5 text-center"
+      style="text-align: center; hyphens: none;"
+    >
       Try clearing your search or adjusting your selected filters.
     </p>
     <button

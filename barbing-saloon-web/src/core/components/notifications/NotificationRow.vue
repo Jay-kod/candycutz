@@ -1,6 +1,6 @@
 <template>
   <article
-    class="group relative rounded-xl border p-3.5 xs:p-4 sm:p-5 transition-colors duration-200"
+    class="group relative w-full min-w-0 rounded-2xl border p-3.5 sm:p-5 shadow-sm transition-colors duration-200"
     :class="
       !notif.is_read
         ? 'border-[var(--color-accent)]/35 bg-[var(--color-accent)]/[0.04] hover:bg-[var(--color-accent)]/[0.07]'
@@ -91,7 +91,8 @@
     <div class="mt-2.5 sm:pl-[52px]" :class="{ 'pl-2 sm:pl-[60px]': !notif.is_read }">
       <p
         @click="$emit('select', notif)"
-        class="cursor-pointer text-sm leading-relaxed text-left-forced break-words"
+        class="cursor-pointer text-xs sm:text-sm leading-relaxed break-words"
+        style="text-align: left; hyphens: none;"
         :class="!notif.is_read ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]'"
       >
         {{ notif.message }}
@@ -135,14 +136,14 @@
 
     <!-- Action Bar (Always Accessible on Touch & Keyboard) -->
     <div
-      class="mt-3.5 pt-3 border-t border-[var(--color-border-subtle)] sm:pl-[52px] flex flex-wrap items-center gap-2"
+      class="mt-3 pt-3 border-t border-[var(--color-border-subtle)] sm:pl-[52px] flex flex-wrap items-center gap-1.5 sm:gap-2"
       :class="{ 'pl-2 sm:pl-[60px]': !notif.is_read }"
     >
       <button
         v-if="target"
         type="button"
         @click.stop="navigateToTarget"
-        class="min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)] text-xs font-semibold text-[var(--color-text-primary)] inline-flex items-center gap-1.5 transition-colors"
+        class="min-h-[36px] px-3 py-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)] text-xs font-semibold text-[var(--color-text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
       >
         <ArrowTopRightOnSquareIcon class="w-3.5 h-3.5 shrink-0" />
         <span>{{ target.label }}</span>
@@ -152,7 +153,7 @@
         v-else
         type="button"
         @click.stop="$emit('select', notif)"
-        class="min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)] text-xs font-semibold text-[var(--color-text-primary)] inline-flex items-center gap-1.5 transition-colors"
+        class="min-h-[36px] px-3 py-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)] text-xs font-semibold text-[var(--color-text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
       >
         <EyeIcon class="w-3.5 h-3.5 shrink-0" />
         <span>Read more</span>
@@ -162,7 +163,7 @@
         v-if="!notif.is_read"
         type="button"
         @click.stop="$emit('read', notif.id)"
-        class="min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/10 text-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-[var(--color-accent-foreground)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+        class="min-h-[36px] px-3 py-1.5 rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/10 text-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-[var(--color-accent-foreground)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
       >
         <CheckIcon class="w-3.5 h-3.5 shrink-0" />
         <span>Mark read</span>
@@ -171,7 +172,7 @@
       <button
         type="button"
         @click.stop="$emit('delete', notif.id)"
-        class="ml-auto min-h-[36px] px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-500 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+        class="ml-auto min-h-[36px] px-3 py-1.5 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-500 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
       >
         <TrashIcon class="w-3.5 h-3.5 shrink-0" />
         <span>Delete</span>

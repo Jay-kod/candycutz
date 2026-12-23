@@ -1,14 +1,26 @@
 <template>
-  <div class="group relative min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm transition-colors duration-300" :class="hoverBorder">
-    
-    <div class="relative z-10 flex flex-col gap-2.5 sm:gap-4 min-w-0">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <component :is="icon" class="w-4.5 h-4.5 sm:w-5 sm:h-5 shrink-0" :class="iconClass" />
-        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate" style="text-align: left; hyphens: none;">
+  <div
+    class="group relative h-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 sm:p-5 shadow-sm transition-colors duration-200"
+    :class="hoverBorder"
+  >
+    <div class="relative z-10 flex h-full flex-col justify-between gap-2.5 sm:gap-4 min-w-0">
+      <div class="flex items-start justify-between gap-2 min-w-0">
+        <p
+          class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] leading-tight"
+          style="text-align: left; hyphens: none;"
+        >
           {{ label }}
         </p>
+        <div class="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-[var(--color-bg-tertiary)] border border-[var(--color-border-subtle)]">
+          <component :is="icon" class="w-4 h-4 sm:w-4.5 sm:h-4.5" :class="iconClass" aria-hidden="true" />
+        </div>
       </div>
-      <p class="font-display text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)] tabular-nums leading-tight transition-colors truncate" :class="valueClass" style="text-align: left; hyphens: none;">
+
+      <p
+        class="font-display text-xl xs:text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)] tabular-nums leading-none transition-colors truncate"
+        :class="valueClass"
+        style="text-align: left; hyphens: none;"
+      >
         <span v-if="prefix">{{ prefix }}</span>{{ formattedValue }}<span v-if="suffix">{{ suffix }}</span>
       </p>
     </div>
@@ -21,22 +33,22 @@ import { computed } from 'vue';
 const props = defineProps({
   label: String,
   value: [String, Number],
-  icon: Object,
+  icon: [Object, Function],
   colorClass: {
     type: String,
-    default: 'text-gold'
+    default: 'text-[var(--color-accent)]',
   },
   hoverBorder: {
     type: String,
-    default: 'hover:border-gold/30'
+    default: 'hover:border-[var(--color-accent)]/40',
   },
   prefix: String,
   suffix: String,
   isCurrency: Boolean,
   formatNumber: {
     type: Boolean,
-    default: true
-  }
+    default: true,
+  },
 });
 
 const iconClass = computed(() => props.colorClass);

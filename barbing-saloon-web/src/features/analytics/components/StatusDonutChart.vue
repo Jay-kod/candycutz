@@ -13,8 +13,8 @@
               :style="{ transitionDelay: `${idx * 150}ms` }" />
     </svg>
     <div class="absolute inset-0 flex flex-col items-center justify-center">
-      <span class="font-display text-theme-text" :class="valueClass">{{ total }}</span>
-      <span class="uppercase tracking-widest text-theme-text-muted" :class="labelClass">{{ label }}</span>
+      <span class="font-display font-bold text-[var(--color-text-primary)] tabular-nums" :class="valueClass">{{ total }}</span>
+      <span class="uppercase tracking-widest text-[var(--color-text-muted)]" :class="labelClass">{{ label }}</span>
     </div>
   </div>
 </template>

@@ -1,49 +1,54 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface/90 p-5 sm:p-6 backdrop-blur-xl shadow-xl">
-    <div class="flex items-center justify-between mb-5">
-      <div>
-        <h2 class="font-display text-lg sm:text-xl font-bold text-theme-text flex items-center gap-2">
-          Appointment <span class="bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-400 bg-clip-text text-transparent">Status Breakdown</span>
+  <div class="relative w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-4 sm:mb-5">
+      <div class="min-w-0">
+        <h2 class="font-display text-base sm:text-lg font-semibold text-[var(--color-text-primary)]">
+          Appointment <span class="text-[var(--color-accent)]">Status Breakdown</span>
         </h2>
-        <p class="text-xs text-theme-text-muted">Comprehensive distribution across all booking lifecycle states.</p>
+        <p
+          class="text-xs text-[var(--color-text-muted)] mt-0.5"
+          style="text-align: left; hyphens: none;"
+        >
+          Comprehensive distribution across all booking lifecycle states.
+        </p>
       </div>
 
-      <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
           {{ completionRate }}% Completed
         </span>
-        <span class="text-xs font-semibold text-theme-text-muted">
+        <span class="text-xs font-semibold text-[var(--color-text-muted)] tabular-nums">
           {{ totalAppointments }} total
         </span>
       </div>
     </div>
 
     <!-- Status Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5" v-if="statusBreakdown.length > 0">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5" v-if="statusBreakdown.length > 0">
       <div
         v-for="status in statusBreakdown"
         :key="status.status"
-        class="group relative overflow-hidden rounded-xl border p-4 backdrop-blur-sm transition-all duration-200"
+        class="group relative min-w-0 overflow-hidden rounded-xl border p-3.5 sm:p-4 transition-colors duration-200"
         :class="getStatusCardClass(status.status)"
       >
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-theme-text-muted capitalize">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] capitalize truncate">
             {{ formatStatusLabel(status.status) }}
           </span>
-          <span class="h-2 w-2 rounded-full" :class="getStatusDotClass(status.status)"></span>
+          <span class="h-2 w-2 rounded-full shrink-0" :class="getStatusDotClass(status.status)"></span>
         </div>
 
-        <div class="mt-3 flex items-baseline justify-between">
-          <p class="font-display text-2xl font-bold text-theme-text tabular-nums">
+        <div class="mt-2.5 flex items-baseline justify-between gap-1">
+          <p class="font-display text-xl sm:text-2xl font-bold text-[var(--color-text-primary)] tabular-nums" style="text-align: left; hyphens: none;">
             {{ status.count }}
           </p>
-          <span class="text-[11px] font-semibold text-theme-text-muted tabular-nums">
+          <span class="text-[11px] font-semibold text-[var(--color-text-muted)] tabular-nums">
             {{ computePercentage(status.count) }}%
           </span>
         </div>
 
         <!-- Progress Bar -->
-        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-theme-bg">
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-bg-tertiary)]">
           <div
             class="h-full rounded-full transition-all duration-700"
             :class="getStatusBarClass(status.status)"
@@ -53,7 +58,7 @@
       </div>
     </div>
 
-    <div v-else class="py-10 text-center text-xs text-theme-text-muted">
+    <div v-else class="py-8 text-center text-xs text-[var(--color-text-muted)]">
       No status breakdown records available for this selected period.
     </div>
   </div>
@@ -63,7 +68,7 @@
 import { computed } from 'vue';
 
 const props = defineProps({
-  statusBreakdown: { type: Array, required: true }
+  statusBreakdown: { type: Array, required: true },
 });
 
 const totalAppointments = computed(() => {
@@ -73,7 +78,7 @@ const totalAppointments = computed(() => {
 const completionRate = computed(() => {
   const tot = totalAppointments.value;
   if (tot === 0) return 0;
-  const completedItem = props.statusBreakdown.find(s => s.status === 'completed');
+  const completedItem = props.statusBreakdown.find((s) => s.status === 'completed');
   const count = Number(completedItem?.count || 0);
   return Math.round((count / tot) * 100);
 });
@@ -91,42 +96,54 @@ const formatStatusLabel = (status) => {
 const getStatusCardClass = (status) => {
   switch (status) {
     case 'completed':
-      return 'border-emerald-500/20 bg-emerald-500/5 hover:border-emerald-500/40';
+      return 'border-emerald-500/25 bg-emerald-500/8 hover:border-emerald-500/45';
     case 'confirmed':
     case 'approved':
-      return 'border-sky-500/20 bg-sky-500/5 hover:border-sky-500/40';
+      return 'border-sky-500/25 bg-sky-500/8 hover:border-sky-500/45';
     case 'pending':
-      return 'border-amber-500/20 bg-amber-500/5 hover:border-amber-500/40';
+      return 'border-amber-500/25 bg-amber-500/8 hover:border-amber-500/45';
     case 'cancelled':
-      return 'border-rose-500/20 bg-rose-500/5 hover:border-rose-500/40';
+      return 'border-rose-500/25 bg-rose-500/8 hover:border-rose-500/45';
     case 'no_show':
-      return 'border-purple-500/20 bg-purple-500/5 hover:border-purple-500/40';
+      return 'border-purple-500/25 bg-purple-500/8 hover:border-purple-500/45';
     default:
-      return 'border-theme-border bg-theme-surface hover:border-gold/30';
+      return 'border-[var(--color-border)] bg-[var(--color-bg-tertiary)]/50 hover:border-[var(--color-accent)]/40';
   }
 };
 
 const getStatusDotClass = (status) => {
   switch (status) {
-    case 'completed': return 'bg-emerald-400';
+    case 'completed':
+      return 'bg-emerald-500';
     case 'confirmed':
-    case 'approved': return 'bg-sky-400';
-    case 'pending': return 'bg-amber-400';
-    case 'cancelled': return 'bg-rose-400';
-    case 'no_show': return 'bg-purple-400';
-    default: return 'bg-theme-border';
+    case 'approved':
+      return 'bg-sky-500';
+    case 'pending':
+      return 'bg-amber-500';
+    case 'cancelled':
+      return 'bg-rose-500';
+    case 'no_show':
+      return 'bg-purple-500';
+    default:
+      return 'bg-[var(--color-border)]';
   }
 };
 
 const getStatusBarClass = (status) => {
   switch (status) {
-    case 'completed': return 'bg-emerald-400';
+    case 'completed':
+      return 'bg-emerald-500';
     case 'confirmed':
-    case 'approved': return 'bg-sky-400';
-    case 'pending': return 'bg-amber-400';
-    case 'cancelled': return 'bg-rose-400';
-    case 'no_show': return 'bg-purple-400';
-    default: return 'bg-theme-border';
+    case 'approved':
+      return 'bg-sky-500';
+    case 'pending':
+      return 'bg-amber-500';
+    case 'cancelled':
+      return 'bg-rose-500';
+    case 'no_show':
+      return 'bg-purple-500';
+    default:
+      return 'bg-[var(--color-border)]';
   }
 };
 </script>

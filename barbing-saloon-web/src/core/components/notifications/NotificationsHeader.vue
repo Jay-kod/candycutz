@@ -1,14 +1,17 @@
 <template>
-  <header class="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 space-y-4">
+  <header
+    class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4 w-full min-w-0"
+    style="background-image: radial-gradient(circle at 96% 4%, rgba(245, 158, 11, 0.08), transparent 52%);"
+  >
     <!-- Top Identity & Utility Controls -->
-    <div class="flex items-start justify-between gap-3">
+    <div class="flex items-start justify-between gap-3 min-w-0">
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2 mb-1">
           <span
             class="inline-flex h-2 w-2 rounded-full bg-[var(--color-accent)] animate-pulse shrink-0"
             aria-hidden="true"
           ></span>
-          <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--color-accent)]">
+          <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--color-accent)]" style="text-align: left; hyphens: none;">
             Activity Stream
           </p>
           <span
@@ -18,11 +21,14 @@
           </span>
         </div>
 
-        <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text-primary)] leading-tight">
+        <h1 class="font-display text-xl sm:text-2xl lg:text-3xl font-semibold tracking-tight text-[var(--color-text-primary)] leading-tight">
           Your <span class="text-[var(--color-accent)]">Notifications</span>
         </h1>
 
-        <p class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)] text-left-forced">
+        <p
+          class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-snug"
+          style="text-align: left; hyphens: none;"
+        >
           Stay updated on bookings, payments, and live alerts.
         </p>
       </div>
@@ -118,17 +124,18 @@
       </div>
 
       <!-- Balanced Action Buttons -->
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
         <button
           type="button"
           @click="$emit('toggle-filters')"
           :aria-expanded="showFilters"
-          class="min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
-          :class="
+          class="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          :class="[
+            totalCount === 0 ? 'col-span-2 sm:col-span-1' : '',
             showFilters || hasActiveFilters
               ? 'border-[var(--color-accent)]/40 bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
-              : 'border-[var(--color-border)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)]'
-          "
+              : 'border-[var(--color-border)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)]',
+          ]"
         >
           <FunnelIcon class="w-4 h-4 shrink-0" />
           <span>Filters</span>
@@ -141,25 +148,25 @@
         </button>
 
         <button
-          v-if="unreadCount > 0"
-          type="button"
-          @click="$emit('mark-all-read')"
-          class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[var(--color-accent)] text-[var(--color-accent-foreground)] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition-all"
-        >
-          <CheckCircleIcon class="w-4 h-4 shrink-0" />
-          <span>Mark all read</span>
-        </button>
-
-        <button
           v-if="totalCount > 0"
           type="button"
           @click="$emit('clear-all')"
           :disabled="isClearing"
-          class="min-h-[38px] px-3 py-1.5 rounded-lg border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-500 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+          class="min-h-[38px] px-3 py-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-500 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
           title="Clear all notifications"
         >
           <TrashIcon class="w-4 h-4 shrink-0" />
           <span>{{ isClearing ? 'Clearing...' : 'Clear all' }}</span>
+        </button>
+
+        <button
+          v-if="unreadCount > 0"
+          type="button"
+          @click="$emit('mark-all-read')"
+          class="col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[var(--color-accent)] text-[var(--color-accent-foreground)] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:brightness-110 transition-all cursor-pointer"
+        >
+          <CheckCircleIcon class="w-4 h-4 shrink-0" />
+          <span>Mark all read</span>
         </button>
       </div>
     </div>
