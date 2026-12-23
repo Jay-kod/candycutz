@@ -218,3 +218,45 @@ export function buildReceiptBookingPayload(raw = {}) {
     },
   };
 }
+
+const CARD_STATUS_PALETTE = {
+  pending: {
+    card: 'bg-amber-50/85 border-amber-200/80 hover:border-amber-300 dark:bg-amber-950/30 dark:border-amber-500/25 dark:hover:border-amber-400/45',
+    avatar: 'border-amber-500/25 bg-amber-500/12 text-amber-700 dark:text-amber-400',
+    badge: 'border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-400',
+  },
+  confirmed: {
+    card: 'bg-sky-50/85 border-sky-200/80 hover:border-sky-300 dark:bg-sky-950/30 dark:border-sky-500/25 dark:hover:border-sky-400/45',
+    avatar: 'border-sky-500/25 bg-sky-500/12 text-sky-700 dark:text-sky-400',
+    badge: 'border-sky-500/30 bg-sky-500/12 text-sky-700 dark:text-sky-400',
+  },
+  checked_in: {
+    card: 'bg-cyan-50/85 border-cyan-200/80 hover:border-cyan-300 dark:bg-cyan-950/30 dark:border-cyan-500/25 dark:hover:border-cyan-400/45',
+    avatar: 'border-cyan-500/25 bg-cyan-500/12 text-cyan-700 dark:text-cyan-400',
+    badge: 'border-cyan-500/30 bg-cyan-500/12 text-cyan-700 dark:text-cyan-400',
+  },
+  in_progress: {
+    card: 'bg-purple-50/85 border-purple-200/80 hover:border-purple-300 dark:bg-purple-950/30 dark:border-purple-500/25 dark:hover:border-purple-400/45',
+    avatar: 'border-purple-500/25 bg-purple-500/12 text-purple-700 dark:text-purple-400',
+    badge: 'border-purple-500/30 bg-purple-500/12 text-purple-700 dark:text-purple-400',
+  },
+  completed: {
+    card: 'bg-emerald-50/85 border-emerald-200/80 hover:border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-500/25 dark:hover:border-emerald-400/45',
+    avatar: 'border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
+    badge: 'border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
+  },
+  cancelled: {
+    card: 'bg-rose-50/85 border-rose-200/80 hover:border-rose-300 dark:bg-rose-950/30 dark:border-rose-500/25 dark:hover:border-rose-400/45',
+    avatar: 'border-rose-500/25 bg-rose-500/12 text-rose-600 dark:text-rose-400',
+    badge: 'border-rose-500/30 bg-rose-500/12 text-rose-600 dark:text-rose-400',
+  },
+  no_show: {
+    card: 'bg-slate-100/90 border-slate-200/90 hover:border-slate-300 dark:bg-slate-800/45 dark:border-slate-600/35 dark:hover:border-slate-500/50',
+    avatar: 'border-[var(--color-border)] bg-white/70 dark:bg-black/20 text-[var(--color-text-muted)]',
+    badge: 'border-[var(--color-border)] bg-white/70 dark:bg-black/20 text-[var(--color-text-secondary)]',
+  },
+};
+
+export function getAppointmentCardPalette(status) {
+  return CARD_STATUS_PALETTE[status] || CARD_STATUS_PALETTE.pending;
+}

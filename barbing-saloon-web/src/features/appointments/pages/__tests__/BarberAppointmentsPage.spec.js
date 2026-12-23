@@ -167,16 +167,24 @@ describe('BarberAppointmentsPage.vue', () => {
     expect(wrapper.text()).not.toContain('NO_SHOW');
 
     const tundeCard = wrapper.find('[data-test="appointment-card-11"]');
+    expect(tundeCard.find('.w-1').exists()).toBe(false);
+    expect(tundeCard.classes()).toContain('bg-slate-100/90');
     expect(tundeCard.find('a[href="tel:N/A"]').exists()).toBe(false);
     expect(tundeCard.find('a[href="mailto:tunde@example.com"]').exists()).toBe(true);
     expect(tundeCard.find('.bg-emerald-500').exists()).toBe(true);
     expect(tundeCard.text()).toContain('Paid');
 
     const amakaCard = wrapper.find('[data-test="appointment-card-12"]');
+    expect(amakaCard.find('.w-1').exists()).toBe(false);
+    expect(amakaCard.classes()).toContain('bg-amber-50/85');
     expect(amakaCard.find('.bg-amber-500').exists()).toBe(true);
     expect(amakaCard.text()).toContain('Awaiting Verification');
     expect(amakaCard.text()).toContain('Bank Transfer');
     expect(amakaCard.text()).toContain('Verify Receipt');
+
+    const chidiCard = wrapper.find('[data-test="appointment-card-14"]');
+    expect(chidiCard.find('.w-1').exists()).toBe(false);
+    expect(chidiCard.classes()).toContain('bg-sky-50/85');
   });
 
   it('filters by channel tabs, status pills, Today summary, and search query (name, service, reference)', async () => {

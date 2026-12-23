@@ -1,12 +1,10 @@
 <template>
   <article
-    class="relative rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-sm overflow-hidden flex flex-col transition-colors hover:border-[var(--color-accent)]/40 min-w-0"
+    class="relative rounded-2xl border shadow-sm overflow-hidden flex flex-col transition-colors min-w-0"
+    :class="statusStyle.card"
     :data-test="`appointment-card-${item.id}`"
   >
-    <!-- Thin Left Status Accent Strip -->
-    <div class="absolute inset-y-0 left-0 w-1" :class="statusStyle.strip" aria-hidden="true"></div>
-
-    <div class="p-4 sm:p-5 pl-5 sm:pl-6 flex flex-col flex-1 gap-3.5 min-w-0">
+    <div class="p-4 sm:p-5 flex flex-col flex-1 gap-3.5 min-w-0">
       <!-- Top Row: Client Identity, Service, Status & Price -->
       <div class="flex items-start justify-between gap-3 min-w-0">
         <div class="flex items-center gap-3 min-w-0 flex-1">
@@ -59,7 +57,7 @@
       </div>
 
       <!-- Compact Schedule & Contact Strip -->
-      <div class="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-tertiary)]/65 px-3 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
+      <div class="rounded-xl border border-[var(--color-border-subtle)] bg-white/75 dark:bg-black/20 px-3 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
         <div class="flex items-center gap-2 min-w-0 flex-wrap">
           <span class="inline-flex items-center gap-1.5 font-medium text-[var(--color-text-primary)]">
             <CalendarIcon class="h-3.5 w-3.5 text-[var(--color-accent)] shrink-0" />
@@ -116,7 +114,7 @@
 
         <span
           v-if="paymentMethodLabel"
-          class="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-text-secondary)]"
+          class="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-white/70 dark:bg-black/20 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-text-secondary)]"
         >
           <BanknotesIcon class="h-3 w-3 shrink-0 text-[var(--color-text-muted)]" />
           <span>{{ paymentMethodLabel }}</span>
@@ -156,7 +154,7 @@
       <!-- Optional Intake Notes -->
       <div
         v-if="item.notes"
-        class="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-tertiary)]/40 px-3 py-2 text-xs text-[var(--color-text-secondary)]"
+        class="rounded-xl border border-[var(--color-border-subtle)] bg-white/65 dark:bg-black/15 px-3 py-2 text-xs text-[var(--color-text-secondary)]"
       >
         <p class="line-clamp-2 leading-snug" style="text-align: left; hyphens: none;">
           <span class="font-semibold text-[var(--color-text-primary)]">Note:</span> {{ item.notes }}
@@ -262,6 +260,7 @@ import {
   formatAppointmentDate,
   formatPaymentMethod,
   formatStatusLabel,
+  getAppointmentCardPalette,
   getPaymentStatusMeta,
   isAppointmentToday,
   normalizeAppointment,
@@ -304,43 +303,5 @@ const hasActions = computed(() => {
   return false;
 });
 
-const statusPalette = {
-  pending: {
-    strip: 'bg-amber-500',
-    avatar: 'border-amber-500/25 bg-amber-500/12 text-amber-700 dark:text-amber-400',
-    badge: 'border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-400',
-  },
-  confirmed: {
-    strip: 'bg-sky-500',
-    avatar: 'border-sky-500/25 bg-sky-500/12 text-sky-700 dark:text-sky-400',
-    badge: 'border-sky-500/30 bg-sky-500/12 text-sky-700 dark:text-sky-400',
-  },
-  checked_in: {
-    strip: 'bg-cyan-500',
-    avatar: 'border-cyan-500/25 bg-cyan-500/12 text-cyan-700 dark:text-cyan-400',
-    badge: 'border-cyan-500/30 bg-cyan-500/12 text-cyan-700 dark:text-cyan-400',
-  },
-  in_progress: {
-    strip: 'bg-purple-500',
-    avatar: 'border-purple-500/25 bg-purple-500/12 text-purple-700 dark:text-purple-400',
-    badge: 'border-purple-500/30 bg-purple-500/12 text-purple-700 dark:text-purple-400',
-  },
-  completed: {
-    strip: 'bg-emerald-500',
-    avatar: 'border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
-    badge: 'border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
-  },
-  cancelled: {
-    strip: 'bg-rose-500',
-    avatar: 'border-rose-500/25 bg-rose-500/12 text-rose-600 dark:text-rose-400',
-    badge: 'border-rose-500/30 bg-rose-500/12 text-rose-600 dark:text-rose-400',
-  },
-  no_show: {
-    strip: 'bg-slate-400 dark:bg-slate-600',
-    avatar: 'border-[var(--color-border)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]',
-    badge: 'border-[var(--color-border)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)]',
-  },
-};
-
-const statusStyle = computed(() => statusPalette[item.value.status] || statusPalette.pending);
+const statusStyle = computed(() => getAppointmentCardPalette(item.value.status));
 </script>
