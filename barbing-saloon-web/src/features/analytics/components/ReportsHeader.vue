@@ -1,12 +1,9 @@
 <template>
-  <header class="relative overflow-hidden rounded-2xl border border-theme-border bg-theme-surface/90 p-5 sm:p-7 backdrop-blur-xl shadow-2xl">
-    <!-- Ambient Glow Accent -->
-    <div 
-      class="pointer-events-none absolute -top-24 right-1/4 h-56 w-96 rounded-full blur-3xl"
-      :class="theme === 'gold' ? 'bg-gradient-to-r from-gold/15 via-amber-500/10 to-transparent' : 'bg-gradient-to-r from-[#FF6700]/15 via-amber-500/10 to-transparent'"
-    ></div>
-
-    <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+  <header
+    class="relative w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm"
+    style="background-image: radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.10), transparent 52%);"
+  >
+    <div class="relative z-10 flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-center lg:justify-between min-w-0">
       <!-- Title & Live Meta -->
       <div class="space-y-2">
         <div class="flex flex-wrap items-center gap-2.5">
@@ -30,7 +27,10 @@
           <h1 class="font-display text-2xl font-bold tracking-tight text-theme-text sm:text-3xl">
             {{ title }} <span class="bg-clip-text text-transparent" :class="theme === 'gold' ? 'bg-gradient-to-r from-gold via-amber-400 to-amber-200' : 'bg-gradient-to-r from-[#FF6700] via-amber-400 to-amber-200'">{{ titleHighlight }}</span>
           </h1>
-          <p class="mt-1 text-xs sm:text-sm text-theme-text-muted max-w-xl">
+          <p
+            class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-xl leading-snug"
+            style="text-align: left; hyphens: none;"
+          >
             {{ subtitle }}
           </p>
         </div>

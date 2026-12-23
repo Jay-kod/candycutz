@@ -1,12 +1,14 @@
 <template>
-  <div class="group relative overflow-hidden rounded-xl border border-theme-border bg-theme-surface p-6 transition-colors duration-300" :class="hoverBorder">
+  <div class="group relative min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm transition-colors duration-300" :class="hoverBorder">
     
-    <div class="relative z-10 flex flex-col gap-4">
-      <div class="flex items-center gap-3">
-        <component :is="icon" class="w-5 h-5" :class="iconClass" />
-        <p class="text-xs font-semibold uppercase tracking-widest text-theme-text-muted">{{ label }}</p>
+    <div class="relative z-10 flex flex-col gap-2.5 sm:gap-4 min-w-0">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <component :is="icon" class="w-4.5 h-4.5 sm:w-5 sm:h-5 shrink-0" :class="iconClass" />
+        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate" style="text-align: left; hyphens: none;">
+          {{ label }}
+        </p>
       </div>
-      <p class="font-display text-4xl text-theme-text tabular-nums transition-colors" :class="valueClass">
+      <p class="font-display text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)] tabular-nums leading-tight transition-colors truncate" :class="valueClass" style="text-align: left; hyphens: none;">
         <span v-if="prefix">{{ prefix }}</span>{{ formattedValue }}<span v-if="suffix">{{ suffix }}</span>
       </p>
     </div>

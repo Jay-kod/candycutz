@@ -15,7 +15,7 @@ export function useDashboardAnalytics(role = 'admin') {
   ];
 
   const fetchAnalytics = async (silent = false) => {
-    const shouldUseCache = role !== 'customer';
+    const shouldUseCache = role === 'admin';
     const cacheKey = `${role}_analytics_${range.value}`;
     const cachedData = shouldUseCache ? localStorage.getItem(cacheKey) : null;
     

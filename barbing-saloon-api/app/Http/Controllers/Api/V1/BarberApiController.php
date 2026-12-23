@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Identity\Actions\CreateBarber;
 use App\Domain\Identity\Actions\DeleteBarber;
+use App\Domain\Identity\Actions\GetBarberAnalytics;
 use App\Domain\Identity\Actions\GetBarberDashboard;
 use App\Domain\Identity\Actions\GetBarberSchedule;
 use App\Domain\Identity\Actions\StoreBlockedPeriod;
@@ -15,12 +16,10 @@ use App\Domain\Identity\Actions\UpdateBarberSchedule;
 use App\Domain\Identity\Actions\UpdateBarberStatus;
 use App\Domain\Identity\Services\UsernameIdentityService;
 use App\Domain\Shared\Actions\SecureImageUpload;
-use App\Domain\Shared\Enums\AppointmentStatus;
 use App\Domain\Shared\Services\CatalogueCache;
 use App\Http\Resources\Api\V1\AuthUserResource;
 use App\Http\Resources\BarberResource;
 use App\Http\Responses\ApiResponse;
-use App\Models\Appointment;
 use App\Models\Barber;
 use App\Models\BlockedPeriod;
 use App\Models\User;
@@ -62,7 +61,7 @@ class BarberApiController
         return ApiResponse::success($data, 'Barber dashboard loaded');
     }
 
-    public function analytics(Request $request): JsonResponse
+    public function analytics(Request $request, GetBarberAnalytics $action): JsonResponse
     {
         $user = $request->user();
         $barber = $user->barber;
@@ -71,13 +70,14 @@ class BarberApiController
             return ApiResponse::error('Authenticated user is not an active barber.', [], 403, 'FORBIDDEN_ROLE');
         }
 
-        $completed = Appointment::where('barber_id', $barber->id)->where('status', AppointmentStatus::completed->value)->count();
-        $revenue = Appointment::where('barber_id', $barber->id)->where('status', AppointmentStatus::completed->value)->sum('total_price');
+        $validated = $request->validate([
+            'range' => ['sometimes', 'string', 'in:7d,30d,month,all'],
+        ]);
 
-        return ApiResponse::success([
-            'completed_count' => $completed,
-            'revenue' => (float) $revenue,
-        ], 'Barber analytics loaded');
+        return ApiResponse::success(
+            $action->execute($barber, $validated['range'] ?? '7d'),
+            'Barber analytics loaded'
+        );
     }
 
     public function account(Request $request): JsonResponse

@@ -1,22 +1,41 @@
 <template>
   <BarberLayout>
-    <section class="space-y-6 animate-fade-in pb-12">
+    <section class="space-y-4 sm:space-y-6 animate-fade-in pb-6 sm:pb-10 w-full min-w-0">
       <ReportsHeader
         title="Operational"
         titleHighlight="Reports"
         subtitle="Comprehensive overview of revenue, performance, and trends."
         theme="gold"
-        :activeRangeLabel="activeRangeLabel"
+        :lastRefreshed="lastRefreshed"
         :selectedRange="selectedRange"
         :rangeOptions="rangeOptions"
         :loading="loading"
         @update:selectedRange="setRange"
         @generate="showReportPreview = true"
         @export="showReportPreview = true"
+        @export-csv="exportCsv"
+        @print="showReportPreview = true"
       />
 
       <div v-if="loading" class="flex justify-center items-center py-20">
-        <div class="h-12 w-12 rounded-full border-4 border-gold/20 border-t-gold animate-spin"></div>
+        <div class="h-12 w-12 rounded-full border-4 border-[var(--color-accent)]/20 border-t-[var(--color-accent)] animate-spin"></div>
+      </div>
+
+      <div
+        v-else-if="error"
+        class="rounded-2xl border border-red-500/25 bg-red-500/5 p-6 sm:p-8 text-center space-y-3"
+      >
+        <p class="text-sm font-medium text-red-500 dark:text-red-400 text-center" style="text-align: center; hyphens: none;">
+          Failed to load operational report data.
+        </p>
+        <button
+          type="button"
+          @click="fetchAnalytics"
+          class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[var(--color-accent)] px-4 py-2 text-xs font-bold text-white hover:brightness-110 transition-all cursor-pointer"
+          data-test="retry-reports-btn"
+        >
+          Retry
+        </button>
       </div>
 
       <template v-else>
@@ -24,7 +43,7 @@
           :performanceMetrics="performanceMetrics"
         />
 
-        <div class="grid gap-6 lg:grid-cols-1">
+        <div class="grid gap-4 sm:gap-6 lg:grid-cols-1 min-w-0">
           <BarberReportsTopServices
             :topServices="topServices"
           />
@@ -62,15 +81,18 @@ import { useBarberAnalytics } from '../composables/useBarberAnalytics';
 
 const {
   loading,
+  error,
   showReportPreview,
   selectedRange,
   rangeOptions,
   activeRangeLabel,
+  lastRefreshed,
   performanceMetrics,
   topServices,
   statusBreakdown,
   setRange,
-  fetchAnalytics
+  fetchAnalytics,
+  exportCsv,
 } = useBarberAnalytics();
 
 onMounted(() => {
