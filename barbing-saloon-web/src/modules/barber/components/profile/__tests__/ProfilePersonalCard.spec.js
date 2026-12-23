@@ -49,7 +49,7 @@ describe('ProfilePersonalCard.vue', () => {
     expect(wrapper.text()).toContain('Verified');
   });
 
-  it('renders cover image and view preview buttons when images are provided', async () => {
+  it('keeps only the two minimal camera buttons and opens preview modal when tapping cover or avatar', async () => {
     const form = {
       name: 'Obo Master Barber',
       email: 'obo@candycutz.com',
@@ -70,21 +70,27 @@ describe('ProfilePersonalCard.vue', () => {
     expect(coverImg.exists()).toBe(true);
     expect(coverImg.attributes('src')).toBe('https://example.com/cover.jpg');
 
-    const viewCoverBtn = wrapper.find('[data-test="btn-view-cover-preview"]');
-    expect(viewCoverBtn.exists()).toBe(true);
+    expect(wrapper.find('[data-test="btn-change-cover"]').exists()).toBe(true);
+    expect(wrapper.find('[data-test="btn-avatar-camera"]').exists()).toBe(true);
+    expect(wrapper.find('[data-test="btn-view-cover-preview"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="btn-change-avatar"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="btn-view-avatar-preview"]').exists()).toBe(false);
 
-    const viewAvatarBtn = wrapper.find('[data-test="btn-view-avatar-preview"]');
-    expect(viewAvatarBtn.exists()).toBe(true);
-
-    // Click view cover opens preview modal
-    await viewCoverBtn.trigger('click');
+    // Tapping cover surface opens cover preview modal
+    await wrapper.find('[data-test="cover-preview-card"]').trigger('click');
     const modal = wrapper.find('[data-test="dashboard-image-preview-modal"]');
     expect(modal.exists()).toBe(true);
+    expect(modal.text()).toContain('Cover Photo');
+    expect(wrapper.find('[data-test="btn-modal-change-media"]').text()).toContain('Change Cover');
 
     // Close preview modal
-    const closeBtn = wrapper.find('[data-test="btn-close-preview"]');
-    await closeBtn.trigger('click');
+    await wrapper.find('[data-test="btn-close-preview"]').trigger('click');
     expect(wrapper.find('[data-test="dashboard-image-preview-modal"]').exists()).toBe(false);
+
+    // Tapping avatar opens portrait preview modal
+    await wrapper.find('[data-test="avatar-preview-trigger"]').trigger('click');
+    expect(wrapper.find('[data-test="dashboard-image-preview-modal"]').text()).toContain('Profile Photo');
+    expect(wrapper.find('[data-test="btn-modal-change-media"]').text()).toContain('Change Photo');
   });
 
   it('emits cover-selected event on file input change', async () => {
@@ -168,8 +174,6 @@ describe('ProfilePersonalCard.vue', () => {
 
     expect(wrapper.find('[data-test="avatar-image-preview"]').exists()).toBe(false);
     expect(wrapper.find('[data-test="cover-image-preview"]').exists()).toBe(false);
-    expect(wrapper.find('[data-test="btn-view-avatar-preview"]').exists()).toBe(false);
-    expect(wrapper.find('[data-test="btn-view-cover-preview"]').exists()).toBe(false);
     expect(form.profile_image).toBe('https://example.com/broken-avatar.jpg');
     expect(form.cover_image).toBe('https://example.com/broken-cover.jpg');
   });

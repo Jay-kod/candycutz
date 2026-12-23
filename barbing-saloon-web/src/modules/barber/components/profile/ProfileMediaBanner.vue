@@ -1,71 +1,55 @@
 <template>
   <div class="w-full min-w-0">
-    <!-- Inset Cover Picture Banner -->
-    <div class="px-2.5 pt-2.5 sm:px-3.5 sm:pt-3.5">
+    <!-- Edge-to-Edge Cover Banner (Tap to preview or upload) -->
+    <div
+      class="relative w-full h-40 sm:h-48 overflow-hidden bg-[var(--color-bg-tertiary)] group cursor-pointer"
+      @click="handleCoverSurfaceClick"
+      data-test="cover-preview-card"
+    >
+      <img
+        v-if="form.cover_image && !coverFailed"
+        :src="form.cover_image"
+        @error="coverFailed = true"
+        alt="Profile Cover Banner"
+        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        data-test="cover-image-preview"
+      />
       <div
-        class="relative w-full h-36 xs:h-40 sm:h-48 rounded-xl sm:rounded-2xl overflow-hidden border border-[var(--color-border-subtle)] bg-[var(--color-bg-tertiary)] group cursor-pointer"
-        @click="triggerCoverInput"
-        data-test="cover-preview-card"
+        v-else
+        class="h-full w-full flex flex-col items-center justify-center gap-1.5 px-4 text-center text-[var(--color-text-muted)]"
+        style="background-image: linear-gradient(135deg, var(--color-bg-tertiary) 0%, var(--color-bg-secondary) 55%, rgba(230, 118, 0, 0.12) 100%);"
       >
-        <img
-          v-if="form.cover_image && !coverFailed"
-          :src="form.cover_image"
-          @error="coverFailed = true"
-          alt="Profile Cover Banner"
-          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-          data-test="cover-image-preview"
-        />
-        <div
-          v-else
-          class="h-full w-full flex flex-col items-center justify-center gap-1.5 px-4 text-center text-[var(--color-text-muted)]"
-          style="background-image: linear-gradient(135deg, var(--color-bg-tertiary) 0%, var(--color-bg-secondary) 55%, rgba(230, 118, 0, 0.12) 100%);"
-        >
-          <div class="h-9 w-9 rounded-xl bg-[var(--color-bg-secondary)]/90 border border-[var(--color-border)] flex items-center justify-center shadow-sm">
-            <PhotoIcon class="h-4.5 w-4.5 text-[var(--color-accent)]" aria-hidden="true" />
-          </div>
-          <p class="text-xs font-medium text-center" style="text-align: center; hyphens: none;">
-            Tap to add a cover picture
-          </p>
+        <div class="h-9 w-9 rounded-xl bg-[var(--color-bg-secondary)]/90 border border-[var(--color-border)] flex items-center justify-center shadow-sm">
+          <PhotoIcon class="h-4.5 w-4.5 text-[var(--color-accent)]" aria-hidden="true" />
         </div>
-
-        <!-- Subtle vignette for cover button readability -->
-        <div
-          v-if="form.cover_image && !coverFailed"
-          class="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15 pointer-events-none"
-        ></div>
-
-        <!-- Top-Right Cover Action Pills -->
-        <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5" @click.stop>
-          <button
-            type="button"
-            @click="triggerCoverInput"
-            class="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-white backdrop-blur-md hover:bg-black/80 transition-colors cursor-pointer whitespace-nowrap"
-            data-test="btn-change-cover"
-          >
-            <CameraIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{{ form.cover_image && !coverFailed ? 'Change Cover' : 'Add Cover' }}</span>
-          </button>
-
-          <button
-            v-if="form.cover_image && !coverFailed"
-            type="button"
-            @click="openPreview(form.cover_image, 'Barber Profile Cover Banner')"
-            class="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-white backdrop-blur-md hover:bg-black/80 transition-colors cursor-pointer whitespace-nowrap"
-            data-test="btn-view-cover-preview"
-            aria-label="View Cover"
-          >
-            <EyeIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span class="hidden xs:inline">View</span>
-          </button>
-        </div>
+        <p class="text-xs font-medium text-center" style="text-align: center; hyphens: none;">
+          Tap to add a cover picture
+        </p>
       </div>
+
+      <!-- Subtle vignette for bottom-right cover button readability -->
+      <div
+        v-if="form.cover_image && !coverFailed"
+        class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10 pointer-events-none"
+      ></div>
+
+      <!-- Single Cover Edit Control (Bottom-Right) -->
+      <button
+        type="button"
+        @click.stop="triggerCoverInput"
+        class="absolute bottom-2.5 right-2.5 z-10 inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/80 transition-colors cursor-pointer whitespace-nowrap"
+        data-test="btn-change-cover"
+      >
+        <CameraIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{{ form.cover_image && !coverFailed ? 'Edit Cover' : 'Add Cover' }}</span>
+      </button>
     </div>
 
-    <!-- Overlapping Bottom-Left Circular Avatar & Right Action Buttons -->
-    <div class="relative z-10 flex items-start justify-between gap-2 px-4 sm:px-6 -mt-12 sm:-mt-14">
+    <!-- Overlapping Bottom-Left Circular Avatar with Single Camera Rim Button -->
+    <div class="relative z-10 flex items-end px-4 sm:px-6 -mt-12 sm:-mt-14">
       <div class="relative shrink-0">
         <div
-          class="h-24 w-24 sm:h-28 sm:w-28 rounded-full border-4 border-[var(--color-bg-secondary)] bg-[var(--color-bg-tertiary)] shadow-md overflow-hidden flex items-center justify-center cursor-pointer group"
+          class="h-24 w-24 sm:h-28 sm:w-28 rounded-full ring-4 ring-[var(--color-bg-secondary)] bg-[var(--color-bg-tertiary)] shadow-md overflow-hidden flex items-center justify-center cursor-pointer group"
           @click="handleAvatarSurfaceClick"
           data-test="avatar-preview-trigger"
         >
@@ -83,37 +67,16 @@
         <button
           type="button"
           @click.stop="triggerAvatarInput"
-          class="absolute bottom-0.5 right-0.5 h-8 w-8 rounded-full bg-[var(--color-accent)] text-white border-2 border-[var(--color-bg-secondary)] shadow-sm flex items-center justify-center hover:brightness-110 transition-all cursor-pointer"
+          class="absolute bottom-0 right-0 h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[var(--color-accent)] text-white ring-2 ring-[var(--color-bg-secondary)] shadow-md flex items-center justify-center hover:brightness-110 transition-all cursor-pointer"
           aria-label="Change Profile Photo"
           data-test="btn-avatar-camera"
         >
           <CameraIcon class="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-
-      <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 pt-[56px] sm:pt-[64px] min-w-0">
-        <button
-          type="button"
-          @click="triggerAvatarInput"
-          class="inline-flex min-h-[36px] items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-[var(--color-text-primary)] hover:border-[var(--color-accent)]/50 transition-colors cursor-pointer whitespace-nowrap"
-          data-test="btn-change-avatar"
-        >
-          Change Photo
-        </button>
-        <button
-          v-if="form.profile_image && !avatarFailed"
-          type="button"
-          @click="openPreview(form.profile_image, 'Barber Headshot')"
-          class="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full border border-[var(--color-accent)]/30 bg-[var(--color-accent)]/12 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[var(--color-accent)] hover:bg-[var(--color-accent)]/20 transition-colors cursor-pointer whitespace-nowrap"
-          data-test="btn-view-avatar-preview"
-        >
-          <EyeIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>View Photo</span>
-        </button>
-      </div>
     </div>
 
-    <!-- Live Identity Preview Strip -->
+    <!-- Live Identity Strip -->
     <div class="px-4 sm:px-6 pt-3 pb-4 border-b border-[var(--color-border-subtle)] min-w-0">
       <div class="flex items-center gap-1.5 min-w-0">
         <h2 class="font-display text-lg sm:text-xl font-bold text-[var(--color-text-primary)] truncate">
@@ -137,7 +100,7 @@
         class="text-[11px] sm:text-xs text-[var(--color-text-muted)] mt-1 leading-snug"
         style="text-align: left; hyphens: none;"
       >
-        Live preview of your cover &amp; portrait. PNG, JPG or WebP up to 5MB.
+        Tap photo to preview · Tap camera to change
       </p>
     </div>
 
@@ -159,7 +122,7 @@
       @change="handleCoverChange"
     />
 
-    <!-- Image Preview Modal (inline, no Teleport for clean test & stacking isolation) -->
+    <!-- Image Preview Lightbox Modal -->
     <div
       v-if="previewModal.open"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
@@ -185,8 +148,19 @@
           class="max-h-[75vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl border border-white/10"
         />
 
-        <div class="mt-3 text-center">
-          <p class="text-sm font-bold text-white text-center">{{ previewModal.title }}</p>
+        <div class="mt-3.5 flex flex-wrap items-center justify-center gap-3">
+          <p class="text-sm font-bold text-white text-center" style="text-align: center; hyphens: none;">
+            {{ previewModal.title }}
+          </p>
+          <button
+            type="button"
+            @click="triggerModalMediaChange"
+            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--color-accent)] px-4 py-1.5 text-xs font-bold text-white hover:brightness-110 transition-all cursor-pointer"
+            data-test="btn-modal-change-media"
+          >
+            <CameraIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{{ previewModal.kind === 'cover' ? 'Change Cover' : 'Change Photo' }}</span>
+          </button>
         </div>
       </div>
     </div>
@@ -199,7 +173,6 @@ import {
   UserIcon,
   CameraIcon,
   PhotoIcon,
-  EyeIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline';
 import { CheckBadgeIcon } from '@heroicons/vue/24/solid';
@@ -248,6 +221,7 @@ const previewModal = ref({
   open: false,
   url: '',
   title: '',
+  kind: 'avatar',
 });
 
 function triggerAvatarInput() {
@@ -260,9 +234,17 @@ function triggerCoverInput() {
 
 function handleAvatarSurfaceClick() {
   if (props.form?.profile_image && !avatarFailed.value) {
-    openPreview(props.form.profile_image, 'Barber Headshot');
+    openPreview(props.form.profile_image, 'Profile Photo', 'avatar');
   } else {
     triggerAvatarInput();
+  }
+}
+
+function handleCoverSurfaceClick() {
+  if (props.form?.cover_image && !coverFailed.value) {
+    openPreview(props.form.cover_image, 'Cover Photo', 'cover');
+  } else {
+    triggerCoverInput();
   }
 }
 
@@ -282,13 +264,24 @@ function handleCoverChange(event) {
   event.target.value = '';
 }
 
-function openPreview(url, title) {
+function openPreview(url, title, kind = 'avatar') {
   if (!url) return;
   previewModal.value = {
     open: true,
     url,
     title,
+    kind,
   };
+}
+
+function triggerModalMediaChange() {
+  const kind = previewModal.value.kind;
+  closePreview();
+  if (kind === 'cover') {
+    triggerCoverInput();
+  } else {
+    triggerAvatarInput();
+  }
 }
 
 function closePreview() {
