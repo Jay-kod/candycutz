@@ -192,5 +192,80 @@ describe('BarberProfilePage.vue Working Hours', () => {
     expect(wrapper.findAll('img[alt="Marcus Vance"]')).toHaveLength(0);
     expect(wrapper.text()).toContain('MV');
   });
+
+  it('opens cover lightbox when clicking the cover image directly', async () => {
+    client.get.mockResolvedValueOnce({
+      data: {
+        data: {
+          id: 1,
+          name: 'Marcus Vance',
+          avatar_url: 'https://example.com/avatar.jpg',
+          cover_image_url: 'https://example.com/cover.jpg',
+          gallery: [],
+          testimonials: [],
+          working_hours: [],
+        },
+      },
+    });
+
+    const wrapper = mount(BarberProfilePage);
+    await flushPromises();
+
+    const coverImg = wrapper.find('[data-test="barber-hero-cover"]');
+    expect(coverImg.exists()).toBe(true);
+
+    await coverImg.trigger('click');
+
+    const modal = wrapper.find('[data-test="lightbox-modal"]');
+    expect(modal.exists()).toBe(true);
+    expect(modal.text()).toContain('Cover Picture');
+    expect(wrapper.find('[data-test="lightbox-single-img"]').attributes('src')).toBe('https://example.com/cover.jpg');
+  });
+
+  it('does not duplicate avatar as cover when cover image is absent', async () => {
+    client.get.mockResolvedValueOnce({
+      data: {
+        data: {
+          id: 1,
+          name: 'Marcus Vance',
+          avatar_url: 'https://example.com/avatar.jpg',
+          cover_image_url: null,
+          cover_image: null,
+          gallery: [],
+          testimonials: [],
+          working_hours: [],
+        },
+      },
+    });
+
+    const wrapper = mount(BarberProfilePage);
+    await flushPromises();
+
+    expect(wrapper.findAll('img[alt="Marcus Vance"]')).toHaveLength(1);
+    expect(wrapper.find('[data-test="barber-hero-cover"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="btn-view-cover"]').exists()).toBe(false);
+  });
+
+  it('renders mobile hero booking CTA linking to barber services', async () => {
+    client.get.mockResolvedValueOnce({
+      data: {
+        data: {
+          id: 1,
+          name: 'Marcus Vance',
+          is_available: true,
+          gallery: [],
+          testimonials: [],
+          working_hours: [],
+        },
+      },
+    });
+
+    const wrapper = mount(BarberProfilePage);
+    await flushPromises();
+
+    const heroBookBtn = wrapper.find('[data-test="hero-book-barber-btn"]');
+    expect(heroBookBtn.exists()).toBe(true);
+    expect(heroBookBtn.attributes('href')).toBe('/customer/dashboard/services');
+  });
 });
 

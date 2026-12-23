@@ -113,5 +113,65 @@ describe('ProfilePersonalCard.vue', () => {
     expect(wrapper.emitted('cover-selected')).toBeTruthy();
     expect(wrapper.emitted('cover-selected')[0][0]).toBe(file);
   });
+
+  it('emits avatar-selected event on avatar file input change', async () => {
+    const form = {
+      name: 'Obo Master Barber',
+      profile_image: null,
+    };
+
+    const wrapper = mount(ProfilePersonalCard, {
+      props: { form },
+      global: {
+        stubs: {
+          'router-link': true,
+        },
+      },
+    });
+
+    const fileInput = wrapper.find('[data-test="input-avatar-file"]');
+    const file = new File(['avatar-content'], 'avatar.png', { type: 'image/png' });
+
+    Object.defineProperty(fileInput.element, 'files', {
+      value: [file],
+    });
+
+    await fileInput.trigger('change');
+    expect(wrapper.emitted('avatar-selected')).toBeTruthy();
+    expect(wrapper.emitted('avatar-selected')[0][0]).toBe(file);
+  });
+
+  it('falls back cleanly without mutating props when avatar or cover image fails to load', async () => {
+    const form = {
+      name: 'Obo Master Barber',
+      email: 'obo@candycutz.com',
+      profile_image: 'https://example.com/broken-avatar.jpg',
+      cover_image: 'https://example.com/broken-cover.jpg',
+    };
+
+    const wrapper = mount(ProfilePersonalCard, {
+      props: { form },
+      global: {
+        stubs: {
+          'router-link': true,
+        },
+      },
+    });
+
+    const avatarImg = wrapper.find('[data-test="avatar-image-preview"]');
+    const coverImg = wrapper.find('[data-test="cover-image-preview"]');
+    expect(avatarImg.exists()).toBe(true);
+    expect(coverImg.exists()).toBe(true);
+
+    await avatarImg.trigger('error');
+    await coverImg.trigger('error');
+
+    expect(wrapper.find('[data-test="avatar-image-preview"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="cover-image-preview"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="btn-view-avatar-preview"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="btn-view-cover-preview"]').exists()).toBe(false);
+    expect(form.profile_image).toBe('https://example.com/broken-avatar.jpg');
+    expect(form.cover_image).toBe('https://example.com/broken-cover.jpg');
+  });
 });
 

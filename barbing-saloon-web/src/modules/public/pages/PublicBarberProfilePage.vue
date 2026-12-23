@@ -1,6 +1,6 @@
 <template>
   <PublicLayout>
-    <main class="mx-auto max-w-7xl px-4 md:px-6 pt-28 pb-24 min-h-screen">
+    <main class="mx-auto max-w-6xl px-3.5 sm:px-6 pt-24 sm:pt-28 pb-20 sm:pb-24 min-h-screen">
       <BarberProfileContent
         :barber-id="route.params.id"
         back-to="/about"

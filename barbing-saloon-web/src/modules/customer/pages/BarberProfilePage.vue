@@ -1,12 +1,12 @@
 <template>
   <CustomerLayout>
-    <main class="min-h-screen pb-32 animate-fade-in">
+    <section class="w-full min-w-0 pb-4 sm:pb-8 animate-fade-in">
       <BarberProfileContent
         :barber-id="route.params.id"
         back-to="/customer/dashboard/barbers"
         back-label="Back to All Barbers"
       />
-    </main>
+    </section>
   </CustomerLayout>
 </template>
 

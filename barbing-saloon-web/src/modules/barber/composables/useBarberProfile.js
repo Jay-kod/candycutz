@@ -1,4 +1,4 @@
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import api from '@/shared/api/client';
 import { useAuthStore } from '@/modules/auth/store/auth.store';
 import { useToast } from '@/core/composables/useToast';
@@ -12,9 +12,12 @@ export function useBarberProfile() {
   const saving = ref(false);
   const avatarFile = ref(null);
   const coverFile = ref(null);
+  let avatarBlobUrl = null;
+  let coverBlobUrl = null;
 
   const form = reactive({
     name: '',
+    username: '',
     email: '',
     phone: '',
     bio: '',
@@ -23,6 +26,22 @@ export function useBarberProfile() {
     cover_image: null,
     specialties: [],
   });
+
+  function revokeBlobUrl(url) {
+    if (url && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function clearAvatarBlobUrl() {
+    revokeBlobUrl(avatarBlobUrl);
+    avatarBlobUrl = null;
+  }
+
+  function clearCoverBlobUrl() {
+    revokeBlobUrl(coverBlobUrl);
+    coverBlobUrl = null;
+  }
 
   const allStyles = [
     'Classic Fade', 'High Fade', 'Taper Fade', 'Textured Crop',
@@ -55,8 +74,10 @@ export function useBarberProfile() {
       toast.error('Profile picture must be less than 5MB');
       return;
     }
+    clearAvatarBlobUrl();
     avatarFile.value = file;
-    form.profile_image = URL.createObjectURL(file);
+    avatarBlobUrl = URL.createObjectURL(file);
+    form.profile_image = avatarBlobUrl;
   }
 
   function onCoverSelected(file) {
@@ -65,8 +86,10 @@ export function useBarberProfile() {
       toast.error('Cover picture must be less than 5MB');
       return;
     }
+    clearCoverBlobUrl();
     coverFile.value = file;
-    form.cover_image = URL.createObjectURL(file);
+    coverBlobUrl = URL.createObjectURL(file);
+    form.cover_image = coverBlobUrl;
   }
 
   async function loadProfile() {
@@ -78,6 +101,7 @@ export function useBarberProfile() {
       const barber = data.barber || {};
 
       form.name = user.name || barber.name || '';
+      form.username = user.username || barber.username || '';
       form.email = user.email || barber.email || '';
       form.phone = user.phone || barber.phone || '';
       form.bio = barber.bio || user.bio || '';
@@ -108,6 +132,7 @@ export function useBarberProfile() {
       }
     } catch {
       form.name = authStore.user?.name || 'Master Barber';
+      form.username = authStore.user?.username || '';
       form.email = authStore.user?.email || '';
       form.specialties = ['Classic Fade', 'Taper Fade', 'Full Beard Trim'];
     } finally {
@@ -165,6 +190,12 @@ export function useBarberProfile() {
 
       avatarFile.value = null;
       coverFile.value = null;
+      if (updatedAvatar) {
+        clearAvatarBlobUrl();
+      }
+      if (updatedUser.cover_image_url || updatedBarber.cover_image_url || updatedUser.cover_image || updatedBarber.cover_image) {
+        clearCoverBlobUrl();
+      }
 
       if (typeof authStore.fetchUser === 'function') {
         await authStore.fetchUser();
@@ -181,6 +212,11 @@ export function useBarberProfile() {
 
   onMounted(() => {
     loadProfile();
+  });
+
+  onUnmounted(() => {
+    clearAvatarBlobUrl();
+    clearCoverBlobUrl();
   });
 
   return {
