@@ -117,16 +117,6 @@
       </div>
     </div>
 
-    <!-- Subtle Compact Hint Strip Below Cover -->
-    <div class="px-4 sm:px-6 py-2.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-tertiary)]/35 min-w-0">
-      <p
-        class="text-[11px] sm:text-xs text-[var(--color-text-muted)] leading-snug"
-        style="text-align: left; hyphens: none;"
-      >
-        Tap any photo to preview · Tap camera to update
-      </p>
-    </div>
-
     <!-- Hidden File Inputs -->
     <input
       ref="fileInput"
