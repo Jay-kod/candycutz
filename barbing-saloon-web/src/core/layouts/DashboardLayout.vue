@@ -104,9 +104,9 @@ const resolvedMobileTabs = computed(() => {
 });
 
 const useMobileHeaderThemeToggle = computed(() => {
-  const isCustomer = props.theme === 'customer';
+  const usesBottomProfileTab = props.theme === 'customer' || props.theme === 'barber';
   const hasBottomProfileTab = resolvedMobileTabs.value.some((tab) => tab.name === 'Profile');
-  return isCustomer && hasBottomProfileTab;
+  return usesBottomProfileTab && hasBottomProfileTab;
 });
 
 const showHeaderThemeToggle = computed(() => {

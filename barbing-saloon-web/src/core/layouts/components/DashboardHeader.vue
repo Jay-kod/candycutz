@@ -44,7 +44,7 @@
         <ThemeToggleSwitch />
       </div>
 
-      <!-- Mobile Theme Toggle for Customer (IosTabBar already provides bottom Profile tab) -->
+      <!-- Mobile Theme Toggle for Customer & Barber (IosTabBar already provides bottom Profile tab) -->
       <div
         v-else-if="showMobileThemeToggle"
         data-test="mobile-theme-toggle"

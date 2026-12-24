@@ -99,7 +99,7 @@ describe('DashboardHeader.vue', () => {
     expect(isDark.value).toBe(!before);
   });
 
-  it('shows header ThemeToggleSwitch on Admin dashboard alone, mobile toggle on Customer, and none in Barber header', () => {
+  it('shows header ThemeToggleSwitch on Admin dashboard alone, and swaps mobile top-right profile for ThemeToggleSwitch on Customer & Barber', () => {
     const stubs = { DashboardSidebar: true, IosTabBar: true, ConnectionActionNotice: true };
 
     const customerWrapper = mount(CustomerLayout, { global: { stubs } });
@@ -108,10 +108,13 @@ describe('DashboardHeader.vue', () => {
     expect(customerWrapper.find('[data-test="mobile-theme-toggle"]').exists()).toBe(true);
 
     const barberWrapper = mount(BarberLayout, { global: { stubs } });
-    expect(barberWrapper.findComponent(DashboardHeader).props('showMobileThemeToggle')).toBe(false);
+    expect(barberWrapper.findComponent(DashboardHeader).props('showMobileThemeToggle')).toBe(true);
     expect(barberWrapper.findComponent(DashboardHeader).props('showHeaderThemeToggle')).toBe(false);
-    expect(barberWrapper.find('[data-test="mobile-theme-toggle"]').exists()).toBe(false);
+    expect(barberWrapper.find('[data-test="mobile-theme-toggle"]').exists()).toBe(true);
     expect(barberWrapper.find('[data-test="dashboard-theme-toggle"]').exists()).toBe(false);
+    const barberProfileBtn = barberWrapper.find('button[aria-label="Open profile settings"]');
+    expect(barberProfileBtn.classes()).toContain('hidden');
+    expect(barberProfileBtn.classes()).toContain('md:flex');
 
     const adminWrapper = mount(AdminLayout, { global: { stubs } });
     expect(adminWrapper.findComponent(DashboardHeader).props('showMobileThemeToggle')).toBe(false);
