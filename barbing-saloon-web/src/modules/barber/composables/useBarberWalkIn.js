@@ -2,16 +2,33 @@ import { ref, computed, onMounted } from 'vue';
 import api from '@/shared/api/client';
 import { useToast } from '@/core/composables/useToast';
 
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getLocalTimeString(date = new Date()) {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
 export function useBarberWalkIn() {
   const toast = useToast();
 
   const loading = ref(true);
+  const isRefreshing = ref(false);
   const submitting = ref(false);
   const settlingId = ref(null);
+  const activeSection = ref('all');
+  const logFilter = ref('all');
   const servicesList = ref([]);
   const recentWalkIns = ref([]);
+  const lastCreatedWalkIn = ref(null);
   const dailyCounter = ref({
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalDateString(),
     daily_sequence: 1,
     formatted_counter: '#001',
     preview_label: '',
@@ -27,16 +44,20 @@ export function useBarberWalkIn() {
     customer_phone: '',
     customer_email: '',
     service_id: '',
-    appointment_date: new Date().toISOString().split('T')[0],
-    appointment_time: new Date().toTimeString().slice(0, 5),
+    appointment_date: getLocalDateString(),
+    appointment_time: getLocalTimeString(),
     payment_method: 'cash',
+    take_immediately: true,
     notes: '',
   });
 
   const form = ref(getInitialForm());
 
   const currentDateFormatted = computed(() => {
-    return new Date().toLocaleDateString('en-US', {
+    const rawDate = form.value.appointment_date;
+    const parsed = rawDate ? new Date(`${rawDate}T00:00:00`) : new Date();
+    const target = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+    return target.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -55,9 +76,13 @@ export function useBarberWalkIn() {
     return selectedService.value ? Number(selectedService.value.price) : 0;
   });
 
+  const selectedServiceDuration = computed(() => {
+    return Number(selectedService.value?.duration_minutes || 30);
+  });
+
   const expressPreviewLabel = computed(() => {
-    const date = form.value.appointment_date || dailyCounter.value.date || new Date().toISOString().split('T')[0];
-    const time = form.value.appointment_time || new Date().toTimeString().slice(0, 5);
+    const date = form.value.appointment_date || dailyCounter.value.date || getLocalDateString();
+    const time = form.value.appointment_time || getLocalTimeString();
     const seq = dailyCounter.value.formatted_counter || '#001';
     return `CUS/WALK-IN/${date}/${time} ${seq}`;
   });
@@ -76,14 +101,41 @@ export function useBarberWalkIn() {
     return Boolean(form.value.service_id);
   });
 
+  const logCounts = computed(() => {
+    const items = recentWalkIns.value;
+    return {
+      all: items.length,
+      unpaid: items.filter((w) => w.payment_status !== 'paid').length,
+      active: items.filter((w) => !['completed', 'cancelled', 'no_show'].includes(w.status)).length,
+      completed: items.filter((w) => w.status === 'completed').length,
+    };
+  });
+
+  const filteredRecentWalkIns = computed(() => {
+    const items = recentWalkIns.value;
+    if (logFilter.value === 'unpaid') {
+      return items.filter((w) => w.payment_status !== 'paid');
+    }
+    if (logFilter.value === 'active') {
+      return items.filter((w) => !['completed', 'cancelled', 'no_show'].includes(w.status));
+    }
+    if (logFilter.value === 'completed') {
+      return items.filter((w) => w.status === 'completed');
+    }
+    return items;
+  });
+
   async function loadServices() {
+    const filterActive = (list) =>
+      Array.isArray(list) ? list.filter((s) => s && s.is_active !== false) : [];
+
     try {
       const res = await api.get('/barber/services');
-      servicesList.value = res.data?.data || [];
+      servicesList.value = filterActive(res.data?.data || []);
     } catch {
       try {
         const fallback = await api.get('/services');
-        servicesList.value = fallback.data?.data || [];
+        servicesList.value = filterActive(fallback.data?.data || []);
       } catch {
         servicesList.value = [];
       }
@@ -106,14 +158,16 @@ export function useBarberWalkIn() {
 
   async function loadRecentWalkIns() {
     try {
-      const res = await api.get('/barber/appointments');
+      const res = await api.get('/barber/appointments', {
+        params: { source: 'walk_in', per_page: 25 },
+      });
       const payload = res.data?.data || [];
       const items = Array.isArray(payload) ? payload : (payload.items || []);
 
       recentWalkIns.value = items
         .filter((a) => a.booking_type === 'walk_in' || a.source === 'walk_in' || a.is_walk_in)
         .sort((a, b) => (b.id || 0) - (a.id || 0))
-        .slice(0, 8);
+        .slice(0, 20);
     } catch {
       recentWalkIns.value = [];
     }
@@ -128,9 +182,37 @@ export function useBarberWalkIn() {
     }
   }
 
+  async function refresh() {
+    isRefreshing.value = true;
+    try {
+      await Promise.all([loadServices(), loadRecentWalkIns(), loadNextTicket()]);
+    } finally {
+      isRefreshing.value = false;
+    }
+  }
+
+  function setNow() {
+    const prevDate = form.value.appointment_date;
+    const nextDate = getLocalDateString();
+    form.value.appointment_date = nextDate;
+    form.value.appointment_time = getLocalTimeString();
+    if (nextDate !== prevDate) {
+      loadNextTicket();
+    }
+  }
+
   function resetForm() {
     const keepMode = form.value.walk_in_mode;
-    form.value = { ...getInitialForm(), walk_in_mode: keepMode };
+    const keepChairMode = form.value.take_immediately;
+    form.value = {
+      ...getInitialForm(),
+      walk_in_mode: keepMode,
+      take_immediately: keepChairMode,
+    };
+  }
+
+  function dismissLastCreated() {
+    lastCreatedWalkIn.value = null;
   }
 
   async function submitWalkIn() {
@@ -157,11 +239,12 @@ export function useBarberWalkIn() {
         payment_method: form.value.payment_method,
         payment_status: isPending ? 'unpaid' : 'paid',
         notes: form.value.notes?.trim() || null,
-        take_immediately: true,
+        take_immediately: Boolean(form.value.take_immediately),
       };
 
       const res = await api.post('/barber/appointments/walk-in', payload);
-      const created = res.data?.data;
+      const created = res.data?.data || null;
+      lastCreatedWalkIn.value = created;
       const counterTag = created?.walk_in_counter || dailyCounter.value.formatted_counter;
       toast.success(`Walk-in ${counterTag} checked in (${isPending ? 'Unpaid / Pay After Cut' : 'Paid'})!`);
       resetForm();
@@ -178,7 +261,14 @@ export function useBarberWalkIn() {
     settlingId.value = walkInId;
     try {
       await api.post(`/barber/appointments/${walkInId}/collect-payment`, { payment_method: method });
-      toast.success('Walk-in payment recorded and synced to ledger.');
+      if (lastCreatedWalkIn.value?.id === walkInId) {
+        lastCreatedWalkIn.value = {
+          ...lastCreatedWalkIn.value,
+          payment_status: 'paid',
+          payment_method: method,
+        };
+      }
+      toast.success(`Payment (${method.toUpperCase()}) recorded and synced to ledger.`);
       await Promise.all([loadRecentWalkIns(), loadNextTicket()]);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to collect payment.');
@@ -191,6 +281,12 @@ export function useBarberWalkIn() {
     settlingId.value = walkInId;
     try {
       await api.patch(`/barber/appointments/${walkInId}/complete`);
+      if (lastCreatedWalkIn.value?.id === walkInId) {
+        lastCreatedWalkIn.value = {
+          ...lastCreatedWalkIn.value,
+          status: 'completed',
+        };
+      }
       toast.success('Walk-in cut marked completed.');
       await Promise.all([loadRecentWalkIns(), loadNextTicket()]);
     } catch (err) {
@@ -206,22 +302,32 @@ export function useBarberWalkIn() {
 
   return {
     loading,
+    isRefreshing,
     submitting,
     settlingId,
+    activeSection,
+    logFilter,
     form,
     servicesList,
     recentWalkIns,
+    filteredRecentWalkIns,
+    logCounts,
+    lastCreatedWalkIn,
     dailyCounter,
     currentDateFormatted,
     selectedService,
     selectedServiceName,
     selectedServicePrice,
+    selectedServiceDuration,
     expressPreviewLabel,
     resolvedDisplayName,
     isFormValid,
     init,
+    refresh,
+    setNow,
     loadNextTicket,
     resetForm,
+    dismissLastCreated,
     submitWalkIn,
     markWalkInPaid,
     completeWalkInCut,

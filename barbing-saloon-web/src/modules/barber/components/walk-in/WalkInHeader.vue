@@ -1,49 +1,179 @@
 <template>
-  <div class="relative rounded-3xl p-4 xs:p-6 sm:p-8 mb-6 sm:mb-8 bg-white dark:bg-[#12161C] border border-slate-200 dark:border-white/[0.08] overflow-hidden shadow-2xl flex flex-col md:flex-row md:items-end justify-between gap-6 group">
-    <div class="absolute -top-36 -right-36 w-80 h-80 bg-gold/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-gold/15 transition-colors duration-700"></div>
-    <div class="absolute -bottom-36 -left-36 w-80 h-80 bg-amber-500/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-amber-500/15 transition-colors duration-700"></div>
+  <header
+    class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4 w-full min-w-0"
+    style="background-image: radial-gradient(circle at 96% 4%, rgba(245, 158, 11, 0.08), transparent 52%);"
+  >
+    <!-- Top Identity & Actions -->
+    <div class="flex items-start justify-between gap-3 min-w-0">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5 sm:gap-2 mb-1 flex-wrap">
+          <span
+            class="inline-flex h-2 w-2 rounded-full bg-[var(--color-accent)] animate-pulse shrink-0"
+            aria-hidden="true"
+          ></span>
+          <p
+            class="text-[11px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] text-[var(--color-accent)] whitespace-nowrap"
+            style="text-align: left; hyphens: none;"
+          >
+            Chair Desk
+          </p>
+          <span
+            class="hidden xs:inline-flex items-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]"
+          >
+            Daily Reset
+          </span>
+        </div>
 
-    <div class="relative z-10">
-      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gold/10 border border-gold/20 mb-4">
-        <UserPlusIcon class="h-3.5 w-3.5 text-gold" />
-        <span class="text-[10px] font-bold text-gold tracking-widest uppercase">Express Chair Intake · Daily Reset Counter</span>
+        <h1 class="font-display text-xl sm:text-2xl lg:text-3xl font-semibold tracking-tight text-[var(--color-text-primary)] leading-tight">
+          Walk-In <span class="text-[var(--color-accent)]">Desk</span>
+        </h1>
+
+        <p
+          class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-snug"
+          style="text-align: left; hyphens: none;"
+        >
+          Seat walk-ins in 2 taps, track payments, and close completed cuts.
+        </p>
       </div>
-      <h1 class="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white tracking-tight mb-2">
-        New <span class="text-transparent bg-clip-text bg-gradient-to-r from-gold via-amber-400 to-amber-200">Walk-In</span>
-      </h1>
-      <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm max-w-lg leading-relaxed">
-        Check in walk-in clients in 2 taps without slowing the chair—optional client details or instant <span class="font-mono text-gold">CUS/WALK-IN</span> ticket.
-      </p>
+
+      <!-- Compact Utility & Queue Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          type="button"
+          data-test="refresh-walkin-btn"
+          @click="$emit('refresh')"
+          :disabled="isRefreshing"
+          class="min-h-[40px] min-w-[40px] sm:min-h-[42px] px-2.5 sm:px-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] text-xs font-semibold text-[var(--color-text-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)] transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+          title="Refresh walk-in desk"
+          aria-label="Refresh walk-in desk"
+        >
+          <ArrowPathIcon
+            class="w-4 h-4 shrink-0"
+            :class="{ 'animate-spin text-[var(--color-accent)]': isRefreshing }"
+          />
+          <span class="hidden sm:inline">{{ isRefreshing ? 'Refreshing...' : 'Refresh' }}</span>
+        </button>
+
+        <component
+          :is="hasRouter ? 'router-link' : 'a'"
+          :to="hasRouter ? '/barber/appointments' : undefined"
+          :href="hasRouter ? undefined : '/barber/appointments'"
+          data-test="view-queue-link"
+          class="min-h-[40px] sm:min-h-[42px] px-3 sm:px-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] text-xs font-semibold text-[var(--color-text-primary)] hover:border-[var(--color-accent)]/40 hover:text-[var(--color-accent)] transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+        >
+          <QueueListIcon class="w-4 h-4 shrink-0" />
+          <span>Queue</span>
+        </component>
+      </div>
     </div>
 
-    <div class="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
-      <div class="px-4 py-2.5 rounded-2xl bg-gold/10 border border-gold/30 text-right">
-        <p class="text-[9px] uppercase font-bold tracking-widest text-slate-500 dark:text-slate-400">Next Today Counter</p>
-        <p class="text-lg font-mono font-black text-gold leading-tight">
-          {{ dailyCounter?.formatted_counter || '#001' }}
-        </p>
-        <p class="text-[10px] text-slate-500 dark:text-slate-400">Resets daily · {{ dailyCounter?.today_count ?? 0 }} logged</p>
+    <!-- Bottom Section Switch & Live Ticket Indicator -->
+    <div class="pt-3.5 border-t border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+      <div
+        role="tablist"
+        aria-label="Walk-in sections"
+        class="grid grid-cols-3 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-[var(--color-bg-tertiary)] border border-[var(--color-border)]"
+      >
+        <button
+          type="button"
+          role="tab"
+          data-test="walkin-section-tab-all"
+          :aria-selected="activeSection === 'all'"
+          @click="$emit('update:activeSection', 'all')"
+          class="min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+          :class="
+            activeSection === 'all'
+              ? 'bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] shadow-xs border border-[var(--color-border)]'
+              : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+          "
+        >
+          <span>All</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          data-test="walkin-section-tab-intake"
+          :aria-selected="activeSection === 'intake'"
+          @click="$emit('update:activeSection', 'intake')"
+          class="min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+          :class="
+            activeSection === 'intake'
+              ? 'bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] shadow-xs border border-[var(--color-border)]'
+              : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+          "
+        >
+          <span>Intake</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          data-test="walkin-section-tab-log"
+          :aria-selected="activeSection === 'log'"
+          @click="$emit('update:activeSection', 'log')"
+          class="min-h-[34px] px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+          :class="
+            activeSection === 'log'
+              ? 'bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] shadow-xs border border-[var(--color-border)]'
+              : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+          "
+        >
+          <span>Log</span>
+          <span
+            class="rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none"
+            :class="
+              unpaidCount > 0
+                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                : 'bg-[var(--color-bg-secondary)] text-[var(--color-text-muted)]'
+            "
+          >
+            {{ recentCount }}
+          </span>
+        </button>
       </div>
-      <div class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] text-right">
-        <p class="text-[9px] uppercase font-bold tracking-widest text-slate-500 dark:text-slate-400">Today Paid</p>
-        <p class="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400">
-          ₦{{ Number(dailyCounter?.today_paid_revenue || 0).toLocaleString() }}
-        </p>
-        <p class="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
-          {{ dailyCounter?.today_unpaid_count ?? 0 }} unpaid
-        </p>
+
+      <div class="flex items-center justify-between sm:justify-end gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--color-accent)] tabular-nums"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]"></span>
+          <span>Next Ticket {{ dailyCounter?.formatted_counter || '#001' }}</span>
+        </span>
       </div>
     </div>
-  </div>
+  </header>
 </template>
 
 <script setup>
-import { UserPlusIcon } from '@heroicons/vue/24/outline';
+import { computed, getCurrentInstance } from 'vue';
+import { ArrowPathIcon, QueueListIcon } from '@heroicons/vue/24/outline';
 
 defineProps({
   dailyCounter: {
     type: Object,
     default: null,
   },
+  activeSection: {
+    type: String,
+    default: 'all',
+  },
+  recentCount: {
+    type: Number,
+    default: 0,
+  },
+  unpaidCount: {
+    type: Number,
+    default: 0,
+  },
+  isRefreshing: {
+    type: Boolean,
+    default: false,
+  },
 });
+
+defineEmits(['refresh', 'update:activeSection']);
+
+const instance = getCurrentInstance();
+const hasRouter = computed(() => Boolean(instance?.appContext?.config?.globalProperties?.$router));
 </script>
