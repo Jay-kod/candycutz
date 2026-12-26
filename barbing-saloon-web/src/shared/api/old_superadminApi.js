@@ -17,4 +17,9 @@ export const superadminApi = {
   auditLogs: (params = {}) => client.get('/super-admin/audit-logs', { params }),
   operations: (params = {}) => client.get('/super-admin/operations', { params }),
   remediateOperation: (payload) => client.post('/super-admin/operations/remediate', payload),
+  railwayOverview: (params = {}) => client.get('/super-admin/railway/overview', { params }),
+  railwayDeploymentLogs: (deploymentId, params = {}) =>
+    client.get(`/super-admin/railway/deployments/${deploymentId}/logs`, { params }),
+  railwayTestConnection: () => client.post('/super-admin/railway/test-connection'),
+  saveRailwaySettings: (data) => client.post('/super-admin/railway/settings', data),
 };

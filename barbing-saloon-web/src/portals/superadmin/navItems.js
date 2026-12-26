@@ -35,12 +35,14 @@ import {
   TagIcon,
   IdentificationIcon,
   CpuChipIcon,
+  ServerStackIcon,
 } from '@heroicons/vue/24/outline';
 
 export const superAdminNavItems = [
   // Executive Governance
   { name: 'Dashboard', to: '/superadmin/dashboard', icon: HomeIcon },
   { name: 'Operations', to: '/superadmin/operations', icon: CpuChipIcon, badge: 'Live' },
+  { name: 'Railway Monitor', to: '/superadmin/railway', icon: ServerStackIcon, badge: 'Infra' },
   { name: 'Users', to: '/superadmin/users', icon: UserGroupIcon },
   { name: 'Audit Logs', to: '/superadmin/audit-logs', icon: ClipboardDocumentListIcon },
 

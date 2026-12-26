@@ -22,6 +22,7 @@ class Setting extends Model
         'mail_password',
         'google_client_secret',
         'webhook_signing_secret',
+        'railway_api_token',
     ];
 
     public const PAGE_HERO_PAGES = [

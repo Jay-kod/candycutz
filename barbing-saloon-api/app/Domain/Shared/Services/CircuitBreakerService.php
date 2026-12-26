@@ -20,6 +20,7 @@ class CircuitBreakerService
         'resend',
         'database',
         'storage',
+        'railway',
     ];
 
     /**

@@ -2,6 +2,7 @@ export default [
   // Executive Overview & Governance
   { path: '/superadmin/dashboard', name: 'superadmin-dashboard', component: () => import('../../modules/superadmin/pages/DashboardPage.vue'), meta: { requiresAuth: true, roles: ['super_admin'] } },
   { path: '/superadmin/operations', name: 'superadmin-operations', component: () => import('../../modules/superadmin/pages/OperationsPage.vue'), meta: { requiresAuth: true, roles: ['super_admin'] } },
+  { path: '/superadmin/railway', name: 'superadmin-railway', component: () => import('../../modules/superadmin/pages/RailwayAnalyticsPage.vue'), meta: { requiresAuth: true, roles: ['super_admin'] } },
   { path: '/superadmin/users', name: 'superadmin-users', component: () => import('../../modules/superadmin/pages/UsersPage.vue'), meta: { requiresAuth: true, roles: ['super_admin'] } },
   { path: '/superadmin/audit-logs', name: 'superadmin-audit-logs', component: () => import('../../modules/superadmin/pages/AuditLogsPage.vue'), meta: { requiresAuth: true, roles: ['super_admin'] } },
 

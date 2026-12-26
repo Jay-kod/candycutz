@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\AnimationApiController;
 use App\Http\Controllers\Api\V1\Admin\AppManagementApiController;
 use App\Http\Controllers\Api\V1\Admin\ConsentAdminApiController;
+use App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController;
 use App\Http\Controllers\Api\V1\Admin\SuperAdminOperationsApiController;
 use App\Http\Controllers\Api\V1\Admin\SystemBackupApiController;
 use App\Http\Controllers\Api\V1\Admin\SystemHealthApiController;
@@ -212,6 +213,10 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     Route::get('/super-admin/audit-logs', [SuperAdminApiController::class, 'auditLogs']);
     Route::get('/super-admin/operations', [SuperAdminOperationsApiController::class, 'index']);
     Route::post('/super-admin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate'])->middleware('throttle:30,1');
+    Route::get('/super-admin/railway/overview', [RailwayAnalyticsApiController::class, 'overview']);
+    Route::get('/super-admin/railway/deployments/{deploymentId}/logs', [RailwayAnalyticsApiController::class, 'deploymentLogs'])->middleware('throttle:30,1');
+    Route::post('/super-admin/railway/test-connection', [RailwayAnalyticsApiController::class, 'testConnection'])->middleware('throttle:15,1');
+    Route::post('/super-admin/railway/settings', [RailwayAnalyticsApiController::class, 'updateSettings'])->middleware('step.up');
 
     // Without hyphen (direct match for /superadmin/* routes)
     Route::get('/superadmin/dashboard', [SuperAdminApiController::class, 'dashboard']);
@@ -227,4 +232,8 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     Route::get('/superadmin/audit-logs', [SuperAdminApiController::class, 'auditLogs']);
     Route::get('/superadmin/operations', [SuperAdminOperationsApiController::class, 'index']);
     Route::post('/superadmin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate'])->middleware('throttle:30,1');
+    Route::get('/superadmin/railway/overview', [RailwayAnalyticsApiController::class, 'overview']);
+    Route::get('/superadmin/railway/deployments/{deploymentId}/logs', [RailwayAnalyticsApiController::class, 'deploymentLogs'])->middleware('throttle:30,1');
+    Route::post('/superadmin/railway/test-connection', [RailwayAnalyticsApiController::class, 'testConnection'])->middleware('throttle:15,1');
+    Route::post('/superadmin/railway/settings', [RailwayAnalyticsApiController::class, 'updateSettings'])->middleware('step.up');
 });

@@ -43,4 +43,12 @@ return [
         'base_url' => env('BREVO_API_URL', 'https://api.brevo.com/v3'),
     ],
 
+    'railway' => [
+        'api_token' => env('RAILWAY_API_TOKEN'),
+        'project_id' => env('RAILWAY_PROJECT_ID'),
+        'environment_id' => env('RAILWAY_ENVIRONMENT_ID'),
+        'monthly_budget_usd' => (float) env('RAILWAY_MONTHLY_BUDGET_USD', 5.0),
+        'endpoint' => env('RAILWAY_GRAPHQL_ENDPOINT', 'https://backboard.railway.com/graphql/v2'),
+    ],
+
 ];
