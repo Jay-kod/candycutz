@@ -108,78 +108,78 @@ Route::middleware('auth:sanctum')->group(function () {
     // -------------------------------------------------------------------------
     // Barber Portal Routes (/api/v1/barber/* and /api/v1/barbers/*)
     // -------------------------------------------------------------------------
-    Route::get('/barbers/dashboard', [BarberApiController::class, 'dashboard']);
-    Route::get('/barber/dashboard', [BarberApiController::class, 'dashboard']);
-
-    Route::get('/barbers/analytics', [BarberApiController::class, 'analytics']);
-    Route::get('/barber/analytics', [BarberApiController::class, 'analytics']);
-
-    Route::get('/barbers/account', [BarberApiController::class, 'account']);
-    Route::get('/barber/account', [BarberApiController::class, 'account']);
-    Route::get('/barbers/bank-details', [AdminApiController::class, 'bankDetails']);
-    Route::get('/barber/bank-details', [AdminApiController::class, 'bankDetails']);
-    Route::post('/barbers/account', [BarberApiController::class, 'updateAccount']);
-    Route::post('/barber/account', [BarberApiController::class, 'updateAccount']);
-    Route::put('/barbers/account', [BarberApiController::class, 'updateAccount']);
-    Route::patch('/barbers/account', [BarberApiController::class, 'updateAccount']);
-    Route::patch('/barber/account', [BarberApiController::class, 'updateAccount']);
-    Route::put('/barber/account', [BarberApiController::class, 'updateAccount']);
-    Route::patch('/barbers/account/username', [BarberApiController::class, 'updateUsername']);
-
-    Route::get('/barbers/schedule', [BarberApiController::class, 'schedule']);
-    Route::get('/barber/schedule', [BarberApiController::class, 'schedule']);
-    Route::put('/barbers/schedule', [BarberApiController::class, 'updateSchedule']);
-    Route::put('/barber/schedule', [BarberApiController::class, 'updateSchedule']);
-
-    Route::get('/barbers/blocked-periods', [BarberApiController::class, 'blockedPeriods']);
-    Route::post('/barbers/blocked-periods', [BarberApiController::class, 'storeBlockedPeriod']);
-    Route::delete('/barbers/blocked-periods/{id}', [BarberApiController::class, 'deleteBlockedPeriod'])->whereNumber('id');
-
-    Route::patch('/barber/my-status', [BarberApiController::class, 'updateMyStatus']);
-    Route::patch('/barbers/chair-status', [BarberApiController::class, 'updateChairStatus']);
-
-    // Barber Appointments & Bookings
-    Route::get('/barber/appointments', [AppointmentApiController::class, 'index']);
-    Route::get('/barber/bookings', [AppointmentApiController::class, 'index']);
-    Route::patch('/barber/appointments/{id}/complete', [AppointmentApiController::class, 'complete'])->whereNumber('id');
-    Route::patch('/barber/appointments/{id}/no-show', [AppointmentApiController::class, 'noShow'])->whereNumber('id');
-    Route::post('/barber/appointments/{id}/forfeit-deposit', [NoShowApiController::class, 'forfeitDeposit'])->whereNumber('id');
-    Route::patch('/barber/appointments/{id}/approve', [AppointmentApiController::class, 'approve'])->whereNumber('id');
-    Route::patch('/barber/appointments/{id}/cancel', [AppointmentApiController::class, 'cancel'])->whereNumber('id');
     Route::middleware('check.role:barber,admin,super_admin')->group(function () {
+        Route::get('/barbers/dashboard', [BarberApiController::class, 'dashboard']);
+        Route::get('/barber/dashboard', [BarberApiController::class, 'dashboard']);
+
+        Route::get('/barbers/analytics', [BarberApiController::class, 'analytics']);
+        Route::get('/barber/analytics', [BarberApiController::class, 'analytics']);
+
+        Route::get('/barbers/account', [BarberApiController::class, 'account']);
+        Route::get('/barber/account', [BarberApiController::class, 'account']);
+        Route::get('/barbers/bank-details', [AdminApiController::class, 'bankDetails']);
+        Route::get('/barber/bank-details', [AdminApiController::class, 'bankDetails']);
+        Route::post('/barbers/account', [BarberApiController::class, 'updateAccount']);
+        Route::post('/barber/account', [BarberApiController::class, 'updateAccount']);
+        Route::put('/barbers/account', [BarberApiController::class, 'updateAccount']);
+        Route::patch('/barbers/account', [BarberApiController::class, 'updateAccount']);
+        Route::patch('/barber/account', [BarberApiController::class, 'updateAccount']);
+        Route::put('/barber/account', [BarberApiController::class, 'updateAccount']);
+        Route::patch('/barbers/account/username', [BarberApiController::class, 'updateUsername']);
+
+        Route::get('/barbers/schedule', [BarberApiController::class, 'schedule']);
+        Route::get('/barber/schedule', [BarberApiController::class, 'schedule']);
+        Route::put('/barbers/schedule', [BarberApiController::class, 'updateSchedule']);
+        Route::put('/barber/schedule', [BarberApiController::class, 'updateSchedule']);
+
+        Route::get('/barbers/blocked-periods', [BarberApiController::class, 'blockedPeriods']);
+        Route::post('/barbers/blocked-periods', [BarberApiController::class, 'storeBlockedPeriod']);
+        Route::delete('/barbers/blocked-periods/{id}', [BarberApiController::class, 'deleteBlockedPeriod'])->whereNumber('id');
+
+        Route::patch('/barber/my-status', [BarberApiController::class, 'updateMyStatus']);
+        Route::patch('/barbers/chair-status', [BarberApiController::class, 'updateChairStatus']);
+
+        // Barber Appointments & Bookings
+        Route::get('/barber/appointments', [AppointmentApiController::class, 'index']);
+        Route::get('/barber/bookings', [AppointmentApiController::class, 'index']);
+        Route::patch('/barber/appointments/{id}/complete', [AppointmentApiController::class, 'complete'])->whereNumber('id');
+        Route::patch('/barber/appointments/{id}/no-show', [AppointmentApiController::class, 'noShow'])->whereNumber('id');
+        Route::post('/barber/appointments/{id}/forfeit-deposit', [NoShowApiController::class, 'forfeitDeposit'])->whereNumber('id');
+        Route::patch('/barber/appointments/{id}/approve', [AppointmentApiController::class, 'approve'])->whereNumber('id');
+        Route::patch('/barber/appointments/{id}/cancel', [AppointmentApiController::class, 'cancel'])->whereNumber('id');
         Route::get('/barber/appointments/walk-in/next-ticket', [AppointmentApiController::class, 'walkInNextTicket']);
         Route::post('/barber/appointments/walk-in', [AppointmentApiController::class, 'storeWalkIn']);
         Route::post('/barber/payments/{id}/verify', [PaymentApiController::class, 'verifyPayment'])->whereNumber('id');
+        Route::post('/barber/bookings/{id}/verify-payment', [PaymentApiController::class, 'verifyPayment'])->whereNumber('id');
+
+        // Barber Notifications
+        Route::get('/barber/notifications', [NotificationApiController::class, 'index']);
+        Route::post('/barber/notifications', [NotificationApiController::class, 'store']);
+
+        // Barber Reviews / Testimonials
+        Route::get('/barber/reviews', [TestimonialApiController::class, 'barberReviews']);
+        Route::get('/barbers/reviews', [TestimonialApiController::class, 'barberReviews']);
+        Route::get('/barber/testimonials', [TestimonialApiController::class, 'barberReviews']);
+        Route::get('/barbers/testimonials', [TestimonialApiController::class, 'barberReviews']);
+
+        // Barber Services
+        Route::get('/barber/services', [ServiceApiController::class, 'index']);
+        Route::post('/barber/services', [ServiceApiController::class, 'store']);
+        Route::put('/barber/services/{id}', [ServiceApiController::class, 'update'])->whereNumber('id');
+        Route::delete('/barber/services/{id}', [ServiceApiController::class, 'destroy'])->whereNumber('id');
+
+        // Barber Gallery
+        Route::get('/barber/gallery', [GalleryApiController::class, 'index']);
+        Route::post('/barber/gallery', [GalleryApiController::class, 'store']);
+        Route::post('/barber/gallery/{id}', [GalleryApiController::class, 'update'])->whereNumber('id');
+        Route::delete('/barber/gallery/{id}', [GalleryApiController::class, 'destroy'])->whereNumber('id');
+
+        // Barber Blog
+        Route::get('/barber/blog', [BlogApiController::class, 'index']);
+        Route::post('/barber/blog', [BlogApiController::class, 'store']);
+        Route::post('/barber/blog/{id}', [BlogApiController::class, 'update'])->whereNumber('id');
+        Route::delete('/barber/blog/{id}', [BlogApiController::class, 'destroy'])->whereNumber('id');
     });
-    Route::post('/barber/bookings/{id}/verify-payment', [PaymentApiController::class, 'verifyPayment'])->whereNumber('id');
-
-    // Barber Notifications
-    Route::get('/barber/notifications', [NotificationApiController::class, 'index']);
-    Route::post('/barber/notifications', [NotificationApiController::class, 'store']);
-
-    // Barber Reviews / Testimonials
-    Route::get('/barber/reviews', [TestimonialApiController::class, 'barberReviews']);
-    Route::get('/barbers/reviews', [TestimonialApiController::class, 'barberReviews']);
-    Route::get('/barber/testimonials', [TestimonialApiController::class, 'barberReviews']);
-    Route::get('/barbers/testimonials', [TestimonialApiController::class, 'barberReviews']);
-
-    // Barber Services
-    Route::get('/barber/services', [ServiceApiController::class, 'index']);
-    Route::post('/barber/services', [ServiceApiController::class, 'store']);
-    Route::put('/barber/services/{id}', [ServiceApiController::class, 'update'])->whereNumber('id');
-    Route::delete('/barber/services/{id}', [ServiceApiController::class, 'destroy'])->whereNumber('id');
-
-    // Barber Gallery
-    Route::get('/barber/gallery', [GalleryApiController::class, 'index']);
-    Route::post('/barber/gallery', [GalleryApiController::class, 'store']);
-    Route::post('/barber/gallery/{id}', [GalleryApiController::class, 'update'])->whereNumber('id');
-    Route::delete('/barber/gallery/{id}', [GalleryApiController::class, 'destroy'])->whereNumber('id');
-
-    // Barber Blog
-    Route::get('/barber/blog', [BlogApiController::class, 'index']);
-    Route::post('/barber/blog', [BlogApiController::class, 'store']);
-    Route::post('/barber/blog/{id}', [BlogApiController::class, 'update'])->whereNumber('id');
-    Route::delete('/barber/blog/{id}', [BlogApiController::class, 'destroy'])->whereNumber('id');
 
     // -------------------------------------------------------------------------
     // General Notifications

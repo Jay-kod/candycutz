@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Api\V1\Admin\SystemHealthApiController;
 use App\Http\Controllers\Api\V1\ClientErrorApiController;
 use App\Http\Controllers\Api\V1\HealthApiController;
 use Illuminate\Support\Facades\Route;
@@ -14,7 +13,7 @@ Route::prefix('v1')
         Route::get('/health', [HealthApiController::class, 'health'])
             ->withoutMiddleware(['throttle:api'])
             ->middleware('throttle:health-check');
-        Route::get('/health/ready', [SystemHealthApiController::class, 'healthDetail'])
+        Route::get('/health/ready', [HealthApiController::class, 'ready'])
             ->withoutMiddleware(['throttle:api'])
             ->middleware('throttle:health-check');
         Route::post('/system/client-errors', [ClientErrorApiController::class, 'store'])->middleware('throttle:30,1');

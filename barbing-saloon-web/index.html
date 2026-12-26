@@ -12,34 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="apple-touch-icon" href="/images/logo-icon.png" />
-    <script>
-      (function() {
-        try {
-          var stored = localStorage.getItem('theme') || localStorage.getItem('vueuse-color-scheme');
-          var root = document.documentElement;
-          var isDark = false;
-
-          if (stored === 'dark') {
-            isDark = true;
-          } else if (stored === 'light') {
-            isDark = false;
-          } else {
-            // Default of the website is light mode
-            isDark = false;
-          }
-
-          if (isDark) {
-            root.setAttribute('data-theme', 'dark');
-            root.classList.add('dark');
-            root.classList.remove('light');
-          } else {
-            root.setAttribute('data-theme', 'light');
-            root.classList.add('light');
-            root.classList.remove('dark');
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <title>CandyCutz</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
   </head>

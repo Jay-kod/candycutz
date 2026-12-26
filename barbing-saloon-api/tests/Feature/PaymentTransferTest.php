@@ -8,11 +8,12 @@ use App\Models\Payment;
 use App\Models\Service;
 use App\Models\User;
 
-it('retrieves checkout data with bank details, barbers, and services', function () {
+it('retrieves checkout data with bank details, barbers, and services for authenticated users', function () {
+    $customer = User::factory()->create(['role' => 'customer']);
     $barber = Barber::factory()->create();
     $service = Service::factory()->create(['price' => 30000]);
 
-    $response = $this->getJson('/api/v1/payments/checkout-data');
+    $response = $this->actingAs($customer)->getJson('/api/v1/payments/checkout-data');
 
     $response->assertStatus(200);
     $response->assertJsonStructure([
@@ -107,8 +108,8 @@ it('allows admin to control payment gateway settings and reflect them on checkou
     $response->assertJsonPath('data.payment_expiry_minutes', 90);
     $response->assertJsonPath('data.payment_channels', ['bank_transfer', 'ussd']);
 
-    // Now test public /api/v1/payments/checkout-data reflects what admin configured
-    $checkoutResponse = $this->getJson('/api/v1/payments/checkout-data');
+    // Now test authenticated /api/v1/payments/checkout-data reflects what admin configured
+    $checkoutResponse = $this->actingAs($admin)->getJson('/api/v1/payments/checkout-data');
     $checkoutResponse->assertStatus(200);
     $checkoutResponse->assertJsonPath('data.bank_details.bank_name', 'Sterling Bank VIP');
     $checkoutResponse->assertJsonPath('data.payment_settings.gateway_title', 'CandyCutz VIP Registration');

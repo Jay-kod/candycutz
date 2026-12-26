@@ -18,13 +18,17 @@ class AppTelemetryApiController
     public function reportCrash(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'error_message' => 'required|string|max:5000',
-            'stack_trace' => 'nullable|string|max:50000',
-            'component_stack' => 'nullable|string|max:20000',
+            'error_message' => 'required|string|max:2000',
+            'stack_trace' => 'nullable|string|max:15000',
+            'component_stack' => 'nullable|string|max:8000',
             'app_version' => 'nullable|string|max:32',
             'platform' => 'nullable|string|max:20',
             'device_info' => 'nullable|array',
         ]);
+
+        if (isset($validated['device_info']) && strlen((string) json_encode($validated['device_info'])) > 4096) {
+            return ApiResponse::error('Device info payload exceeds 4KB limit.', [], 422, 'VALIDATION_FAILED');
+        }
 
         try {
             $crash = AppCrash::create([

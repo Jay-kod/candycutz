@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Notification\NotificationDispatcher;
 use App\Http\Resources\NotificationResource;
 use App\Http\Responses\ApiResponse;
+use App\Models\Appointment;
 use App\Models\DeviceToken;
 use App\Models\Notification;
 use App\Models\NotificationBroadcast;
@@ -291,21 +292,47 @@ class NotificationApiController
         }
 
         $role = $this->getUserRoleString($user);
+        $isAdmin = in_array($role, ['admin', 'super_admin'], true);
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'message' => 'required|string',
+            'message' => 'required|string|max:2000',
             'type' => 'nullable|string|max:64',
             'recipient_type' => 'nullable|string|max:64',
-            'recipient_id' => 'nullable|integer',
+            'recipient_id' => 'nullable|integer|exists:users,id',
             'related_entity_id' => 'nullable|integer',
         ]);
 
         $recipientId = $validated['recipient_id'] ?? null;
         $recipientType = $validated['recipient_type'] ?? 'all_customers';
 
-        if ($recipientId === null && ! in_array($role, ['admin', 'super_admin'], true)) {
-            return ApiResponse::error('Unauthorized to send broadcast notifications', [], 403, 'UNAUTHORIZED');
+        if (! $isAdmin) {
+            if ($role !== 'barber' || $recipientId === null || ! $user->barber) {
+                return ApiResponse::error('Unauthorized to send notifications.', [], 403, 'UNAUTHORIZED');
+            }
+
+            $hasClientRelationship = Appointment::query()
+                ->where('barber_id', $user->barber->id)
+                ->where('customer_id', (int) $recipientId)
+                ->exists();
+
+            if (! $hasClientRelationship) {
+                return ApiResponse::error(
+                    'Unauthorized to send notifications to users without an appointment with you.',
+                    [],
+                    403,
+                    'UNAUTHORIZED'
+                );
+            }
+
+            $allowedBarberTypes = ['booking_update', 'appointment_reminder', 'general', 'system_update'];
+            $requestedType = (string) ($validated['type'] ?? 'booking_update');
+            if (! in_array($requestedType, $allowedBarberTypes, true)) {
+                return ApiResponse::error('Unauthorized notification type.', [], 403, 'UNAUTHORIZED');
+            }
+
+            $validated['type'] = $requestedType;
+            $recipientType = 'customer';
         }
 
         $type = $validated['type'] ?? 'system_update';

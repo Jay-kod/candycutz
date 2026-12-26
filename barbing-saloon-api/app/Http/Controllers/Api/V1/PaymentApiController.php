@@ -451,6 +451,14 @@ class PaymentApiController
 
     public function checkoutData(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if (! $user) {
+            return ApiResponse::error('Unauthenticated.', [], 401, 'UNAUTHENTICATED');
+        }
+
+        $role = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
+        $isStaff = in_array($role, ['admin', 'super_admin'], true);
+
         $appointmentId = $request->query('appointment_id');
         $reference = $request->query('reference');
 
@@ -461,6 +469,20 @@ class PaymentApiController
             $appointment = Appointment::with(['barber.user', 'service', 'customer'])
                 ->where('booking_reference', $reference)
                 ->first();
+        }
+
+        if ($appointment) {
+            $isCustomerOwner = (int) $appointment->customer_id === (int) $user->id;
+            $isAssignedBarber = (int) $appointment->barber?->user_id === (int) $user->id;
+
+            if (! $isCustomerOwner && ! $isAssignedBarber && ! $isStaff) {
+                return ApiResponse::error(
+                    'Unauthorized to access checkout details for this appointment.',
+                    [],
+                    403,
+                    'FORBIDDEN'
+                );
+            }
         }
 
         // Central Salon Bank & Checkout Settings from DB (decrypted via Setting::getValue)
@@ -494,9 +516,6 @@ class PaymentApiController
                 'avatar' => $u ? $u->avatar : null,
                 'specialty' => is_array($b->specialties) ? implode(', ', $b->specialties) : ($b->specialties ?? 'Master Stylist'),
                 'chair_number' => 1,
-                'bank_name' => $b->bank_name,
-                'account_name' => $b->account_name,
-                'account_number' => $b->account_number,
             ];
         });
 
@@ -582,6 +601,14 @@ class PaymentApiController
 
     public function confirmTransfer(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if (! $user) {
+            return ApiResponse::error('Unauthenticated.', [], 401, 'UNAUTHENTICATED');
+        }
+
+        $role = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
+        $isStaff = in_array($role, ['admin', 'super_admin'], true);
+
         $validated = $request->validate([
             'appointment_id' => 'nullable|integer|exists:appointments,id',
             'barber_id' => 'nullable|integer|exists:barbers,id',
@@ -596,8 +623,17 @@ class PaymentApiController
             'receipt' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
         ]);
 
-        $user = $request->user();
         $appointmentId = $validated['appointment_id'] ?? null;
+        if ($appointmentId) {
+            $preCheck = Appointment::query()->find($appointmentId);
+            if (! $preCheck) {
+                return ApiResponse::error('Appointment not found.', [], 404, 'RESOURCE_NOT_FOUND');
+            }
+            if ((int) $preCheck->customer_id !== (int) $user->id && ! $isStaff) {
+                return ApiResponse::error('Unauthorized to confirm transfer for this appointment.', [], 403, 'FORBIDDEN');
+            }
+        }
+
         $barberId = $validated['barber_id'] ?? null;
         $serviceId = $validated['service_id'] ?? null;
         $paymentMethod = $validated['payment_method'] ?? 'bank_transfer';
@@ -623,13 +659,13 @@ class PaymentApiController
             $senderName,
             $validated,
             $user,
+            $isStaff,
             $autoConfirm,
             $apptStatus,
             $apptPaymentStatus,
             $apptDepositPaid,
             $paymentStatus,
-            $gatewayMsg,
-            $request
+            $gatewayMsg
         ) {
             /** @var Appointment|null $appointment */
             $appointment = null;
@@ -637,9 +673,13 @@ class PaymentApiController
             if ($appointmentId) {
                 $appointment = Appointment::with(['barber', 'service', 'customer', 'payment'])
                     ->lockForUpdate()
-                    ->find($appointmentId);
+                    ->findOrFail($appointmentId);
 
-                if ($appointment && $appointment->payment_status === AppointmentPaymentStatus::paid && $appointment->payment?->status?->isSuccess()) {
+                if ((int) $appointment->customer_id !== (int) $user->id && ! $isStaff) {
+                    abort(403, 'Unauthorized to confirm transfer for this appointment.');
+                }
+
+                if ($appointment->payment_status === AppointmentPaymentStatus::paid && $appointment->payment?->status?->isSuccess()) {
                     $existingPayment = $appointment->payment;
 
                     return [
@@ -652,7 +692,7 @@ class PaymentApiController
                 }
             }
 
-            // If no existing appointment, create or resolve appointment on the fly
+            // If no existing appointment, create an owned appointment with server-derived service pricing
             if (! $appointment) {
                 $barber = $barberId ? Barber::find($barberId) : Barber::first();
                 $service = $serviceId ? Service::find($serviceId) : Service::first();
@@ -686,13 +726,14 @@ class PaymentApiController
                     $branchId = $branch->id;
                 }
 
-                $price = (int) ($validated['amount'] ?? ($service ? $service->price : 30000));
+                // Server-authoritative pricing: never trust client-supplied amount
+                $price = (int) round((float) ($service ? $service->price : 30000));
                 $bookingRef = 'CC-'.strtoupper(Str::random(8));
 
                 $appointment = Appointment::create([
                     'booking_reference' => $bookingRef,
                     'branch_id' => $branchId,
-                    'customer_id' => $user ? $user->id : 1,
+                    'customer_id' => $user->id,
                     'barber_id' => $barber ? $barber->id : 1,
                     'service_id' => $service ? $service->id : 1,
                     'appointment_type' => 'in_salon',
@@ -702,16 +743,19 @@ class PaymentApiController
                     'total_amount' => $price,
                     'grand_total' => $price,
                     'total_price' => $price,
-                    'client_name' => $validated['customer_name'] ?? ($user ? $user->name : 'Walk-In Customer'),
-                    'client_email' => $validated['customer_email'] ?? ($user ? $user->email : 'customer@candycutz.com'),
-                    'client_phone' => $validated['customer_phone'] ?? '08012345678',
+                    'client_name' => $validated['customer_name'] ?? $user->name,
+                    'client_email' => $validated['customer_email'] ?? $user->email,
+                    'client_phone' => $validated['customer_phone'] ?? ($user->phone ?: '08012345678'),
                     'status' => $apptStatus,
                     'payment_status' => $apptPaymentStatus,
                     'deposit_paid' => $apptDepositPaid,
                 ]);
             } else {
-                // Update selected barber if supplied
-                if ($barberId && $appointment->barber_id !== (int) $barberId) {
+                // Only update barber on unset or mutable pending/draft appointments (or by staff)
+                $currentApptStatus = $appointment->status instanceof AppointmentStatus
+                    ? $appointment->status->value
+                    : (string) $appointment->status;
+                if ($barberId && $appointment->barber_id !== (int) $barberId && ($isStaff || ! $appointment->barber_id || in_array($currentApptStatus, ['draft', 'pending'], true))) {
                     $appointment->barber_id = (int) $barberId;
                 }
 
@@ -722,7 +766,11 @@ class PaymentApiController
                 ]);
             }
 
-            $amountKobo = (int) ($validated['amount'] ?? ($appointment->grand_total ?: ($appointment->service ? $appointment->service->price : 30000)));
+            // Server-authoritative payment amount derived solely from appointment / service records
+            $amountDue = $this->pricingService->amountDue($appointment);
+            $amountKobo = $amountDue > 0
+                ? (int) round($amountDue)
+                : (int) round((float) ($appointment->grand_total ?: $appointment->total_price ?: ($appointment->service ? $appointment->service->price : 30000)));
             $reference = $providedRef ?: ($appointment->booking_reference ?: 'PAY-'.strtoupper(Str::random(10)));
 
             /** @var Payment|null $payment */
@@ -730,7 +778,7 @@ class PaymentApiController
             if (! $payment) {
                 $payment = Payment::create([
                     'appointment_id' => $appointment->id,
-                    'customer_id' => $appointment->customer_id ?? ($user?->id ?? 1),
+                    'customer_id' => $appointment->customer_id ?? $user->id,
                     'amount' => $amountKobo,
                     'amount_minor' => $amountKobo * 100,
                     'currency' => 'NGN',
@@ -742,7 +790,7 @@ class PaymentApiController
                     'transaction_ref' => $reference,
                     'paid_at' => now(),
                     'verified_at' => $autoConfirm ? now() : null,
-                    'verified_by_user_id' => $autoConfirm ? $user?->id : null,
+                    'verified_by_user_id' => $autoConfirm ? $user->id : null,
                     'gateway_response' => $gatewayMsg,
                 ]);
             } else {
@@ -756,7 +804,7 @@ class PaymentApiController
                     'transaction_ref' => $reference,
                     'paid_at' => now(),
                     'verified_at' => $autoConfirm ? now() : null,
-                    'verified_by_user_id' => $autoConfirm ? $user?->id : null,
+                    'verified_by_user_id' => $autoConfirm ? $user->id : null,
                     'gateway_response' => $gatewayMsg,
                 ]);
             }
@@ -782,7 +830,7 @@ class PaymentApiController
                     'appointment_id' => $appointment->id,
                     'previous_status' => 'pending',
                     'new_status' => AppointmentStatus::confirmed->value,
-                    'changed_by_user_id' => $user?->id ?? $appointment->customer_id ?? 1,
+                    'changed_by_user_id' => $user->id,
                     'reason' => "Payment completed via {$paymentMethod} (Ref: {$reference})",
                     'created_at' => now(),
                 ]);

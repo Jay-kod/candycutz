@@ -37,5 +37,8 @@ return [
     | Demo Login Gate
     |--------------------------------------------------------------------------
     */
-    'demo_login_allowed' => (bool) env('DEMO_LOGIN_ALLOWED', true),
+    'demo_login_allowed' => filter_var(
+        env('DEMO_LOGIN_ALLOWED', env('APP_ENV') !== 'production'),
+        FILTER_VALIDATE_BOOLEAN
+    ),
 ];

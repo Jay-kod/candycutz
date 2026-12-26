@@ -37,12 +37,12 @@ Route::middleware(PublicCacheHeaders::class.':60,300')->group(function () {
     Route::get('/refund-policy', [RefundApiController::class, 'policy']);
 });
 Route::get('/available-slots', [PublicApiController::class, 'availableSlots']);
-Route::post('/contact', [PublicApiController::class, 'contact']);
-Route::post('/app/crashes', [AppTelemetryApiController::class, 'reportCrash']);
+Route::post('/contact', [PublicApiController::class, 'contact'])->middleware('throttle:5,1');
+Route::post('/app/crashes', [AppTelemetryApiController::class, 'reportCrash'])->middleware('throttle:15,1');
 Route::get('/shop/location', [ShopLocationApiController::class, 'show']);
-Route::get('/shop/directions', [ShopLocationApiController::class, 'directions']);
-Route::get('/shop/geocode', [ShopLocationApiController::class, 'geocode']);
-Route::get('/shop/reverse-geocode', [ShopLocationApiController::class, 'reverseGeocode']);
+Route::get('/shop/directions', [ShopLocationApiController::class, 'directions'])->middleware('throttle:20,1');
+Route::get('/shop/geocode', [ShopLocationApiController::class, 'geocode'])->middleware('throttle:20,1');
+Route::get('/shop/reverse-geocode', [ShopLocationApiController::class, 'reverseGeocode'])->middleware('throttle:20,1');
 Route::get('/branches/{id}/location', [ShopLocationApiController::class, 'show']);
 
 // Public Aliases (/api/v1/public/*) for seamless backward compatibility
@@ -67,7 +67,7 @@ Route::prefix('public')->group(function () {
         Route::get('/feature-flags', [FeatureFlagApiController::class, 'publicIndex']);
     });
     Route::get('/available-slots', [PublicApiController::class, 'availableSlots']);
-    Route::post('/contact', [PublicApiController::class, 'contact']);
+    Route::post('/contact', [PublicApiController::class, 'contact'])->middleware('throttle:5,1');
 });
 
 Route::middleware('auth:sanctum')->group(function () {

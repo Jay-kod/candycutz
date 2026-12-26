@@ -10,13 +10,13 @@ Route::get('/payments/return', [PaymentApiController::class, 'returnUrl']);
 Route::get('/payments/webhook', [PaymentApiController::class, 'returnUrl']);
 Route::post('/payments/webhook', [PaymentWebhookApiController::class, 'handle'])
     ->withoutMiddleware(['throttle:api']);
-Route::get('/payments/checkout-data', [PaymentApiController::class, 'checkoutData']);
-Route::post('/payments/confirm-transfer', [PaymentApiController::class, 'confirmTransfer']);
 Route::get('/payments/receipts/signed/{appointmentId}', [ReceiptApiController::class, 'showSigned'])
     ->name('api.v1.payments.receipt.signed')
     ->whereNumber('appointmentId');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/payments/checkout-data', [PaymentApiController::class, 'checkoutData']);
+    Route::post('/payments/confirm-transfer', [PaymentApiController::class, 'confirmTransfer'])->middleware('throttle:20,1');
     Route::post('/payments/checkout', [PaymentApiController::class, 'checkout']);
     Route::get('/payments/appointments/{appointmentId}/details', [PaymentApiController::class, 'paymentDetails'])->whereNumber('appointmentId');
     Route::post('/payments/appointments/{appointmentId}/receipt', [PaymentApiController::class, 'uploadReceipt'])->whereNumber('appointmentId');

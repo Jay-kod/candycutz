@@ -69,7 +69,7 @@ class AuthApiController
 
     public function demoLogin(Request $request, ApiTokenIssuer $tokenIssuer): JsonResponse
     {
-        if (! (bool) config('security.demo_login_allowed', true)) {
+        if (! (bool) config('security.demo_login_allowed', ! app()->environment('production'))) {
             return ApiResponse::error('Demo authentication is disabled in this environment.', [], 403, 'DEMO_LOGIN_DISABLED');
         }
 
@@ -80,7 +80,23 @@ class AuthApiController
 
         $role = $validated['role'];
         $portal = strtolower(trim((string) ($validated['portal'] ?? '')));
-        $globalEnabled = filter_var(Setting::getValue('demo_login_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
+
+        if (app()->environment('production') && in_array($role, ['admin', 'super_admin'], true)) {
+            AuditLogger::log('auth.demo_login_blocked', 'Security', null, [], [
+                'role' => $role,
+                'reason' => 'privileged_role_in_production',
+            ]);
+
+            return ApiResponse::error(
+                'Demo authentication is disabled for privileged portals in production.',
+                [],
+                403,
+                'DEMO_LOGIN_DISABLED'
+            );
+        }
+
+        $defaultFlag = app()->environment('production') ? '0' : '1';
+        $globalEnabled = filter_var(Setting::getValue('demo_login_enabled', $defaultFlag), FILTER_VALIDATE_BOOLEAN);
         $roleEnabled = filter_var(Setting::getValue("demo_login_{$role}_enabled", $globalEnabled ? '1' : '0'), FILTER_VALIDATE_BOOLEAN);
 
         if (! $roleEnabled) {

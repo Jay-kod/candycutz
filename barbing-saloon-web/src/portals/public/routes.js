@@ -42,8 +42,8 @@ export default [
 	},
 	{ path: '/cookies', name: 'cookie-preferences', component: () => import('../../modules/public/pages/CookiePreferencesPage.vue'), meta: { public: true } },
 	{ path: '/account-deletion', name: 'account-deletion', component: () => import('../../modules/public/pages/AccountDeletionPage.vue'), meta: { public: true } },
-	{ path: '/payment', name: 'payment-page', component: () => import('@/features/payment/pages/PaymentModalPage.vue'), meta: { public: true } },
-	{ path: '/payment/:appointmentId', name: 'payment-page-appointment', component: () => import('@/features/payment/pages/PaymentModalPage.vue'), meta: { public: true } },
+	{ path: '/payment', name: 'payment-page', component: () => import('@/features/payment/pages/PaymentModalPage.vue'), meta: { requiresAuth: true, roles: ['customer', 'admin', 'super_admin'] } },
+	{ path: '/payment/:appointmentId', name: 'payment-page-appointment', component: () => import('@/features/payment/pages/PaymentModalPage.vue'), meta: { requiresAuth: true, roles: ['customer', 'admin', 'super_admin'] } },
 
 	// Error pages
 	{ path: '/403', name: 'forbidden', component: () => import('../../modules/public/pages/ForbiddenPage.vue'), meta: { public: true } },
