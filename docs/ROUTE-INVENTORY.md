@@ -1,113 +1,89 @@
-# CandyCutz — Comprehensive Route Inventory
+# CandyCutz — Route Inventory Summary
 
-**Mount Base:** `/api/v1/*`  
-**Total Routes:** 318 Registered Routes  
-**Authority:** `ARCHITECTURE.md` §2
+**Mount Base:** `/api/v1/*` (`459` registered routes verified via `artisan route:list --path=api/v1`)  
+**Machine-Readable OpenAPI Spec:** [`openapi.json`](./openapi.json) · **Full Generated Reference:** [`API.md`](./API.md)  
+**Authority:** [`ARCHITECTURE.md` §2](../ARCHITECTURE.md)
 
----
-
-## 1. Authentication Routes (`routes/api/v1/auth.php`)
-
-| Method | Endpoint | Handler | Middleware | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/login` | `AuthApiController@login` | `throttle:auth-sensitive` | Credential login returning Sanctum token or SPA cookie |
-| `POST` | `/api/v1/auth/register` | `AuthApiController@register` | `throttle:auth-sensitive` | Customer self-registration with OTP dispatch |
-| `POST` | `/api/v1/auth/forgot-password` | `AuthApiController@forgotPassword` | `throttle:auth-sensitive` | Password reset link request |
-| `POST` | `/api/v1/auth/reset-password` | `AuthApiController@resetPassword` | `throttle:auth-sensitive` | Tokenized password reset |
-| `POST` | `/api/v1/auth/social-login` | `AuthApiController@socialLogin` | None | Google OAuth social login |
-| `GET` | `/api/v1/auth/email/verify/{id}/{hash}` | `AuthApiController@verifyEmail` | `signed`, `throttle:6,1` | Email address cryptographic verification |
-| `POST` | `/api/v1/auth/logout` | `AuthApiController@logout` | `auth:sanctum` | Revoke current user Sanctum access token |
-| `POST` | `/api/v1/auth/logout-all` | `AuthApiController@logoutAll` | `auth:sanctum` | Revoke all active user tokens |
-| `POST` | `/api/v1/auth/change-password` | `AuthApiController@changePassword` | `auth:sanctum` | Change password for authenticated session |
-| `GET` | `/api/v1/auth/me` | `AuthApiController@me` | `auth:sanctum` | Return current authenticated user profile & role |
+Routes are partitioned across seven versioned files in `barbing-saloon-api/routes/api/v1/`:
+`auth.php`, `catalogue.php`, `booking.php`, `payments.php`, `account.php`, `admin.php`, `consent.php`.
 
 ---
 
-## 2. Public & Catalogue Routes (`routes/api/v1/catalogue.php`)
+## 1. Authentication & Security (`auth.php`)
 
-| Method | Endpoint | Handler | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/services` | `ServiceApiController@index` | List available grooming services |
-| `GET` | `/api/v1/service-categories` | `ServiceApiController@categories` | List active service categories |
-| `GET` | `/api/v1/services/{idOrSlug}` | `ServiceApiController@show` | Retrieve service details |
-| `GET` | `/api/v1/barbers` | `BarberApiController@index` | List active barbers with ratings |
-| `GET` | `/api/v1/barbers/{id}` | `BarberApiController@show` | Barber profile with portfolio lookbook |
-| `GET` | `/api/v1/gallery` | `GalleryApiController@index` | Public gallery lookbook images |
-| `GET` | `/api/v1/testimonials` | `TestimonialApiController@index` | Approved customer testimonials |
-| `GET` | `/api/v1/blog` | `BlogApiController@index` | Published blog articles |
-| `GET` | `/api/v1/blog/{slug}` | `BlogApiController@show` | Read full blog article |
-| `GET` | `/api/v1/settings` | `PublicApiController@settings` | Public website brand & hero settings |
-| `GET` | `/api/v1/working-hours` | `PublicApiController@workingHours` | Shop operating hours |
-| `GET` | `/api/v1/available-slots` | `PublicApiController@availableSlots` | Booking slot engine |
+| Method | Endpoint | Handler | Middleware | Notes |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/login` | `AuthApiController@login` | `throttle:auth-sensitive` | Issues Sanctum token or stateful SPA cookie |
+| `POST` | `/api/v1/auth/verify-2fa` | `AdminSecurityApiController@verifyLogin2fa` | `throttle:auth-sensitive` | Completes login 2FA challenge |
+| `POST` | `/api/v1/auth/register` | `AuthApiController@register` | `throttle:auth-sensitive` | Registration + immediate welcome notification |
+| `POST` | `/api/v1/auth/forgot-password` | `AuthApiController@forgotPassword` | `throttle:auth-sensitive` | Dispatches reset URL targeting `FRONTEND_URL` |
+| `POST` | `/api/v1/auth/reset-password` | `AuthApiController@resetPassword` | `throttle:auth-sensitive` | Consumes password reset token |
+| `POST` | `/api/v1/auth/social-login` | `AuthApiController@socialLogin` | — | Google / Apple OAuth token verification |
+| `POST` | `/api/v1/auth/step-up/request-otp` | `AdminSecurityApiController@requestStepUpOtp` | `auth:sanctum` | Dispatches email Step-Up OTP |
+| `POST` | `/api/v1/auth/step-up/verify` | `AdminSecurityApiController@verifyStepUp` | `auth:sanctum` | Issues short-lived `X-Step-Up-Token` |
+| `POST` | `/api/v1/auth/logout` | `AuthApiController@logout` | `auth:sanctum` | Revokes only the active Sanctum token |
+| `GET` | `/api/v1/auth/me` | `AuthApiController@me` | `auth:sanctum` | Authenticated user identity, role & theme/preferences |
 
 ---
 
-## 3. Customer Portal Routes (`routes/api/v1/account.php`)
+## 2. Public Catalogue, Booking & Webhooks (`catalogue.php`, `booking.php`, `payments.php`, `consent.php`)
 
-| Method | Endpoint | Handler | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/customer/dashboard` | `AccountApiController@dashboard` | Customer dashboard metrics, upcoming appointments |
-| `GET` | `/api/v1/customer/profile` | `AccountApiController@profile` | Customer personal profile |
-| `POST` | `/api/v1/customer/profile` | `AccountApiController@updateProfile` | Update personal profile |
-| `GET` | `/api/v1/customer/my-codes` | `AccountApiController@myCodes` | Active appointment verification codes |
-| `GET` | `/api/v1/customer/bookings` | `AppointmentApiController@index` | Customer appointment history |
-| `POST` | `/api/v1/customer/bookings` | `AppointmentApiController@store` | Create new appointment booking |
-| `PATCH` | `/api/v1/customer/bookings/{id}/cancel`| `AppointmentApiController@cancel` | Cancel customer appointment |
-| `GET` | `/api/v1/customer/wishlist` | `WishlistApiController@index` | Customer saved styles |
-| `POST` | `/api/v1/customer/wishlist` | `WishlistApiController@store` | Add service/style to wishlist |
-| `GET` | `/api/v1/customer/notifications`| `NotificationController@index` | In-app customer notifications |
+| Method | Endpoint | Notes |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | Live DB, storage, and service readiness probe |
+| `GET` | `/api/v1/services` · `/api/v1/service-categories` · `/api/v1/services/{idOrSlug}` | Cached (`PublicCacheHeaders`) service catalog |
+| `GET` | `/api/v1/barbers` · `/api/v1/barbers/{id}` | Public barber profiles, ratings & lookbooks |
+| `GET` | `/api/v1/available-slots` · `/api/v1/working-hours` | Authoritative server-side booking availability |
+| `GET` | `/api/v1/settings` · `/api/v1/testimonials` · `/api/v1/blog` · `/api/v1/gallery` | Hero CMS, approved reviews, published posts, lookbook |
+| `POST` | `/api/v1/webhooks/paystack` | HMAC-SHA512 verified Paystack webhook receiver |
+| `GET/POST` | `/api/v1/consent/*` | Cookie & privacy consent recording |
 
 ---
 
-## 4. Barber Portal Routes (`routes/api/v1/account.php`)
+## 3. Customer Portal (`account.php`, `booking.php`, `payments.php`)
 
-| Method | Endpoint | Handler | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/barber/dashboard` | `BarberApiController@dashboard` | Barber chair metrics, today's queue |
-| `GET` | `/api/v1/barber/appointments`| `AppointmentApiController@index` | Barber appointment schedule |
-| `PATCH`| `/api/v1/barber/my-status` | `BarberApiController@updateMyStatus`| Toggle chair status (available/busy) |
-| `PATCH`| `/api/v1/barber/appointments/{id}/complete` | `AppointmentApiController@complete` | Mark appointment completed |
-| `PATCH`| `/api/v1/barber/appointments/{id}/no-show` | `AppointmentApiController@noShow` | Mark client as no-show |
-| `POST` | `/api/v1/barber/appointments/walk-in` | `AppointmentApiController@storeWalkIn`| Add walk-in client to chair |
-| `GET` | `/api/v1/barber/schedule` | `BarberApiController@schedule` | Weekly working shift hours |
-| `PUT` | `/api/v1/barber/schedule` | `BarberApiController@updateSchedule`| Save working hours |
+Guard: `auth:sanctum`, `check.role:customer` (or authorized self-scoped routes)
+- `GET /api/v1/customer/dashboard` · `GET /api/v1/customer/analytics` · `GET/POST /api/v1/customer/profile`
+- `GET/POST /api/v1/customer/bookings` · `PATCH /api/v1/customer/bookings/{id}/cancel` · `GET /api/v1/customer/my-codes`
+- `GET/POST /api/v1/customer/notifications` · SSE / cursor notification feeds & preferences
+- Payment checkout initialization, Paystack verification, manual receipt upload, and refund request submission
 
 ---
 
-## 5. Admin Portal Routes (`routes/api/v1/admin.php`)
+## 4. Barber Portal (`account.php`, `booking.php`)
 
-| Method | Endpoint | Handler | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/admin/dashboard` | `AdminApiController@dashboard` | Shop KPI stats, revenue, booking trends |
-| `GET` | `/api/v1/admin/appointments` | `AppointmentApiController@index` | Master appointment registry |
-| `POST` | `/api/v1/admin/appointments` | `AppointmentApiController@store` | Admin manual appointment dispatch |
-| `POST` | `/api/v1/admin/appointments/walk-in` | `AppointmentApiController@storeWalkIn`| Create walk-in appointment |
-| `PATCH`| `/api/v1/admin/appointments/{id}/approve` | `AppointmentApiController@approve` | Approve pending appointment |
-| `GET` | `/api/v1/admin/customers` | `AdminApiController@customers` | Customer CRM list with active/status |
-| `POST` | `/api/v1/admin/customers` | `AdminApiController@storeCustomer` | Admin create customer |
-| `PUT` | `/api/v1/admin/customers/{id}` | `AdminApiController@updateCustomer`| Update customer details |
-| `PATCH`| `/api/v1/admin/customers/{id}/status` | `AdminApiController@updateCustomerStatus` | Suspend or activate customer |
-| `POST` | `/api/v1/admin/customers/{id}/reset-password` | `AdminApiController@resetCustomerPassword` | Reset customer password |
-| `DELETE`| `/api/v1/admin/customers/{id}`| `AdminApiController@deleteCustomer`| Soft-delete customer |
-| `GET` | `/api/v1/admin/barbers` | `BarberApiController@index` | Admin barber roster |
-| `POST` | `/api/v1/admin/barbers` | `BarberApiController@store` | Create new barber |
-| `GET` | `/api/v1/admin/payments` | `AdminPaymentApiController@index` | Payment verification queue |
-| `POST` | `/api/v1/admin/payments/{id}/verify` | `AdminPaymentApiController@verifyPayment` | Verify bank transfer receipt |
-| `POST` | `/api/v1/admin/payments/{id}/reassign-barber`| `AdminPaymentApiController@reassignBarber` | Reassign appointment barber |
-| `GET` | `/api/v1/admin/reports` | `AdminApiController@reports` | Generate financial report |
-| `GET` | `/api/v1/admin/system/health/detail` | `SystemHealthApiController@healthDetail` | Check DB, Redis, Cache status |
+Guard: `auth:sanctum`, `check.role:barber,admin,super_admin`
+- `GET /api/v1/barber/dashboard` · `GET /api/v1/barber/analytics` · `GET /api/v1/barber/reports`
+- `GET /api/v1/barber/appointments` · `PATCH /api/v1/barber/appointments/{id}/complete` · `/no-show`
+- `GET /api/v1/barber/appointments/walk-in/next-ticket` · `POST /api/v1/barber/appointments/walk-in` (daily counter ticket + immediate ledger integration)
+- `GET/PUT /api/v1/barber/schedule` · `PATCH /api/v1/barber/my-status` · `GET/POST /api/v1/barber/profile`
 
 ---
 
-## 6. Super Admin Portal Routes (`routes/api/v1/admin.php`)
+## 5. Admin Operations & Finance (`admin.php`)
 
-| Method | Endpoint | Handler | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/superadmin/dashboard`| `SuperAdminApiController@dashboard`| High-level platform governance |
-| `GET` | `/api/v1/superadmin/users` | `SuperAdminApiController@users` | Global user directory (all roles) |
-| `POST` | `/api/v1/superadmin/users` | `SuperAdminApiController@storeUser`| Provision admin or staff user |
-| `PATCH`| `/api/v1/superadmin/users/{user}/activate` | `SuperAdminApiController@activateUser` | Activate user account |
-| `PATCH`| `/api/v1/superadmin/users/{user}/deactivate` | `SuperAdminApiController@deactivateUser` | Deactivate user account |
-| `GET` | `/api/v1/superadmin/audit-logs`| `SuperAdminApiController@auditLogs`| System audit trail |
-| `GET` | `/api/v1/superadmin/settings` | `SuperAdminApiController@settings` | Platform global configuration |
+Guard: `auth:sanctum`, `check.role:admin,super_admin` (+ `step.up` on sensitive mutations)
+- `GET /api/v1/admin/dashboard` · `GET /api/v1/admin/analytics` · `GET /api/v1/admin/reports` · `POST /api/v1/admin/reports/log`
+- `GET/POST /api/v1/admin/appointments` · `GET/POST /api/v1/admin/appointments/walk-in*` · `PATCH .../approve`
+- Full CRUD & moderation across barbers, customers, services, service categories, gallery, testimonials, blog, settings, facilities
+- `GET /api/v1/admin/payments` · `POST /api/v1/admin/payments/{id}/verify` · `/reassign-barber` · `/sync-paystack` · issue-gated refunds (`step.up`)
+- `GET /api/v1/admin/security/status` · `GET /api/v1/admin/system/health/detail` · circuit breaker resets & dead-letter failed jobs
+- `GET /api/v1/admin/notifications/analytics` · email console test/broadcast endpoints
 
+---
+
+## 6. Super Admin Governance & Railway Monitor (`admin.php`)
+
+Guard: `auth:sanctum`, `check.role:super_admin`
+- `GET /api/v1/superadmin/dashboard` · `GET/POST /api/v1/superadmin/users` · `PATCH .../activate` · `/deactivate`
+- `GET /api/v1/superadmin/audit-logs` · `GET /api/v1/superadmin/settings`
+- **Railway Monitor** (available under both `/api/v1/superadmin/railway/*` and `/api/v1/super-admin/railway/*`):
+  - `GET .../overview` · `GET .../metrics` (`throttle:30,1`) · `POST .../probe` (`throttle:20,1`)
+  - `GET .../deployments/{deploymentId}/logs` (`throttle:30,1`) · `POST .../test-connection` (`throttle:15,1`)
+  - `POST .../deployments/{deploymentId}/restart` (`throttle:10,1`, `step.up`)
+  - `POST .../services/{serviceId}/redeploy` (`throttle:10,1`, `step.up`)
+  - `POST .../settings` (`step.up`)
+- **Secure Documentation Vault** (available under `/api/v1/superadmin/docs*` and `/api/v1/super-admin/docs*`, emitting `no-store` + `X-Robots-Tag: noindex, nofollow`):
+  - `GET .../docs` (`throttle:60,1`) — searchable 14-document catalog & category index
+  - `GET .../docs/openapi` (`throttle:30,1`) — authenticated OpenAPI `3.0.3` JSON download
+  - `GET .../docs/{slug}` (`throttle:60,1`) — rendered HTML, headings TOC, and raw markdown

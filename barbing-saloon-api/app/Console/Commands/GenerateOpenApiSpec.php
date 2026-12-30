@@ -52,21 +52,21 @@ class GenerateOpenApiSpec extends Command
             @mkdir($docsDir, 0755, true);
         }
 
-        $publicDir = public_path();
-        if (! is_dir($publicDir)) {
-            @mkdir($publicDir, 0755, true);
+        $resourcesDocsDir = resource_path('docs');
+        if (! is_dir($resourcesDocsDir)) {
+            @mkdir($resourcesDocsDir, 0755, true);
         }
 
-        // 1. Write docs/openapi.json
+        // 1. Write docs/openapi.json (never write OpenAPI publicly into public/)
         $jsonPath = $docsDir.'/openapi.json';
         $jsonContent = json_encode($openApi, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         file_put_contents($jsonPath, $jsonContent);
         $this->info("Generated: {$jsonPath}");
 
-        // 2. Write barbing-saloon-api/public/openapi.json
-        $publicJsonPath = $publicDir.'/openapi.json';
-        file_put_contents($publicJsonPath, $jsonContent);
-        $this->info("Generated: {$publicJsonPath}");
+        // 2. Write resources/docs/openapi.json for authenticated Super Admin delivery
+        $bundledJsonPath = $resourcesDocsDir.'/openapi.json';
+        file_put_contents($bundledJsonPath, $jsonContent);
+        $this->info("Generated: {$bundledJsonPath}");
 
         // 3. Generate docs/API.md
         $markdownPath = $docsDir.'/API.md';

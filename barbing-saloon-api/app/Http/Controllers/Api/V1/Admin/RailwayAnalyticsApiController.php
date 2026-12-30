@@ -21,6 +21,65 @@ class RailwayAnalyticsApiController
         );
     }
 
+    public function metrics(Request $request, RailwayAnalyticsService $service): JsonResponse
+    {
+        $validated = $request->validate([
+            'range' => 'nullable|string|in:1h,6h,24h,7d',
+            'service_id' => 'nullable|string|max:80',
+            'force' => 'nullable|boolean',
+        ]);
+
+        try {
+            $metrics = $service->getMetrics(
+                range: (string) ($validated['range'] ?? '24h'),
+                serviceId: isset($validated['service_id']) ? (string) $validated['service_id'] : null,
+                forceRefresh: (bool) ($validated['force'] ?? false),
+            );
+
+            return ApiResponse::success($metrics, 'Railway time-series metrics retrieved.');
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), [], 422, 'VALIDATION_FAILED');
+        } catch (Throwable $e) {
+            return ApiResponse::error($e->getMessage(), [], 502, 'RAILWAY_METRICS_UNAVAILABLE');
+        }
+    }
+
+    public function probe(RailwayAnalyticsService $service): JsonResponse
+    {
+        return ApiResponse::success(
+            $service->probePublicServices(),
+            'Railway public service probes completed.'
+        );
+    }
+
+    public function restartDeployment(string $deploymentId, RailwayAnalyticsService $service): JsonResponse
+    {
+        try {
+            return ApiResponse::success(
+                $service->restartDeployment($deploymentId),
+                'Railway deployment restart requested.'
+            );
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), [], 422, 'VALIDATION_FAILED');
+        } catch (Throwable $e) {
+            return ApiResponse::error($e->getMessage(), [], 502, 'RAILWAY_ACTION_FAILED');
+        }
+    }
+
+    public function redeployService(string $serviceId, RailwayAnalyticsService $service): JsonResponse
+    {
+        try {
+            return ApiResponse::success(
+                $service->redeployService($serviceId),
+                'Railway service redeploy triggered.'
+            );
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), [], 422, 'VALIDATION_FAILED');
+        } catch (Throwable $e) {
+            return ApiResponse::error($e->getMessage(), [], 502, 'RAILWAY_ACTION_FAILED');
+        }
+    }
+
     public function deploymentLogs(Request $request, string $deploymentId, RailwayAnalyticsService $service): JsonResponse
     {
         $validated = $request->validate([

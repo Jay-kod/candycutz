@@ -19,7 +19,7 @@
           :refreshing="refreshing"
           :auto-refresh="autoRefresh"
           :show-config="showConfig || !overview.configured"
-          @refresh="fetchOverview(true)"
+          @refresh="refreshAll"
           @toggle-auto-refresh="autoRefresh = !autoRefresh"
           @toggle-config="showConfig = !showConfig"
         />
@@ -60,9 +60,30 @@
             :usage="overview.usage || {}"
           />
 
+          <RailwayMetricsCharts
+            :metrics="metricsData"
+            :services="overview.services || []"
+            :range="metricsRange"
+            :service-id="metricsServiceId"
+            :loading="loadingMetrics"
+            @change-range="changeMetricsRange"
+            @change-service="changeMetricsService"
+          />
+
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start">
+            <RailwayVolumesCard :volumes="overview.volumes || []" />
+            <RailwayServiceCostBreakdown :service-usage="overview.service_usage || []" />
+          </div>
+
           <RailwayServicesGrid
             :services="overview.services || []"
+            :probes-by-service="probesByService"
+            :probing="probingServices"
+            :busy-service-key="busyServiceKey"
             @view-logs="openLogs"
+            @probe-services="handleProbeServices"
+            @restart-deployment="handleRestartDeployment"
+            @redeploy-service="handleRedeployService"
           />
 
           <RailwayDeploymentsList
@@ -82,7 +103,7 @@
         </p>
         <button
           type="button"
-          @click="fetchOverview(true)"
+          @click="refreshAll"
           class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500 cursor-pointer"
         >
           Retry Railway Sync
@@ -99,6 +120,7 @@
         :error="logsModal.error"
         @close="logsModal.open = false"
         @switch-type="switchLogType"
+        @refresh="refreshCurrentLogs"
       />
     </div>
   </SuperAdminLayout>
@@ -109,14 +131,19 @@ import { onMounted, onUnmounted, reactive, ref } from 'vue';
 import SuperAdminLayout from '@/portals/superadmin/layouts/SuperAdminLayout.vue';
 import { superadminApi } from '@/shared/api/old_superadminApi';
 import { useToast } from '@/core/composables/useToast';
+import { useConfirm } from '@/core/composables/useConfirm';
 import RailwayHeader from '../components/railway/RailwayHeader.vue';
 import RailwayConfigPanel from '../components/railway/RailwayConfigPanel.vue';
 import RailwayUsageSummary from '../components/railway/RailwayUsageSummary.vue';
+import RailwayMetricsCharts from '../components/railway/RailwayMetricsCharts.vue';
+import RailwayVolumesCard from '../components/railway/RailwayVolumesCard.vue';
+import RailwayServiceCostBreakdown from '../components/railway/RailwayServiceCostBreakdown.vue';
 import RailwayServicesGrid from '../components/railway/RailwayServicesGrid.vue';
 import RailwayDeploymentsList from '../components/railway/RailwayDeploymentsList.vue';
 import RailwayLogsModal from '../components/railway/RailwayLogsModal.vue';
 
 const toast = useToast();
+const { confirm } = useConfirm();
 
 const overview = ref(null);
 const loading = ref(true);
@@ -126,6 +153,15 @@ const showConfig = ref(false);
 const autoRefresh = ref(true);
 const savingConfig = ref(false);
 const testingConnection = ref(false);
+
+const metricsData = ref(null);
+const metricsRange = ref('24h');
+const metricsServiceId = ref(null);
+const loadingMetrics = ref(false);
+
+const probesByService = reactive({});
+const probingServices = ref(false);
+const busyServiceKey = ref('');
 
 const logsModal = reactive({
   open: false,
@@ -138,8 +174,12 @@ const logsModal = reactive({
 });
 
 let pollTimer = null;
+let lastOverviewAt = 0;
+let metricsRequestSeq = 0;
+let logsRequestSeq = 0;
 
 async function fetchOverview(force = false) {
+  if (!force && (refreshing.value || (loading.value && overview.value))) return;
   if (overview.value) {
     refreshing.value = true;
   } else {
@@ -150,6 +190,10 @@ async function fetchOverview(force = false) {
   try {
     const res = await superadminApi.railwayOverview(force ? { force: 1 } : {});
     overview.value = res.data?.data || res.data;
+    lastOverviewAt = Date.now();
+    if (overview.value?.configured && overview.value?.connected && !metricsData.value) {
+      fetchMetrics(false);
+    }
   } catch (err) {
     const msg = err?.response?.data?.message || 'Unable to load Railway telemetry.';
     loadError.value = msg;
@@ -162,12 +206,51 @@ async function fetchOverview(force = false) {
   }
 }
 
+async function fetchMetrics(force = false) {
+  const reqId = ++metricsRequestSeq;
+  loadingMetrics.value = true;
+  try {
+    const params = { range: metricsRange.value };
+    if (metricsServiceId.value) params.service_id = metricsServiceId.value;
+    if (force) params.force = 1;
+    const res = await superadminApi.railwayMetrics(params);
+    if (reqId !== metricsRequestSeq) return;
+    metricsData.value = res.data?.data || res.data;
+  } catch (err) {
+    if (reqId === metricsRequestSeq && force) {
+      toast.error(err?.response?.data?.message || 'Unable to refresh Railway time-series metrics.');
+    }
+  } finally {
+    if (reqId === metricsRequestSeq) {
+      loadingMetrics.value = false;
+    }
+  }
+}
+
+function refreshAll() {
+  fetchOverview(true);
+  if (overview.value?.configured && overview.value?.connected) {
+    fetchMetrics(true);
+  }
+}
+
+function changeMetricsRange(nextRange) {
+  metricsRange.value = nextRange;
+  fetchMetrics(false);
+}
+
+function changeMetricsService(nextServiceId) {
+  metricsServiceId.value = nextServiceId || null;
+  fetchMetrics(false);
+}
+
 async function handleSaveConfig(payload) {
   savingConfig.value = true;
   try {
     await superadminApi.saveRailwaySettings(payload);
     toast.success('Railway monitoring settings saved.');
     showConfig.value = false;
+    metricsData.value = null;
     await fetchOverview(true);
   } catch (err) {
     toast.error(err?.response?.data?.message || 'Failed to save Railway settings.');
@@ -193,7 +276,68 @@ async function handleTestConnection() {
   }
 }
 
+async function handleProbeServices() {
+  probingServices.value = true;
+  try {
+    const res = await superadminApi.railwayProbe();
+    const probes = res.data?.data?.probes || [];
+    for (const p of probes) {
+      if (p.service_id) {
+        probesByService[p.service_id] = p;
+      }
+    }
+    toast.success(`Checked ${probes.length} public endpoint(s).`);
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Endpoint health probe failed.');
+  } finally {
+    probingServices.value = false;
+  }
+}
+
+async function handleRestartDeployment({ id, serviceName }) {
+  const accepted = await confirm({
+    title: `Restart ${serviceName || 'deployment'}?`,
+    message: 'This gracefully restarts the running container for this deployment.',
+    confirmText: 'Restart Container',
+    variant: 'warning',
+  });
+  if (!accepted) return;
+
+  busyServiceKey.value = `restart:${id}`;
+  try {
+    await superadminApi.railwayRestartDeployment(id);
+    toast.success(`Restart requested for ${serviceName || 'deployment'}.`);
+    await fetchOverview(true);
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Failed to restart deployment.');
+  } finally {
+    busyServiceKey.value = '';
+  }
+}
+
+async function handleRedeployService({ id, serviceName }) {
+  const accepted = await confirm({
+    title: `Redeploy ${serviceName || 'service'}?`,
+    message: 'This triggers a fresh Railway deployment for this service.',
+    confirmText: 'Trigger Redeploy',
+    variant: 'danger',
+  });
+  if (!accepted) return;
+
+  busyServiceKey.value = `redeploy:${id}`;
+  try {
+    await superadminApi.railwayRedeployService(id);
+    toast.success(`Redeploy triggered for ${serviceName || 'service'}.`);
+    await fetchOverview(true);
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'Failed to redeploy service.');
+  } finally {
+    busyServiceKey.value = '';
+  }
+}
+
 async function openLogs({ id, serviceName, type = 'runtime' }) {
+  const reqId = ++logsRequestSeq;
   logsModal.open = true;
   logsModal.deploymentId = id;
   logsModal.serviceName = serviceName || '';
@@ -204,11 +348,15 @@ async function openLogs({ id, serviceName, type = 'runtime' }) {
 
   try {
     const res = await superadminApi.railwayDeploymentLogs(id, { type, limit: 150 });
+    if (reqId !== logsRequestSeq) return;
     logsModal.logs = res.data?.data?.logs || [];
   } catch (err) {
+    if (reqId !== logsRequestSeq) return;
     logsModal.error = err?.response?.data?.message || 'Unable to load logs for this deployment.';
   } finally {
-    logsModal.loading = false;
+    if (reqId === logsRequestSeq) {
+      logsModal.loading = false;
+    }
   }
 }
 
@@ -217,10 +365,16 @@ function switchLogType(nextType) {
   openLogs({ id: logsModal.deploymentId, serviceName: logsModal.serviceName, type: nextType });
 }
 
+function refreshCurrentLogs() {
+  if (!logsModal.deploymentId) return;
+  openLogs({ id: logsModal.deploymentId, serviceName: logsModal.serviceName, type: logsModal.logType });
+}
+
 function handleVisibility() {
-  if (typeof document !== 'undefined' && document.visibilityState === 'visible' && autoRefresh.value && !refreshing.value) {
-    fetchOverview(false);
-  }
+  if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+  if (!autoRefresh.value || refreshing.value) return;
+  if (Date.now() - lastOverviewAt < 30000) return;
+  fetchOverview(false);
 }
 
 onMounted(() => {

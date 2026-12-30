@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\AnimationApiController;
 use App\Http\Controllers\Api\V1\Admin\AppManagementApiController;
 use App\Http\Controllers\Api\V1\Admin\ConsentAdminApiController;
+use App\Http\Controllers\Api\V1\Admin\DocumentationApiController;
 use App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController;
 use App\Http\Controllers\Api\V1\Admin\SuperAdminOperationsApiController;
 use App\Http\Controllers\Api\V1\Admin\SystemBackupApiController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\V1\GalleryApiController;
 use App\Http\Controllers\Api\V1\GateApiController;
 use App\Http\Controllers\Api\V1\NoShowApiController;
 use App\Http\Controllers\Api\V1\NotificationApiController;
+use App\Http\Controllers\Api\V1\PaymentApiController;
 use App\Http\Controllers\Api\V1\RefundApiController;
 use App\Http\Controllers\Api\V1\SuperAdminApiController;
 use App\Http\Controllers\Api\V1\TestimonialApiController;
@@ -79,7 +81,7 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     Route::post('/admin/appointments', [AppointmentApiController::class, 'store']);
     Route::get('/admin/appointments/walk-in/next-ticket', [AppointmentApiController::class, 'walkInNextTicket']);
     Route::post('/admin/appointments/walk-in', [AppointmentApiController::class, 'storeWalkIn']);
-    Route::post('/admin/appointments/{id}/collect-payment', [\App\Http\Controllers\Api\V1\PaymentApiController::class, 'collectPaymentAtVenue'])->whereNumber('id');
+    Route::post('/admin/appointments/{id}/collect-payment', [PaymentApiController::class, 'collectPaymentAtVenue'])->whereNumber('id');
     Route::get('/admin/appointments/{id}', [AppointmentApiController::class, 'show'])->whereNumber('id');
     Route::match(['post', 'patch'], '/admin/appointments/{id}/cancel', [AppointmentApiController::class, 'cancel'])->whereNumber('id');
     Route::patch('/admin/appointments/{id}/status', [AppointmentApiController::class, 'updateStatus'])->whereNumber('id');
@@ -214,9 +216,16 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     Route::get('/super-admin/operations', [SuperAdminOperationsApiController::class, 'index']);
     Route::post('/super-admin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate'])->middleware('throttle:30,1');
     Route::get('/super-admin/railway/overview', [RailwayAnalyticsApiController::class, 'overview']);
+    Route::get('/super-admin/railway/metrics', [RailwayAnalyticsApiController::class, 'metrics'])->middleware('throttle:30,1');
+    Route::post('/super-admin/railway/probe', [RailwayAnalyticsApiController::class, 'probe'])->middleware('throttle:20,1');
+    Route::post('/super-admin/railway/deployments/{deploymentId}/restart', [RailwayAnalyticsApiController::class, 'restartDeployment'])->middleware(['throttle:10,1', 'step.up']);
+    Route::post('/super-admin/railway/services/{serviceId}/redeploy', [RailwayAnalyticsApiController::class, 'redeployService'])->middleware(['throttle:10,1', 'step.up']);
     Route::get('/super-admin/railway/deployments/{deploymentId}/logs', [RailwayAnalyticsApiController::class, 'deploymentLogs'])->middleware('throttle:30,1');
     Route::post('/super-admin/railway/test-connection', [RailwayAnalyticsApiController::class, 'testConnection'])->middleware('throttle:15,1');
     Route::post('/super-admin/railway/settings', [RailwayAnalyticsApiController::class, 'updateSettings'])->middleware('step.up');
+    Route::get('/super-admin/docs', [DocumentationApiController::class, 'index'])->middleware('throttle:60,1');
+    Route::get('/super-admin/docs/openapi', [DocumentationApiController::class, 'openApi'])->middleware('throttle:30,1');
+    Route::get('/super-admin/docs/{slug}', [DocumentationApiController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1');
 
     // Without hyphen (direct match for /superadmin/* routes)
     Route::get('/superadmin/dashboard', [SuperAdminApiController::class, 'dashboard']);
@@ -233,7 +242,14 @@ Route::middleware(['auth:sanctum', 'check.role:super_admin'])->group(function ()
     Route::get('/superadmin/operations', [SuperAdminOperationsApiController::class, 'index']);
     Route::post('/superadmin/operations/remediate', [SuperAdminOperationsApiController::class, 'remediate'])->middleware('throttle:30,1');
     Route::get('/superadmin/railway/overview', [RailwayAnalyticsApiController::class, 'overview']);
+    Route::get('/superadmin/railway/metrics', [RailwayAnalyticsApiController::class, 'metrics'])->middleware('throttle:30,1');
+    Route::post('/superadmin/railway/probe', [RailwayAnalyticsApiController::class, 'probe'])->middleware('throttle:20,1');
+    Route::post('/superadmin/railway/deployments/{deploymentId}/restart', [RailwayAnalyticsApiController::class, 'restartDeployment'])->middleware(['throttle:10,1', 'step.up']);
+    Route::post('/superadmin/railway/services/{serviceId}/redeploy', [RailwayAnalyticsApiController::class, 'redeployService'])->middleware(['throttle:10,1', 'step.up']);
     Route::get('/superadmin/railway/deployments/{deploymentId}/logs', [RailwayAnalyticsApiController::class, 'deploymentLogs'])->middleware('throttle:30,1');
     Route::post('/superadmin/railway/test-connection', [RailwayAnalyticsApiController::class, 'testConnection'])->middleware('throttle:15,1');
     Route::post('/superadmin/railway/settings', [RailwayAnalyticsApiController::class, 'updateSettings'])->middleware('step.up');
+    Route::get('/superadmin/docs', [DocumentationApiController::class, 'index'])->middleware('throttle:60,1');
+    Route::get('/superadmin/docs/openapi', [DocumentationApiController::class, 'openApi'])->middleware('throttle:30,1');
+    Route::get('/superadmin/docs/{slug}', [DocumentationApiController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1');
 });

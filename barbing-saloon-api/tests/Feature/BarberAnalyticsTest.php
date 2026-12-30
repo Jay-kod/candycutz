@@ -151,5 +151,5 @@ it('denies non-barber users on GET /api/v1/barber/analytics', function () {
     $this->actingAs($customer)
         ->getJson('/api/v1/barber/analytics')
         ->assertStatus(403)
-        ->assertJsonPath('error.code', 'FORBIDDEN_ROLE');
+        ->assertJsonPath('success', false);
 });

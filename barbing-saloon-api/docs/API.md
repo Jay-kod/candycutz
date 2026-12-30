@@ -4,7 +4,7 @@
 
 **Version:** `1.0.0`  
 **Base URL:** `/api/v1`  
-**Generated At:** `2026-12-18 21:52:01 WAT`  
+**Generated At:** `2026-12-30 15:30:26 WAT`  
 **Authority:** [`ARCHITECTURE.md`](../ARCHITECTURE.md) §2 & §10
 
 ---
@@ -153,10 +153,14 @@
 | `POST` | `/api/v1/admin/paystack/settings` | **Admin** | POST Admin/paystack/settings (updatePaystackSettings) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/paystack/test-connection` | **Admin** | POST Admin/paystack/test Connection (testPaystackConnection) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/refunds` | **Admin** | GET Admin/refunds (index) | 🔒 Bearer |
+| `GET` | `/api/v1/admin/refunds/paystack-status` | **Admin** | GET Admin/refunds/paystack Status (paystackStatus) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/refunds/policy` | **Admin** | GET Admin/refunds/policy (policy) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/refunds/policy` | **Admin** | POST Admin/refunds/policy (updatePolicy) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/refunds/sync-paystack` | **Admin** | POST Admin/refunds/sync Paystack (syncAllPaystackRefunds) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/refunds/{id}/complete-manual` | **Admin** | POST Admin/refunds/{id}/complete Manual (completeManual) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/refunds/{id}/decide` | **Admin** | POST Admin/refunds/{id}/decide (decide) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/refunds/{id}/retry-paystack` | **Admin** | POST Admin/refunds/{id}/retry Paystack (retryPaystack) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/refunds/{id}/sync-paystack` | **Admin** | POST Admin/refunds/{id}/sync Paystack (syncPaystackRefund) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/reports` | **Admin** | GET Admin/reports (reports) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/reports/history` | **Admin** | GET Admin/reports/history (reportHistory) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/reports/log` | **Admin** | POST Admin/reports/log (logReportExport) | 🔒 Bearer |
@@ -388,6 +392,19 @@
 | `GET` | `/api/v1/shop/reverse-geocode` | **Catalogue** | GET Shop/reverse Geocode (reverseGeocode) | 🌐 Public |
 | `GET` | `/api/v1/superadmin/audit-logs` | **Catalogue** | GET Superadmin/audit Logs (auditLogs) | 🔒 Bearer |
 | `GET` | `/api/v1/superadmin/dashboard` | **Catalogue** | GET Superadmin/dashboard (dashboard) | 🔒 Bearer |
+| `GET` | `/api/v1/superadmin/docs` | **Catalogue** | GET Superadmin/docs (index) | 🔒 Bearer |
+| `GET` | `/api/v1/superadmin/docs/openapi` | **Catalogue** | GET Superadmin/docs/openapi (openApi) | 🔒 Bearer |
+| `GET` | `/api/v1/superadmin/docs/{slug}` | **Catalogue** | GET Superadmin/docs/{slug} (show) | 🔒 Bearer |
+| `GET` | `/api/v1/superadmin/operations` | **Catalogue** | GET Superadmin/operations (index) | 🔒 Bearer |
+| `POST` | `/api/v1/superadmin/operations/remediate` | **Catalogue** | POST Superadmin/operations/remediate (remediate) | 🔒 Bearer |
+| `GET` | `/api/v1/superadmin/railway/deployments/{deploymentId}/logs` | **Catalogue** | GET Superadmin/railway/deployments/{deploymentId}/logs (deploymentLogs) | 🔒 Bearer |
+| `POST` | `/api/v1/superadmin/railway/deployments/{deploymentId}/restart` | **Catalogue** | POST Superadmin/railway/deployments/{deploymentId}/restart (restartDeployment) | 🔒 Bearer |
+| `GET` | `/api/v1/superadmin/railway/metrics` | **Catalogue** | GET Superadmin/railway/metrics (metrics) | 🔒 Bearer |
+| `GET` | `/api/v1/superadmin/railway/overview` | **Catalogue** | GET Superadmin/railway/overview (overview) | 🔒 Bearer |
+| `POST` | `/api/v1/superadmin/railway/probe` | **Catalogue** | POST Superadmin/railway/probe (probe) | 🔒 Bearer |
+| `POST` | `/api/v1/superadmin/railway/services/{serviceId}/redeploy` | **Catalogue** | POST Superadmin/railway/services/{serviceId}/redeploy (redeployService) | 🔒 Bearer |
+| `POST` | `/api/v1/superadmin/railway/settings` | **Catalogue** | POST Superadmin/railway/settings (updateSettings) | 🔒 Bearer |
+| `POST` | `/api/v1/superadmin/railway/test-connection` | **Catalogue** | POST Superadmin/railway/test Connection (testConnection) | 🔒 Bearer |
 | `GET` | `/api/v1/superadmin/settings` | **Catalogue** | GET Superadmin/settings (settings) | 🔒 Bearer |
 | `POST` | `/api/v1/superadmin/settings` | **Catalogue** | POST Superadmin/settings (updateSettings) | 🔒 Bearer |
 | `GET` | `/api/v1/superadmin/users` | **Catalogue** | GET Superadmin/users (users) | 🔒 Bearer |
@@ -445,20 +462,33 @@
 | `POST` | `/api/v1/auth/step-up/verify` | **Auth** | POST Auth/step Up/verify (verifyStepUp) | 🔒 Bearer |
 | `POST` | `/api/v1/auth/verify-2fa` | **Auth** | POST Auth/verify 2fa (verifyLogin2fa) | 🌐 Public |
 | `GET` | `/api/v1/health` | **System** | GET Health (health) | 🌐 Public |
-| `GET` | `/api/v1/health/ready` | **System** | GET Health/ready (healthDetail) | 🌐 Public |
+| `GET` | `/api/v1/health/ready` | **System** | GET Health/ready (ready) | 🌐 Public |
 | `GET` | `/api/v1/payments/appointments/{appointmentId}/details` | **Payments** | GET Payments/appointments/{appointmentId}/details (paymentDetails) | 🔒 Bearer |
 | `POST` | `/api/v1/payments/appointments/{appointmentId}/receipt` | **Payments** | POST Payments/appointments/{appointmentId}/receipt (uploadReceipt) | 🔒 Bearer |
 | `GET` | `/api/v1/payments/appointments/{appointmentId}/receipt` | **Payments** | GET Payments/appointments/{appointmentId}/receipt (show) | 🔒 Bearer |
 | `GET` | `/api/v1/payments/appointments/{appointmentId}/receipt-url` | **Payments** | GET Payments/appointments/{appointmentId}/receipt Url (signedUrl) | 🔒 Bearer |
 | `POST` | `/api/v1/payments/checkout` | **Payments** | POST Payments/checkout (checkout) | 🔒 Bearer |
-| `GET` | `/api/v1/payments/checkout-data` | **Payments** | GET Payments/checkout Data (checkoutData) | 🌐 Public |
-| `POST` | `/api/v1/payments/confirm-transfer` | **Payments** | POST Payments/confirm Transfer (confirmTransfer) | 🌐 Public |
+| `GET` | `/api/v1/payments/checkout-data` | **Payments** | GET Payments/checkout Data (checkoutData) | 🔒 Bearer |
+| `POST` | `/api/v1/payments/confirm-transfer` | **Payments** | POST Payments/confirm Transfer (confirmTransfer) | 🔒 Bearer |
 | `GET` | `/api/v1/payments/receipts/signed/{appointmentId}` | **Payments** | GET Payments/receipts/signed/{appointmentId} (showSigned) | 🌐 Public |
 | `GET` | `/api/v1/payments/return` | **Payments** | GET Payments/return (returnUrl) | 🌐 Public |
 | `GET` | `/api/v1/payments/webhook` | **Payments** | GET Payments/webhook (returnUrl) | 🌐 Public |
 | `POST` | `/api/v1/payments/webhook` | **Payments** | POST Payments/webhook (handle) | 🌐 Public |
 | `GET` | `/api/v1/super-admin/audit-logs` | **SuperAdmin** | GET Super Admin/audit Logs (auditLogs) | 🔒 Bearer |
 | `GET` | `/api/v1/super-admin/dashboard` | **SuperAdmin** | GET Super Admin/dashboard (dashboard) | 🔒 Bearer |
+| `GET` | `/api/v1/super-admin/docs` | **SuperAdmin** | GET Super Admin/docs (index) | 🔒 Bearer |
+| `GET` | `/api/v1/super-admin/docs/openapi` | **SuperAdmin** | GET Super Admin/docs/openapi (openApi) | 🔒 Bearer |
+| `GET` | `/api/v1/super-admin/docs/{slug}` | **SuperAdmin** | GET Super Admin/docs/{slug} (show) | 🔒 Bearer |
+| `GET` | `/api/v1/super-admin/operations` | **SuperAdmin** | GET Super Admin/operations (index) | 🔒 Bearer |
+| `POST` | `/api/v1/super-admin/operations/remediate` | **SuperAdmin** | POST Super Admin/operations/remediate (remediate) | 🔒 Bearer |
+| `GET` | `/api/v1/super-admin/railway/deployments/{deploymentId}/logs` | **SuperAdmin** | GET Super Admin/railway/deployments/{deploymentId}/logs (deploymentLogs) | 🔒 Bearer |
+| `POST` | `/api/v1/super-admin/railway/deployments/{deploymentId}/restart` | **SuperAdmin** | POST Super Admin/railway/deployments/{deploymentId}/restart (restartDeployment) | 🔒 Bearer |
+| `GET` | `/api/v1/super-admin/railway/metrics` | **SuperAdmin** | GET Super Admin/railway/metrics (metrics) | 🔒 Bearer |
+| `GET` | `/api/v1/super-admin/railway/overview` | **SuperAdmin** | GET Super Admin/railway/overview (overview) | 🔒 Bearer |
+| `POST` | `/api/v1/super-admin/railway/probe` | **SuperAdmin** | POST Super Admin/railway/probe (probe) | 🔒 Bearer |
+| `POST` | `/api/v1/super-admin/railway/services/{serviceId}/redeploy` | **SuperAdmin** | POST Super Admin/railway/services/{serviceId}/redeploy (redeployService) | 🔒 Bearer |
+| `POST` | `/api/v1/super-admin/railway/settings` | **SuperAdmin** | POST Super Admin/railway/settings (updateSettings) | 🔒 Bearer |
+| `POST` | `/api/v1/super-admin/railway/test-connection` | **SuperAdmin** | POST Super Admin/railway/test Connection (testConnection) | 🔒 Bearer |
 | `GET` | `/api/v1/super-admin/settings` | **SuperAdmin** | GET Super Admin/settings (settings) | 🔒 Bearer |
 | `POST` | `/api/v1/super-admin/settings` | **SuperAdmin** | POST Super Admin/settings (updateSettings) | 🔒 Bearer |
 | `GET` | `/api/v1/super-admin/users` | **SuperAdmin** | GET Super Admin/users (users) | 🔒 Bearer |
@@ -3240,6 +3270,24 @@
 
 ---
 
+#### `GET` `/api/v1/admin/refunds/paystack-status`
+
+**Summary:** GET Admin/refunds/paystack Status (paystackStatus)
+
+**Description:** Handles GET request to `/api/v1/admin/refunds/paystack-status` via `App\Http\Controllers\Api\V1\RefundApiController@paystackStatus`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `GET` `/api/v1/admin/refunds/policy`
 
 **Summary:** GET Admin/refunds/policy (policy)
@@ -3263,6 +3311,28 @@
 **Summary:** POST Admin/refunds/policy (updatePolicy)
 
 **Description:** Handles POST request to `/api/v1/admin/refunds/policy` via `App\Http\Controllers\Api\V1\RefundApiController@updatePolicy`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/refunds/sync-paystack`
+
+**Summary:** POST Admin/refunds/sync Paystack (syncAllPaystackRefunds)
+
+**Description:** Handles POST request to `/api/v1/admin/refunds/sync-paystack` via `App\Http\Controllers\Api\V1\RefundApiController@syncAllPaystackRefunds`.
 
 **Authorized Roles:** `admin`, `super_admin`
 
@@ -3313,6 +3383,62 @@
 **Summary:** POST Admin/refunds/{id}/decide (decide)
 
 **Description:** Handles POST request to `/api/v1/admin/refunds/{id}/decide` via `App\Http\Controllers\Api\V1\RefundApiController@decide`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/refunds/{id}/retry-paystack`
+
+**Summary:** POST Admin/refunds/{id}/retry Paystack (retryPaystack)
+
+**Description:** Handles POST request to `/api/v1/admin/refunds/{id}/retry-paystack` via `App\Http\Controllers\Api\V1\RefundApiController@retryPaystack`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `id` | `path` | Yes | `integer` | Identifier for id |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/refunds/{id}/sync-paystack`
+
+**Summary:** POST Admin/refunds/{id}/sync Paystack (syncPaystackRefund)
+
+**Description:** Handles POST request to `/api/v1/admin/refunds/{id}/sync-paystack` via `App\Http\Controllers\Api\V1\RefundApiController@syncPaystackRefund`.
 
 **Authorized Roles:** `admin`, `super_admin`
 
@@ -4322,12 +4448,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/account` via `App\Http\Controllers\Api\V1\BarberApiController@account`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4336,6 +4465,8 @@
 **Summary:** POST Barber/account (updateAccount)
 
 **Description:** Handles POST request to `/api/v1/barber/account` via `App\Http\Controllers\Api\V1\BarberApiController@updateAccount`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -4347,6 +4478,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4356,6 +4488,8 @@
 
 **Description:** Handles PATCH request to `/api/v1/barber/account` via `App\Http\Controllers\Api\V1\BarberApiController@updateAccount`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -4364,6 +4498,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4373,6 +4508,8 @@
 
 **Description:** Handles PUT request to `/api/v1/barber/account` via `App\Http\Controllers\Api\V1\BarberApiController@updateAccount`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -4381,6 +4518,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4390,12 +4528,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/analytics` via `App\Http\Controllers\Api\V1\BarberApiController@analytics`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4405,12 +4546,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/appointments` via `App\Http\Controllers\Api\V1\AppointmentApiController@index`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4460,6 +4604,8 @@
 
 **Description:** Handles PATCH request to `/api/v1/barber/appointments/{id}/approve` via `App\Http\Controllers\Api\V1\AppointmentApiController@approve`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Parameters:**
@@ -4474,6 +4620,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4482,6 +4629,8 @@
 **Summary:** PATCH Barber/appointments/{id}/cancel (cancel)
 
 **Description:** Handles PATCH request to `/api/v1/barber/appointments/{id}/cancel` via `App\Http\Controllers\Api\V1\AppointmentApiController@cancel`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -4497,6 +4646,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4531,6 +4681,8 @@
 
 **Description:** Handles PATCH request to `/api/v1/barber/appointments/{id}/complete` via `App\Http\Controllers\Api\V1\AppointmentApiController@complete`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Parameters:**
@@ -4545,6 +4697,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4553,6 +4706,8 @@
 **Summary:** POST Barber/appointments/{id}/forfeit Deposit (forfeitDeposit)
 
 **Description:** Handles POST request to `/api/v1/barber/appointments/{id}/forfeit-deposit` via `App\Http\Controllers\Api\V1\NoShowApiController@forfeitDeposit`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -4570,6 +4725,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4579,6 +4735,8 @@
 
 **Description:** Handles PATCH request to `/api/v1/barber/appointments/{id}/no-show` via `App\Http\Controllers\Api\V1\AppointmentApiController@noShow`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Parameters:**
@@ -4593,6 +4751,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4602,12 +4761,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/bank-details` via `App\Http\Controllers\Api\V1\AdminApiController@bankDetails`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4617,12 +4779,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/blog` via `App\Http\Controllers\Api\V1\BlogApiController@index`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4632,6 +4797,8 @@
 
 **Description:** Handles POST request to `/api/v1/barber/blog` via `App\Http\Controllers\Api\V1\BlogApiController@store`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -4642,6 +4809,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4651,6 +4819,8 @@
 
 **Description:** Handles POST request to `/api/v1/barber/blog/{id}` via `App\Http\Controllers\Api\V1\BlogApiController@update`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Parameters:**
@@ -4667,6 +4837,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4675,6 +4846,8 @@
 **Summary:** DELETE Barber/blog/{id} (destroy)
 
 **Description:** Handles DELETE request to `/api/v1/barber/blog/{id}` via `App\Http\Controllers\Api\V1\BlogApiController@destroy`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -4688,6 +4861,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4697,12 +4871,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/bookings` via `App\Http\Controllers\Api\V1\AppointmentApiController@index`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4737,6 +4914,8 @@
 
 **Description:** Handles POST request to `/api/v1/barber/bookings/{id}/verify-payment` via `App\Http\Controllers\Api\V1\PaymentApiController@verifyPayment`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Parameters:**
@@ -4753,6 +4932,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4762,12 +4942,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/dashboard` via `App\Http\Controllers\Api\V1\BarberApiController@dashboard`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4777,12 +4960,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/gallery` via `App\Http\Controllers\Api\V1\GalleryApiController@index`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4792,6 +4978,8 @@
 
 **Description:** Handles POST request to `/api/v1/barber/gallery` via `App\Http\Controllers\Api\V1\GalleryApiController@store`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -4802,6 +4990,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4811,6 +5000,8 @@
 
 **Description:** Handles POST request to `/api/v1/barber/gallery/{id}` via `App\Http\Controllers\Api\V1\GalleryApiController@update`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Parameters:**
@@ -4827,6 +5018,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4836,6 +5028,8 @@
 
 **Description:** Handles DELETE request to `/api/v1/barber/gallery/{id}` via `App\Http\Controllers\Api\V1\GalleryApiController@destroy`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Parameters:**
@@ -4848,6 +5042,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4857,6 +5052,8 @@
 
 **Description:** Handles PATCH request to `/api/v1/barber/my-status` via `App\Http\Controllers\Api\V1\BarberApiController@updateMyStatus`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -4865,6 +5062,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4874,12 +5072,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/notifications` via `App\Http\Controllers\Api\V1\NotificationApiController@index`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4888,6 +5089,8 @@
 **Summary:** POST Barber/notifications (store)
 
 **Description:** Handles POST request to `/api/v1/barber/notifications` via `App\Http\Controllers\Api\V1\NotificationApiController@store`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -4899,6 +5102,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4982,12 +5186,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/reviews` via `App\Http\Controllers\Api\V1\TestimonialApiController@barberReviews`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -4997,12 +5204,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/schedule` via `App\Http\Controllers\Api\V1\BarberApiController@schedule`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5012,6 +5222,8 @@
 
 **Description:** Handles PUT request to `/api/v1/barber/schedule` via `App\Http\Controllers\Api\V1\BarberApiController@updateSchedule`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** [`UpdateScheduleRequest`](#componentschemasupdateschedulerequest)
@@ -5020,6 +5232,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5029,12 +5242,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/services` via `App\Http\Controllers\Api\V1\ServiceApiController@index`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5043,6 +5259,8 @@
 **Summary:** POST Barber/services (store)
 
 **Description:** Handles POST request to `/api/v1/barber/services` via `App\Http\Controllers\Api\V1\ServiceApiController@store`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5054,6 +5272,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5062,6 +5281,8 @@
 **Summary:** PUT Barber/services/{id} (update)
 
 **Description:** Handles PUT request to `/api/v1/barber/services/{id}` via `App\Http\Controllers\Api\V1\ServiceApiController@update`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5077,6 +5298,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5085,6 +5307,8 @@
 **Summary:** DELETE Barber/services/{id} (destroy)
 
 **Description:** Handles DELETE request to `/api/v1/barber/services/{id}` via `App\Http\Controllers\Api\V1\ServiceApiController@destroy`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5098,6 +5322,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5107,12 +5332,15 @@
 
 **Description:** Handles GET request to `/api/v1/barber/testimonials` via `App\Http\Controllers\Api\V1\TestimonialApiController@barberReviews`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5156,12 +5384,15 @@
 
 **Description:** Handles GET request to `/api/v1/barbers/account` via `App\Http\Controllers\Api\V1\BarberApiController@account`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5171,6 +5402,8 @@
 
 **Description:** Handles POST request to `/api/v1/barbers/account` via `App\Http\Controllers\Api\V1\BarberApiController@updateAccount`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -5181,6 +5414,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5190,6 +5424,8 @@
 
 **Description:** Handles PUT request to `/api/v1/barbers/account` via `App\Http\Controllers\Api\V1\BarberApiController@updateAccount`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -5198,6 +5434,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5207,6 +5444,8 @@
 
 **Description:** Handles PATCH request to `/api/v1/barbers/account` via `App\Http\Controllers\Api\V1\BarberApiController@updateAccount`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -5215,6 +5454,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5224,6 +5464,8 @@
 
 **Description:** Handles PATCH request to `/api/v1/barbers/account/username` via `App\Http\Controllers\Api\V1\BarberApiController@updateUsername`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -5232,6 +5474,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5241,12 +5484,15 @@
 
 **Description:** Handles GET request to `/api/v1/barbers/analytics` via `App\Http\Controllers\Api\V1\BarberApiController@analytics`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5256,12 +5502,15 @@
 
 **Description:** Handles GET request to `/api/v1/barbers/bank-details` via `App\Http\Controllers\Api\V1\AdminApiController@bankDetails`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5271,12 +5520,15 @@
 
 **Description:** Handles GET request to `/api/v1/barbers/blocked-periods` via `App\Http\Controllers\Api\V1\BarberApiController@blockedPeriods`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5285,6 +5537,8 @@
 **Summary:** POST Barbers/blocked Periods (storeBlockedPeriod)
 
 **Description:** Handles POST request to `/api/v1/barbers/blocked-periods` via `App\Http\Controllers\Api\V1\BarberApiController@storeBlockedPeriod`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5296,6 +5550,7 @@
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5304,6 +5559,8 @@
 **Summary:** DELETE Barbers/blocked Periods/{id} (deleteBlockedPeriod)
 
 **Description:** Handles DELETE request to `/api/v1/barbers/blocked-periods/{id}` via `App\Http\Controllers\Api\V1\BarberApiController@deleteBlockedPeriod`.
+
+**Authorized Roles:** `barber`, `admin`, `super_admin`
 
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
@@ -5317,6 +5574,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5326,6 +5584,8 @@
 
 **Description:** Handles PATCH request to `/api/v1/barbers/chair-status` via `App\Http\Controllers\Api\V1\BarberApiController@updateChairStatus`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** `application/json`
@@ -5334,6 +5594,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5343,12 +5604,15 @@
 
 **Description:** Handles GET request to `/api/v1/barbers/dashboard` via `App\Http\Controllers\Api\V1\BarberApiController@dashboard`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5358,12 +5622,15 @@
 
 **Description:** Handles GET request to `/api/v1/barbers/reviews` via `App\Http\Controllers\Api\V1\TestimonialApiController@barberReviews`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5373,12 +5640,15 @@
 
 **Description:** Handles GET request to `/api/v1/barbers/schedule` via `App\Http\Controllers\Api\V1\BarberApiController@schedule`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5388,6 +5658,8 @@
 
 **Description:** Handles PUT request to `/api/v1/barbers/schedule` via `App\Http\Controllers\Api\V1\BarberApiController@updateSchedule`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Request Body:** [`UpdateScheduleRequest`](#componentschemasupdateschedulerequest)
@@ -5396,6 +5668,7 @@
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -5405,12 +5678,15 @@
 
 **Description:** Handles GET request to `/api/v1/barbers/testimonials` via `App\Http\Controllers\Api\V1\TestimonialApiController@barberReviews`.
 
+**Authorized Roles:** `barber`, `admin`, `super_admin`
+
 **Authentication:** Required (`Authorization: Bearer <token>`)
 
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
 
 ---
 
@@ -7775,6 +8051,288 @@
 
 ---
 
+#### `GET` `/api/v1/superadmin/docs`
+
+**Summary:** GET Superadmin/docs (index)
+
+**Description:** Handles GET request to `/api/v1/superadmin/docs` via `App\Http\Controllers\Api\V1\Admin\DocumentationApiController@index`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/superadmin/docs/openapi`
+
+**Summary:** GET Superadmin/docs/openapi (openApi)
+
+**Description:** Handles GET request to `/api/v1/superadmin/docs/openapi` via `App\Http\Controllers\Api\V1\Admin\DocumentationApiController@openApi`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/superadmin/docs/{slug}`
+
+**Summary:** GET Superadmin/docs/{slug} (show)
+
+**Description:** Handles GET request to `/api/v1/superadmin/docs/{slug}` via `App\Http\Controllers\Api\V1\Admin\DocumentationApiController@show`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `slug` | `path` | Yes | `string` | Identifier for slug |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/superadmin/operations`
+
+**Summary:** GET Superadmin/operations (index)
+
+**Description:** Handles GET request to `/api/v1/superadmin/operations` via `App\Http\Controllers\Api\V1\Admin\SuperAdminOperationsApiController@index`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/superadmin/operations/remediate`
+
+**Summary:** POST Superadmin/operations/remediate (remediate)
+
+**Description:** Handles POST request to `/api/v1/superadmin/operations/remediate` via `App\Http\Controllers\Api\V1\Admin\SuperAdminOperationsApiController@remediate`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/superadmin/railway/deployments/{deploymentId}/logs`
+
+**Summary:** GET Superadmin/railway/deployments/{deploymentId}/logs (deploymentLogs)
+
+**Description:** Handles GET request to `/api/v1/superadmin/railway/deployments/{deploymentId}/logs` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@deploymentLogs`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `deploymentId` | `path` | Yes | `integer` | Identifier for deploymentId |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/superadmin/railway/deployments/{deploymentId}/restart`
+
+**Summary:** POST Superadmin/railway/deployments/{deploymentId}/restart (restartDeployment)
+
+**Description:** Handles POST request to `/api/v1/superadmin/railway/deployments/{deploymentId}/restart` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@restartDeployment`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `deploymentId` | `path` | Yes | `integer` | Identifier for deploymentId |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/superadmin/railway/metrics`
+
+**Summary:** GET Superadmin/railway/metrics (metrics)
+
+**Description:** Handles GET request to `/api/v1/superadmin/railway/metrics` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@metrics`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/superadmin/railway/overview`
+
+**Summary:** GET Superadmin/railway/overview (overview)
+
+**Description:** Handles GET request to `/api/v1/superadmin/railway/overview` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@overview`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/superadmin/railway/probe`
+
+**Summary:** POST Superadmin/railway/probe (probe)
+
+**Description:** Handles POST request to `/api/v1/superadmin/railway/probe` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@probe`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/superadmin/railway/services/{serviceId}/redeploy`
+
+**Summary:** POST Superadmin/railway/services/{serviceId}/redeploy (redeployService)
+
+**Description:** Handles POST request to `/api/v1/superadmin/railway/services/{serviceId}/redeploy` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@redeployService`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `serviceId` | `path` | Yes | `integer` | Identifier for serviceId |
+
+**Request Body:** [`CreateServiceRequest`](#componentschemascreateservicerequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/superadmin/railway/settings`
+
+**Summary:** POST Superadmin/railway/settings (updateSettings)
+
+**Description:** Handles POST request to `/api/v1/superadmin/railway/settings` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@updateSettings`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/superadmin/railway/test-connection`
+
+**Summary:** POST Superadmin/railway/test Connection (testConnection)
+
+**Description:** Handles POST request to `/api/v1/superadmin/railway/test-connection` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@testConnection`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `GET` `/api/v1/superadmin/settings`
 
 **Summary:** GET Superadmin/settings (settings)
@@ -8919,9 +9477,9 @@
 
 #### `GET` `/api/v1/health/ready`
 
-**Summary:** GET Health/ready (healthDetail)
+**Summary:** GET Health/ready (ready)
 
-**Description:** Handles GET request to `/api/v1/health/ready` via `App\Http\Controllers\Api\V1\Admin\SystemHealthApiController@healthDetail`.
+**Description:** Handles GET request to `/api/v1/health/ready` via `App\Http\Controllers\Api\V1\HealthApiController@ready`.
 
 **Expected Responses:**
 
@@ -9044,9 +9602,12 @@
 
 **Description:** Handles GET request to `/api/v1/payments/checkout-data` via `App\Http\Controllers\Api\V1\PaymentApiController@checkoutData`.
 
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
 
 ---
 
@@ -9056,6 +9617,8 @@
 
 **Description:** Handles POST request to `/api/v1/payments/confirm-transfer` via `App\Http\Controllers\Api\V1\PaymentApiController@confirmTransfer`.
 
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
 **Request Body:** `application/json`
 
 **Expected Responses:**
@@ -9063,6 +9626,7 @@
 - **`200`**: Operation completed successfully.
 - **`201`**: Resource created successfully.
 - **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
 
 ---
 
@@ -9157,6 +9721,288 @@
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/super-admin/docs`
+
+**Summary:** GET Super Admin/docs (index)
+
+**Description:** Handles GET request to `/api/v1/super-admin/docs` via `App\Http\Controllers\Api\V1\Admin\DocumentationApiController@index`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/super-admin/docs/openapi`
+
+**Summary:** GET Super Admin/docs/openapi (openApi)
+
+**Description:** Handles GET request to `/api/v1/super-admin/docs/openapi` via `App\Http\Controllers\Api\V1\Admin\DocumentationApiController@openApi`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/super-admin/docs/{slug}`
+
+**Summary:** GET Super Admin/docs/{slug} (show)
+
+**Description:** Handles GET request to `/api/v1/super-admin/docs/{slug}` via `App\Http\Controllers\Api\V1\Admin\DocumentationApiController@show`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `slug` | `path` | Yes | `string` | Identifier for slug |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/super-admin/operations`
+
+**Summary:** GET Super Admin/operations (index)
+
+**Description:** Handles GET request to `/api/v1/super-admin/operations` via `App\Http\Controllers\Api\V1\Admin\SuperAdminOperationsApiController@index`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/super-admin/operations/remediate`
+
+**Summary:** POST Super Admin/operations/remediate (remediate)
+
+**Description:** Handles POST request to `/api/v1/super-admin/operations/remediate` via `App\Http\Controllers\Api\V1\Admin\SuperAdminOperationsApiController@remediate`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/super-admin/railway/deployments/{deploymentId}/logs`
+
+**Summary:** GET Super Admin/railway/deployments/{deploymentId}/logs (deploymentLogs)
+
+**Description:** Handles GET request to `/api/v1/super-admin/railway/deployments/{deploymentId}/logs` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@deploymentLogs`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `deploymentId` | `path` | Yes | `integer` | Identifier for deploymentId |
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/super-admin/railway/deployments/{deploymentId}/restart`
+
+**Summary:** POST Super Admin/railway/deployments/{deploymentId}/restart (restartDeployment)
+
+**Description:** Handles POST request to `/api/v1/super-admin/railway/deployments/{deploymentId}/restart` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@restartDeployment`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `deploymentId` | `path` | Yes | `integer` | Identifier for deploymentId |
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/super-admin/railway/metrics`
+
+**Summary:** GET Super Admin/railway/metrics (metrics)
+
+**Description:** Handles GET request to `/api/v1/super-admin/railway/metrics` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@metrics`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `GET` `/api/v1/super-admin/railway/overview`
+
+**Summary:** GET Super Admin/railway/overview (overview)
+
+**Description:** Handles GET request to `/api/v1/super-admin/railway/overview` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@overview`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/super-admin/railway/probe`
+
+**Summary:** POST Super Admin/railway/probe (probe)
+
+**Description:** Handles POST request to `/api/v1/super-admin/railway/probe` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@probe`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/super-admin/railway/services/{serviceId}/redeploy`
+
+**Summary:** POST Super Admin/railway/services/{serviceId}/redeploy (redeployService)
+
+**Description:** Handles POST request to `/api/v1/super-admin/railway/services/{serviceId}/redeploy` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@redeployService`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Parameters:**
+
+| Name | In | Required | Type | Description |
+|---|---|---|---|---|
+| `serviceId` | `path` | Yes | `integer` | Identifier for serviceId |
+
+**Request Body:** [`CreateServiceRequest`](#componentschemascreateservicerequest)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/super-admin/railway/settings`
+
+**Summary:** POST Super Admin/railway/settings (updateSettings)
+
+**Description:** Handles POST request to `/api/v1/super-admin/railway/settings` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@updateSettings`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/super-admin/railway/test-connection`
+
+**Summary:** POST Super Admin/railway/test Connection (testConnection)
+
+**Description:** Handles POST request to `/api/v1/super-admin/railway/test-connection` via `App\Http\Controllers\Api\V1\Admin\RailwayAnalyticsApiController@testConnection`.
+
+**Authorized Roles:** `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
 - **`403`**: Forbidden (caller role not authorized for this resource).
 

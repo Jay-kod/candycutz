@@ -1,87 +1,59 @@
-# CandyCutz Project Context
+﻿# CandyCutz — Live Project Context & Operational Snapshot
 
-**Status:** Verified production snapshot. Facts below are confirmed from the live repository and Railway deployments.  
-**Last verified:** 2026-12-22
+> **Purpose:** Fast, accurate orientation document for engineers working in this repository. Keep business rules and counts strictly synchronized with verified outputs.
+
+**Last Verified:** December 30, 2026  
+**Authoritative Architecture:** [`ARCHITECTURE.md`](./ARCHITECTURE.md)
 
 ---
 
-## Business Identity
+## 1. Business & Location Profile
 
-- **Product name:** CandyCutz
-- **Business type:** Premium grooming and barbing salon
-- **Seeded business entity:** CandyCutz Enterprise (legal: CandyCutz Grooming Ltd.)
-- **Branch:** Keffi Main Hub (slug: `keffi-central`)
-- **Address:** Angwan Kare, BCG, beside Angwan Kare BCG Gas Station and Wealths Khort Apartments, Keffi 961101, Nasarawa, Nigeria
-- **Phone:** +234 810 000 0000
-- **Email:** concierge@candycutz.com
+| Attribute | Authoritative Value |
+| --- | --- |
+| **Brand / Entity** | CandyCutz Enterprise / CandyCutz Grooming Ltd. |
+| **Primary Branch Slug** | `keffi-central` |
+| **Physical Address** | Angwan Kare BCG, Keffi 961101, Nasarawa State, Nigeria |
+| **Exact Coordinates** | Latitude `8.84710000`, Longitude `7.87360000` |
+| **Operating Hours** | Monday – Saturday: `08:00 – 19:00` (`Africa/Lagos`); Sunday: Closed |
+| **Currency** | Nigerian Naira (`NGN` / `₦`) |
+| **Home-Service Zones** | 1. Keffi Central Zone (BCG, Angwan Kare, Main Market, Total Filling Station)<br>2. University Axis Zone (NSUK Main Campus, High Court, Pyanku, GRA)<br>3. Outskirts Zone (Akwanga Road Axis, Gidan Zakara, Keffi Bypass) |
 
-Sources: `barbing-saloon-api/database/seeders/KeffiOperationsSeeder.php`, `barbing-saloon-api/database/seeders/SettingSeeder.php`.
+---
 
-## Location
+## 2. Repository & Client Surfaces
 
-The `KeffiOperationsSeeder` stores coordinates as latitude `8.84710000`, longitude `7.87360000`. Shop coordinates can be updated live in Admin Contact CMS without viewport camera overwrites.
-
-> **NOTE:** If physical pin coordinates change, confirm directly against the Google Maps place pin in Admin Contact CMS.
-
-## Operating Hours
-
-Default schedule per barber (from `WorkingHourSeeder`):
-- **Monday – Saturday:** 08:00 – 19:00
-- **Sunday:** Closed
-
-## Home-Service Zones
-
-Three grouped zones from `KeffiOperationsSeeder`:
-
-1. **Keffi Central Zone:** BCG, Angwan Kare, Main Market, Total Filling Station corridor
-2. **University Axis Zone:** NSUK Main Campus, High Court, Pyanku, GRA
-3. **Outskirts Zone:** Akwanga Road Axis, Gidan Zakara, Keffi Bypass corridor
-
-## Roles & Strict 1-to-1 Portal Isolation
-
-Four roles defined in `UserRole` enum, each strictly isolated to its own login page (`AUTH_PORTAL_FORBIDDEN` `403` on mismatch):
-
-| Role | Login Portal | Access |
-| --- | --- | --- |
-| `customer` | `/customer/login` (alias `/login`) | Book appointments, view history, manage `@username` profile, upload receipts, request refunds |
-| `barber` | `/barber/login` | Chair appointments, express walk-ins, blocked periods, schedule, transfer verification, refund notes |
-| `admin` | `/admin/login` | Operations, CMS, bulk service imports, testimonials moderation, payments/refunds command center, health diagnostics |
-| `super_admin` | `/superadmin/login` | Global platform governance, user/role management, audit log inspection, security policy (audited; no silent bypass) |
-
-## Deployables & Production Services
-
-| Service | Technology | Directory | Live URL |
+| Surface | Root Path | Framework | Role |
 | --- | --- | --- | --- |
-| `candycutz-api` | Laravel 12.68, PHP 8.5, FrankenPHP, MySQL 8, Redis | `barbing-saloon-api/` | `https://candycutz-api-production.up.railway.app` |
-| `candycutz-web` | Vue 3.5, Vite 8, Pinia, Tailwind CSS 4, Nginx | `barbing-saloon-web/` | `https://candycutz-web-production.up.railway.app` |
-| Standalone mobile project | Expo, React Native, TypeScript | `MOBILE/` | Maintained separately |
+| **API Backend** | [`barbing-saloon-api/`](./barbing-saloon-api) | Laravel `12`, PHP `8.5`, FrankenPHP | Single authoritative REST API under `/api/v1/*` |
+| **Web & Mobile PWA** | [`barbing-saloon-web/`](./barbing-saloon-web) | Vue `3`, Pinia, Vite, Tailwind CSS | Public storefront + Customer, Barber, Admin, Super Admin portals |
+| **Workspace Scripts** | [`scripts/`](./scripts) | Node / PowerShell (`package.json`) | Local `dev:api`, `dev:web`, and responsive audit runners |
+| **Docs & Contracts** | [`docs/`](./docs) | Markdown + OpenAPI `3.0` | Architecture, env, security, DB, deployment, and API specs |
 
 ---
 
-## Verified State (Command-Backed)
+## 3. Verified Live Production Infrastructure (Railway)
 
-- **API Surface:** `429` routes registered under `/api/v1/*` (`artisan openapi:generate`).
-- **Database Schema:** `68` migrations, `48` Eloquent models.
-- **Backend Automated Tests:** `C:\xampp\php\php.exe artisan test` → **574 passed** (3,785 assertions).
-- **Frontend Automated Tests:** `npx vitest run` → **205 test files passed** (695 tests).
-- **Frontend Lint & Responsiveness:** `npm run lint` → exits `0` (`622` files scanned, `0` responsiveness violations).
-- **Frontend Production Build:** `npm run build` → exits `0`.
-- **Encryption & Security:** `SafeEncryptedString` / `SafeEncryptedArray` / `BlindIndex` / `EncryptedFileVault`, Admin Login 2FA + Step-Up (`X-Step-Up-Token`), admin lockout, canonical JSON-sorted HMAC hash-chained `audit_logs` (routed through `AuditLogger::log`), and strict 1-to-1 portal login isolation (`PortalLoginIsolationTest.php`, `PortalLoginIsolation.spec.js`).
-- **Operations & Backups:** SuperAdmin Operations Console (`/superadmin/operations`), scheduled encrypted database backups (`db:backup --encrypt`, `default-mysql-client` + PDO fallback), signed private-media avatars with initials fallback, and real browser-cookie consent persistence (`candycutz_cookie_consent`, auto-hides after selection on Customer & Barber Profile pages and reappears on cookie reset).
-- **Dashboards & Mobile UX:** Unified Porcelain Light / OLED Dark `--color-*` design contract (`docs/DESIGN-SYSTEM.md`), flush-aligned `0px`-overflow mobile layouts across Customer Dashboard (first-name hero greeting, live telemetry KPI cards) and Barber Dashboard/Profile (single conditional-aggregate API query, single-call frontend loading, equal-height KPI cards, responsive headshot/cover controls).
-- **Payments & Operations:** Paystack primary gateway (customer-paid processing fees, HMAC-SHA512 webhooks), Manual Bank Transfer SLA workflow, Unified Payments & Refunds Command Center with session outcome indicators and issue-gated refunds, Express Daily-Counter Walk-In flow (`CUS/WALK-IN/YYYY-MM-DD/HH:MM`).
-- **Communications:** Brevo API primary email delivery (+ SMTP fallback), immediate in-app welcome notifications, SSE/short-poll notification stream.
-- **Bulk Imports:** Ready-to-use CSV and PDF templates committed under `imports/`.
-- **Production Health (2026-12-18):**
-  - `candycutz-api` deployment `45f52a5b-eb35-4fc7-8956-d11671d9ef54` → `SUCCESS` (`GET /api/v1/health` → HTTP `200`).
-  - `candycutz-web` deployment `001705b1-e854-4653-a2cd-5bf915f14c89` → `SUCCESS` (`GET /` → HTTP `200`).
+| Service | Container | Live URL / Endpoint |
+| --- | --- | --- |
+| `candycutz-web` | Nginx (`5173`) | https://candycutz-web-production-13818471.up.railway.app |
+| `candycutz-api` | FrankenPHP (`PORT`) | https://candycutz-api-production-564857d3.up.railway.app |
+| `candycutz-api` Health | `GET /api/v1/health` | https://candycutz-api-production-564857d3.up.railway.app/api/v1/health |
+| `MySQL` | Official `mysql:9` | Private Railway network (`mysql.railway.internal:3306`, `59` tables) |
+
+- **Railway Project ID:** `8afff55c-3f4e-4511-9e36-34f6f9d046f6`
+- **Production Environment ID:** `ee9f5feb-4c1f-42b7-8981-3df26c9cc48a`
+- **API Persistent Volume:** `candycutz-api-volume` mounted at `/app/storage/app`
+- **Frontend Host References:** Synced across `barbing-saloon-web/.env.production`, `barbing-saloon-web/index.html`, and `barbing-saloon-web/nginx.conf`.
 
 ---
 
-## Web Motion Layer
+## 4. Verified Codebase Metrics (2026-12-30)
 
-The motion layer is implemented in the Vue 3 web client using CSS and local Vue directives with zero extra runtime dependency. Pointer effects run only on fine hover pointers and respect `prefers-reduced-motion`:
-- `v-magnetic`, `v-spotlight`, `v-tilt` (`src/core/motion/directives.js`)
-- `useScrollReveal()` (`[data-reveal]`)
-- `ActionDropdown.vue` keyboard-accessible menus & global styled light/dark dropdowns
-- `BackToTop.vue`, smooth native scrolling, and centered mobile floating alert/confirm cards
+- **API Endpoints (`/api/v1/*`):** `459` registered routes (`7` route files in `barbing-saloon-api/routes/api/v1/`)
+- **Backend Components:** `70` migrations · `48` Eloquent models · `43` HTTP controllers · `11` domain directories
+- **Frontend Components:** `645` `.vue` files inside `barbing-saloon-web/src/`
+- **Automated Test Verification:**
+  - Pest (`C:\xampp\php\php.exe artisan test`): `592 passed` (`3,950 assertions`)
+  - Vitest (`npx vitest run`): `217 files passed` (`736 tests passed`)
+  - Frontend ESLint + Vite production build: Exit `0`

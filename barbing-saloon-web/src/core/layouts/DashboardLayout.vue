@@ -184,7 +184,7 @@ const groupedNavItems = computed(() => {
   };
 
   const superAdminSections = {
-    'Overview': ['Dashboard', 'Operations', 'Users', 'Audit Logs'],
+    'Overview': ['Dashboard', 'Operations', 'Railway Monitor', 'System Docs', 'Users', 'Audit Logs'],
     'Operations': ['Walk-In Queue', 'Appointments', 'No-Shows', 'Customers', 'Barbers'],
     'Financials & Revenue': ['Bank & Payments', 'Bank Details', 'Payments', 'Refunds & Policy', 'Analytics', 'Reports'],
     'Catalogue & Content': ['Services', 'Service Categories', 'Gallery', 'Gallery Categories', 'Testimonials', 'Feedback Inbox', 'Blog'],

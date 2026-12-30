@@ -1,143 +1,81 @@
-# CandyCutz Development & Contributor Guide
+# CandyCutz — Developer Workflow & Quality Standards
 
-**Last verified:** 2026-12-22
-
-This guide provides local setup instructions, operational Artisan commands, quality gates, and the Railway deployment workflow for CandyCutz.
+**Windows PHP Binary Requirement:** Always invoke `C:\xampp\php\php.exe` for Artisan, Pest, Pint, and PHPStan so PHP `8.5` is used instead of older system `PATH` binaries.
 
 ---
 
-## 1. Repository Layout
+## 1. Local Environment Setup
 
-```text
-candycutz/
-├── barbing-saloon-api/      # Canonical Laravel 12 API (/api/v1/*)
-├── barbing-saloon-web/      # Vue 3 + Vite 8 + Tailwind CSS 4 SPA / PWA
-├── MOBILE/                  # Standalone Expo / React Native project
-├── docs/                    # Authoritative system documentation & OpenAPI specs
-├── imports/                 # Bulk service catalogue CSV/PDF templates
-└── docker-compose.yml       # Local full-stack container topology
-```
+Follow [`ENVIRONMENTS.md`](./ENVIRONMENTS.md) for all environment variables and third-party setup:
 
----
-
-## 2. Prerequisites
-
-- **PHP:** >= 8.5 (with `pdo_mysql`, `pdo_sqlite`, `mbstring`, `xml`, `bcmath`, `intl`, `gd`)
-  - *Windows/XAMPP note:* If default `php` on `PATH` is older than 8.5, always invoke `C:\xampp\php\php.exe`.
-- **Composer:** >= 2.6
-- **Node.js:** >= 20.0.0 (LTS) and **npm:** >= 10.0.0
-- **MySQL 8.0** (or SQLite 3 for quick local setup and automated tests)
-
----
-
-## 3. Quickstart Setup
-
-### 3.1 Backend API (`barbing-saloon-api`)
-
+### Backend API (`barbing-saloon-api`)
 ```powershell
 cd barbing-saloon-api
+Copy-Item .env.example .env
 composer install
-copy .env.example .env
 C:\xampp\php\php.exe artisan key:generate
 C:\xampp\php\php.exe artisan migrate --seed
+C:\xampp\php\php.exe artisan storage:link
 C:\xampp\php\php.exe artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Health check: `http://127.0.0.1:8000/api/v1/health`
-
-### 3.2 Frontend Web (`barbing-saloon-web`)
-
+### Web Frontend (`barbing-saloon-web`)
 ```powershell
 cd barbing-saloon-web
+Copy-Item .env.example .env
 npm install
-copy .env.example .env
-# Set VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
 npm run dev
 ```
 
-Web client: `http://localhost:5173`
-
-### 3.3 Standalone Mobile Project (`MOBILE`)
-
+### Root Workspace Runners (`package.json`)
 ```powershell
-cd MOBILE
 npm install
-copy .env.example .env
-# Set EXPO_PUBLIC_API_URL=http://<YOUR_LOCAL_IP>:8000/api/v1
-npx expo start
+npm run dev:api
+npm run dev:web
+npm run test:responsive
 ```
 
 ---
 
-## 4. Quality Gates & Definition of Done
+## 2. Verification & Linting Commands
 
-Run all relevant checks before pushing or deploying:
-
-### Backend (`barbing-saloon-api/`)
-```powershell
-C:\xampp\php\php.exe artisan test
-C:\xampp\php\php.exe vendor/bin/pint --test
-C:\xampp\php\php.exe vendor/bin/phpstan analyse --memory-limit=2G
-```
-
-### Frontend (`barbing-saloon-web/`)
-```powershell
-npm run lint         # Responsiveness audit + ESLint + vue-tsc --noEmit
-npx vitest run       # Full unit & component test suite
-npm run build        # Production Vite bundle + sync to barbing-saloon-api/public
-```
-
-### Mobile (`MOBILE/`)
-```powershell
-npx tsc --noEmit
-npm test
-```
-
-Last verified baseline (2026-12-22):
-- Backend Pest: **574 passed** (3,785 assertions)
-- Frontend Vitest: **205 files passed** (695 tests)
-- Frontend Lint & Responsiveness: **0 errors** (622 files scanned)
-- OpenAPI Spec: **429 `/api/v1/*` routes**
-
----
-
-## 5. Operational Artisan Commands
-
-| Command | Purpose |
-| --- | --- |
-| `artisan openapi:generate` | Regenerates `public/openapi.json`, `barbing-saloon-api/docs/openapi.json`, and `barbing-saloon-api/docs/API.md` (mirror to root `docs/` afterwards) |
-| `artisan routes:audit` | Audits all registered API routes against public whitelist and security middleware gates |
-| `artisan security:encrypt-existing-records` | Idempotently encrypts existing sensitive PII/bank records and backfills blind indexes |
-| `artisan bookings:release-unpaid` | Releases slot holds and cancels expired unpaid pending bookings |
-| `artisan db:backup` | Creates a consistent database backup snapshot |
-| `artisan db:restore` | Restores a backup snapshot and checks data integrity |
-
----
-
-## 6. Deployment Workflow (Railway)
-
-CandyCutz deploys as two Railway services in project `production`:
-- **`candycutz-api`**: `barbing-saloon-api/` (FrankenPHP Dockerfile)
-- **`candycutz-web`**: `barbing-saloon-web/dist/` (Nginx Dockerfile)
+Run before every commit or deployment:
 
 ```powershell
-# 1. Build web frontend (syncs dist to barbing-saloon-api/public/index.html)
-cd barbing-saloon-web
-npm run build
-
-# 2. Restore tracked API index.html before committing
-cd ..
-git checkout -- barbing-saloon-api/public/index.html
-
-# 3. Deploy API
+# Backend Style, Static Analysis & Full Pest Suite
 cd barbing-saloon-api
-railway up --service candycutz-api --detach
+C:\xampp\php\php.exe vendor/bin/pint --test
+C:\xampp\php\php.exe vendor/bin/phpstan analyse --memory-limit=1G
+C:\xampp\php\php.exe artisan routes:audit
+C:\xampp\php\php.exe artisan test
 
-# 4. Deploy Web (--no-gitignore is mandatory so gitignored dist/ is uploaded)
+# Frontend Tests, Lint & Production Build
 cd ..\barbing-saloon-web
-railway up --service candycutz-web --no-gitignore --detach
+npx vitest run
+npm run lint
+npm run build
 ```
 
-Verify both services reach `SUCCESS` and return HTTP `200` on:
-- `https://candycutz-api-production.up.railway.app/api/v1/health`
-- `https://candycutz-web-production.up.railway.app/`
+> **Mandatory Build Cleanup:** `npm run build` in `barbing-saloon-web/` syncs `dist/index.html` into `barbing-saloon-api/public/index.html` (and copies `theme-init.js`). Run `git checkout -- barbing-saloon-api/public/index.html` and delete `barbing-saloon-api/public/theme-init.js` before committing.
+
+---
+
+## 3. Keeping API & UI Contracts Synchronized
+
+1. Whenever routes or request/response shapes change under `barbing-saloon-api/routes/api/v1/`, regenerate OpenAPI and mirror into root `docs/`:
+   ```powershell
+   cd barbing-saloon-api
+   C:\xampp\php\php.exe artisan openapi:generate
+   Copy-Item docs/openapi.json ..\docs\openapi.json -Force
+   Copy-Item docs/API.md ..\docs\API.md -Force
+   ```
+2. Follow [`DESIGN-SYSTEM.md`](./DESIGN-SYSTEM.md) and test affected pages across:
+   - Mobile `390x844` and Desktop `1440x900`
+   - Light and Dark themes (`0px` horizontal overflow, `0` console errors)
+   - No duplicate API requests on component mount; clean up all timers and event listeners on unmount.
+
+---
+
+## 4. Production Deployment
+
+Complete step-by-step Railway deploy and host-migration instructions are maintained in [`DEPLOYMENT-AND-MIGRATION.md`](./DEPLOYMENT-AND-MIGRATION.md).

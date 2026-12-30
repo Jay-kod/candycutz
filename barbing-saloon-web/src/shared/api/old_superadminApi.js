@@ -18,8 +18,17 @@ export const superadminApi = {
   operations: (params = {}) => client.get('/super-admin/operations', { params }),
   remediateOperation: (payload) => client.post('/super-admin/operations/remediate', payload),
   railwayOverview: (params = {}) => client.get('/super-admin/railway/overview', { params }),
+  railwayMetrics: (params = {}) => client.get('/super-admin/railway/metrics', { params }),
+  railwayProbe: () => client.post('/super-admin/railway/probe'),
+  railwayRestartDeployment: (deploymentId) =>
+    client.post(`/super-admin/railway/deployments/${deploymentId}/restart`),
+  railwayRedeployService: (serviceId) =>
+    client.post(`/super-admin/railway/services/${serviceId}/redeploy`),
   railwayDeploymentLogs: (deploymentId, params = {}) =>
     client.get(`/super-admin/railway/deployments/${deploymentId}/logs`, { params }),
   railwayTestConnection: () => client.post('/super-admin/railway/test-connection'),
   saveRailwaySettings: (data) => client.post('/super-admin/railway/settings', data),
+  docsList: (params = {}) => client.get('/super-admin/docs', { params }),
+  docBySlug: (slug) => client.get(`/super-admin/docs/${encodeURIComponent(slug)}`),
+  docsOpenApi: () => client.get('/super-admin/docs/openapi'),
 };

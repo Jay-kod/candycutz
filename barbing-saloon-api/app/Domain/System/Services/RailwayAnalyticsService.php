@@ -7,13 +7,24 @@ namespace App\Domain\System\Services;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\Shared\Services\CircuitBreakerService;
 use App\Models\Setting;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
 class RailwayAnalyticsService
 {
+    /** @var array<string, array{sample_rate: int, hours: int}> */
+    private const METRIC_RANGES = [
+        '1h' => ['sample_rate' => 60, 'hours' => 1],
+        '6h' => ['sample_rate' => 300, 'hours' => 6],
+        '24h' => ['sample_rate' => 900, 'hours' => 24],
+        '7d' => ['sample_rate' => 3600, 'hours' => 168],
+    ];
+
     public function __construct(
         protected CircuitBreakerService $circuitBreaker
     ) {}
@@ -37,13 +48,15 @@ class RailwayAnalyticsService
                 'summary' => $this->emptySummary($config['monthly_budget_usd']),
                 'usage' => $this->emptyUsage(),
                 'services' => [],
+                'volumes' => [],
+                'service_usage' => [],
                 'recent_deployments' => [],
                 'circuit_breaker' => $circuit,
                 'checked_at' => now()->toIso8601String(),
             ];
         }
 
-        $cacheKey = 'railway:overview:'.md5($config['project_id'].'|'.$config['environment_id']);
+        $cacheKey = $this->overviewCacheKey($config);
         if ($forceRefresh) {
             Cache::forget($cacheKey);
         }
@@ -72,6 +85,8 @@ class RailwayAnalyticsService
                 'summary' => $this->emptySummary($config['monthly_budget_usd']),
                 'usage' => $this->emptyUsage(),
                 'services' => [],
+                'volumes' => [],
+                'service_usage' => [],
                 'recent_deployments' => [],
                 'circuit_breaker' => $this->circuitBreaker->getStatus('railway'),
                 'checked_at' => now()->toIso8601String(),
@@ -80,11 +95,95 @@ class RailwayAnalyticsService
     }
 
     /** @return array<string, mixed> */
+    public function getMetrics(string $range = '24h', ?string $serviceId = null, bool $forceRefresh = false): array
+    {
+        if (! array_key_exists($range, self::METRIC_RANGES)) {
+            throw new InvalidArgumentException('Unsupported metrics range.');
+        }
+
+        $cleanServiceId = $serviceId !== null ? trim($serviceId) : '';
+        if ($cleanServiceId !== '') {
+            $this->assertValidIdentifier($cleanServiceId, 'service ID');
+        }
+
+        $config = $this->resolveCredentials();
+        if ($config['api_token'] === '' || $config['project_id'] === '') {
+            return [
+                'configured' => false,
+                'range' => $range,
+                'service_id' => $cleanServiceId !== '' ? $cleanServiceId : null,
+                'series' => $this->emptyMetricSeries(),
+                'checked_at' => now()->toIso8601String(),
+            ];
+        }
+
+        $cacheKey = 'railway:metrics:'.md5($config['project_id'].'|'.$config['environment_id'].'|'.$range.'|'.$cleanServiceId);
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
+
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $window = self::METRIC_RANGES[$range];
+        $startDate = now()->subHours($window['hours'])->toIso8601String();
+        $variables = [
+            'projectId' => $config['project_id'],
+            'startDate' => $startDate,
+            'sampleRateSeconds' => $window['sample_rate'],
+        ];
+        if ($config['environment_id'] !== '') {
+            $variables['environmentId'] = $config['environment_id'];
+        }
+        if ($cleanServiceId !== '') {
+            $variables['serviceId'] = $cleanServiceId;
+        }
+
+        $query = <<<'GQL'
+query ServiceMetrics(
+  $projectId: String!
+  $environmentId: String
+  $serviceId: String
+  $startDate: DateTime!
+  $sampleRateSeconds: Int
+) {
+  metrics(
+    projectId: $projectId
+    environmentId: $environmentId
+    serviceId: $serviceId
+    startDate: $startDate
+    sampleRateSeconds: $sampleRateSeconds
+    measurements: [CPU_USAGE, MEMORY_USAGE_GB, NETWORK_TX_GB]
+  ) {
+    measurement
+    values {
+      ts
+      value
+    }
+  }
+}
+GQL;
+
+        $data = $this->circuitBreaker->attempt('railway', fn (): array => $this->graphql($config, $query, $variables));
+        $payload = [
+            'configured' => true,
+            'range' => $range,
+            'service_id' => $cleanServiceId !== '' ? $cleanServiceId : null,
+            'series' => $this->normalizeMetricSeries((array) ($data['metrics'] ?? [])),
+            'checked_at' => now()->toIso8601String(),
+        ];
+
+        Cache::put($cacheKey, $payload, 60);
+
+        return $payload;
+    }
+
+    /** @return array<string, mixed> */
     public function getDeploymentLogs(string $deploymentId, string $type = 'runtime', int $limit = 120): array
     {
-        if (! preg_match('/^[a-zA-Z0-9_-]{8,80}$/', $deploymentId)) {
-            throw new \InvalidArgumentException('Invalid Railway deployment ID.');
-        }
+        $this->assertValidIdentifier($deploymentId, 'deployment ID');
 
         $config = $this->resolveCredentials();
         if ($config['api_token'] === '') {
@@ -121,6 +220,158 @@ class RailwayAnalyticsService
             'count' => count($logs),
             'logs' => $logs,
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public function restartDeployment(string $deploymentId): array
+    {
+        $this->assertValidIdentifier($deploymentId, 'deployment ID');
+
+        $config = $this->resolveCredentials();
+        if ($config['api_token'] === '') {
+            throw new RuntimeException('Railway API token is not configured.');
+        }
+
+        $mutation = 'mutation RestartDeployment($id: String!) { deploymentRestart(id: $id) }';
+        $data = $this->circuitBreaker->attempt('railway', fn (): array => $this->graphql($config, $mutation, [
+            'id' => $deploymentId,
+        ]));
+
+        Cache::forget($this->overviewCacheKey($config));
+        AuditLogger::log('super_admin.railway_deployment_restarted', 'Infrastructure', null, [], [
+            'deployment_id' => $deploymentId,
+        ]);
+
+        return [
+            'ok' => (bool) ($data['deploymentRestart'] ?? false),
+            'deployment_id' => $deploymentId,
+            'action' => 'restart',
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function redeployService(string $serviceId): array
+    {
+        $this->assertValidIdentifier($serviceId, 'service ID');
+
+        $config = $this->resolveCredentials();
+        if ($config['api_token'] === '' || $config['project_id'] === '') {
+            throw new RuntimeException('Railway API credentials are not configured.');
+        }
+
+        $environmentId = $config['environment_id'];
+        if ($environmentId === '') {
+            $overview = $this->getOverview(false);
+            $environmentId = trim((string) ($overview['environment']['id'] ?? ''));
+        }
+        if ($environmentId === '') {
+            throw new RuntimeException('Unable to resolve target Railway environment ID.');
+        }
+
+        $mutation = 'mutation RedeployService($environmentId: String!, $serviceId: String!) { serviceInstanceRedeploy(environmentId: $environmentId, serviceId: $serviceId) }';
+        $data = $this->circuitBreaker->attempt('railway', fn (): array => $this->graphql($config, $mutation, [
+            'environmentId' => $environmentId,
+            'serviceId' => $serviceId,
+        ]));
+
+        Cache::forget($this->overviewCacheKey($config));
+        AuditLogger::log('super_admin.railway_service_redeployed', 'Infrastructure', null, [], [
+            'service_id' => $serviceId,
+            'environment_id' => $environmentId,
+        ]);
+
+        return [
+            'ok' => (bool) ($data['serviceInstanceRedeploy'] ?? false),
+            'service_id' => $serviceId,
+            'environment_id' => $environmentId,
+            'action' => 'redeploy',
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function probePublicServices(): array
+    {
+        $config = $this->resolveCredentials();
+        $cacheKey = 'railway:probe:'.md5($config['project_id'].'|'.$config['environment_id']);
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $overview = $this->getOverview(false);
+        $targets = [];
+
+        foreach ((array) ($overview['services'] ?? []) as $svc) {
+            if (! is_array($svc)) {
+                continue;
+            }
+            $rawUrl = trim((string) ($svc['url'] ?? ''));
+            if ($rawUrl === '') {
+                continue;
+            }
+
+            $normalized = preg_match('#^https?://#i', $rawUrl) ? $rawUrl : 'https://'.$rawUrl;
+            $host = strtolower((string) parse_url($normalized, PHP_URL_HOST));
+            if ($host === '' || ! $this->isSafePublicHost($host)) {
+                continue;
+            }
+
+            $svcName = (string) ($svc['name'] ?? 'Service');
+            $suffix = str_contains(strtolower($svcName), 'api') ? '/api/v1/health' : '/';
+            $targets[] = [
+                'service_id' => (string) ($svc['id'] ?? ''),
+                'service_name' => $svcName,
+                'url' => 'https://'.$host.$suffix,
+            ];
+        }
+
+        $probes = [];
+        if ($targets !== []) {
+            $poolStart = microtime(true);
+            $responses = Http::pool(function (Pool $pool) use ($targets): void {
+                foreach ($targets as $idx => $target) {
+                    $pool->as((string) $idx)->timeout(4)->acceptJson()->get($target['url']);
+                }
+            });
+            $fallbackMs = round((microtime(true) - $poolStart) * 1000, 1);
+
+            foreach ($targets as $idx => $target) {
+                $res = $responses[(string) $idx] ?? null;
+                if ($res instanceof Response) {
+                    $stats = $res->handlerStats();
+                    $statSec = (float) ($stats['total_time'] ?? 0);
+                    $latencyMs = $statSec > 0 ? round($statSec * 1000, 1) : $fallbackMs;
+                    $probes[] = [
+                        'service_id' => $target['service_id'],
+                        'service_name' => $target['service_name'],
+                        'url' => $target['url'],
+                        'ok' => $res->successful(),
+                        'status_code' => $res->status(),
+                        'latency_ms' => $latencyMs,
+                        'error' => $res->successful() ? null : ('HTTP '.$res->status()),
+                    ];
+                } elseif ($res instanceof Throwable) {
+                    $probes[] = [
+                        'service_id' => $target['service_id'],
+                        'service_name' => $target['service_name'],
+                        'url' => $target['url'],
+                        'ok' => false,
+                        'status_code' => null,
+                        'latency_ms' => $fallbackMs,
+                        'error' => $this->sanitizeError($res->getMessage()),
+                    ];
+                }
+            }
+        }
+
+        $payload = [
+            'probes' => $probes,
+            'checked_at' => now()->toIso8601String(),
+        ];
+
+        Cache::put($cacheKey, $payload, 15);
+
+        return $payload;
     }
 
     /** @return array<string, mixed> */
@@ -265,6 +516,24 @@ query ProjectOverview($projectId: String!, $deploymentsLimit: Int) {
               }
             }
           }
+          volumeInstances {
+            edges {
+              node {
+                id
+                currentSizeMB
+                sizeMB
+                mountPath
+                state
+                serviceId
+                region
+                deletedAt
+                volume {
+                  id
+                  name
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -314,6 +583,15 @@ GQL;
             ];
         }
 
+        $serviceNamesById = [];
+        foreach ($services as $svc) {
+            if ($svc['id'] !== '') {
+                $serviceNamesById[$svc['id']] = $svc['name'];
+            }
+        }
+
+        $volumes = $this->normalizeVolumes($targetEnv, $serviceNamesById);
+
         $deployments = [];
         $depEdges = is_array($data['deployments']['edges'] ?? null) ? $data['deployments']['edges'] : [];
         foreach ($depEdges as $edge) {
@@ -329,6 +607,7 @@ GQL;
         }
 
         $usage = $this->emptyUsage();
+        $serviceUsage = [];
         $usageNotice = null;
         try {
             $usageQuery = <<<'GQL'
@@ -341,13 +620,39 @@ query ProjectUsage($projectId: String!) {
     measurement
     estimatedValue
   }
+  serviceUsage: usage(
+    projectId: $projectId,
+    measurements: [CPU_USAGE, MEMORY_USAGE_GB, NETWORK_TX_GB, DISK_USAGE_GB],
+    groupBy: [SERVICE_ID]
+  ) {
+    measurement
+    value
+    tags {
+      serviceId
+    }
+  }
 }
 GQL;
             $usageData = $this->graphql($config, $usageQuery, ['projectId' => $config['project_id']]);
             $usage = $this->normalizeUsage($usageData);
+            $serviceUsage = $this->normalizeServiceUsage(
+                (array) ($usageData['serviceUsage'] ?? []),
+                $services
+            );
         } catch (Throwable $e) {
             $usageNotice = 'Usage/billing breakdown is unavailable for this token scope ('.$this->sanitizeError($e->getMessage()).').';
         }
+
+        $serviceUsageById = [];
+        foreach ($serviceUsage as $entry) {
+            if ($entry['service_id'] !== '') {
+                $serviceUsageById[$entry['service_id']] = $entry;
+            }
+        }
+        foreach ($services as &$svc) {
+            $svc['usage'] = $serviceUsageById[$svc['id']] ?? null;
+        }
+        unset($svc);
 
         $healthy = count(array_filter($services, fn (array $s): bool => $s['status'] === 'SUCCESS'));
         $deploying = count(array_filter($services, fn (array $s): bool => in_array($s['status'], ['BUILDING', 'DEPLOYING', 'INITIALIZING', 'WAITING', 'QUEUED'], true)));
@@ -357,6 +662,14 @@ GQL;
         $spendBasis = max($usage['current_spend_usd'], $usage['estimated_monthly_usd']);
         $budgetPercent = round(($spendBasis / $budget) * 100, 1);
         $quotaStatus = $budgetPercent >= 90 ? 'critical' : ($budgetPercent >= 75 ? 'warning' : 'healthy');
+
+        $daysUntilCap = null;
+        if ($usage['current_spend_usd'] >= $budget) {
+            $daysUntilCap = 0;
+        } elseif ($usage['estimated_monthly_usd'] > $budget) {
+            $dailyBurn = $usage['estimated_monthly_usd'] / 30.0;
+            $daysUntilCap = $dailyBurn > 0 ? (int) max(0, floor(($budget - $usage['current_spend_usd']) / $dailyBurn)) : null;
+        }
 
         return [
             'configured' => true,
@@ -383,9 +696,12 @@ GQL;
                 'monthly_budget_usd' => $config['monthly_budget_usd'],
                 'budget_used_percent' => $budgetPercent,
                 'quota_status' => $quotaStatus,
+                'days_until_budget_cap' => $daysUntilCap,
             ],
             'usage' => $usage,
             'services' => $services,
+            'volumes' => $volumes,
+            'service_usage' => $serviceUsage,
             'recent_deployments' => $deployments,
             'circuit_breaker' => $this->circuitBreaker->getStatus('railway'),
             'checked_at' => now()->toIso8601String(),
@@ -476,10 +792,12 @@ GQL;
         }
 
         // Convert raw Railway metered units using standard published Railway rates when direct USD totals are absent
-        $computedCurrent = ($out['cpu_vcpu_min'] * 0.000463)
-            + ($out['memory_gb_min'] * 0.000231)
-            + ($out['network_tx_gb'] * 0.05)
-            + ($out['disk_gb_min'] * 0.00000347);
+        $computedCurrent = $this->computeSpendUsd(
+            $out['cpu_vcpu_min'],
+            $out['memory_gb_min'],
+            $out['network_tx_gb'],
+            $out['disk_gb_min']
+        );
         $out['current_spend_usd'] = round($computedCurrent, 2);
 
         $estCpu = 0.0;
@@ -501,19 +819,256 @@ GQL;
             };
         }
 
-        $computedEst = ($estCpu * 0.000463) + ($estMem * 0.000231) + ($estNet * 0.05) + ($estDisk * 0.00000347);
+        $computedEst = $this->computeSpendUsd($estCpu, $estMem, $estNet, $estDisk);
         $out['estimated_monthly_usd'] = round(max($computedCurrent, $computedEst), 2);
 
         return $out;
     }
 
+    /**
+     * @param  array<string, mixed>|null  $targetEnv
+     * @param  array<string, string>  $serviceNamesById
+     * @return array<int, array<string, mixed>>
+     */
+    protected function normalizeVolumes(?array $targetEnv, array $serviceNamesById): array
+    {
+        $volumes = [];
+        $edges = is_array($targetEnv['volumeInstances']['edges'] ?? null) ? $targetEnv['volumeInstances']['edges'] : [];
+
+        foreach ($edges as $edge) {
+            $node = is_array($edge['node'] ?? null) ? $edge['node'] : [];
+            if (! empty($node['deletedAt'])) {
+                continue;
+            }
+            $vol = is_array($node['volume'] ?? null) ? $node['volume'] : [];
+            $serviceId = isset($node['serviceId']) ? (string) $node['serviceId'] : '';
+            $usedMb = round((float) ($node['currentSizeMB'] ?? 0), 2);
+            $sizeMb = max(0, (int) ($node['sizeMB'] ?? 0));
+            $pct = $sizeMb > 0 ? round(($usedMb / $sizeMb) * 100, 1) : 0.0;
+
+            $volumes[] = [
+                'id' => (string) ($node['id'] ?? ($vol['id'] ?? '')),
+                'name' => (string) ($vol['name'] ?? 'Volume'),
+                'mount_path' => (string) ($node['mountPath'] ?? '/'),
+                'service_id' => $serviceId !== '' ? $serviceId : null,
+                'service_name' => $serviceId !== '' ? ($serviceNamesById[$serviceId] ?? 'Service') : null,
+                'used_mb' => $usedMb,
+                'size_mb' => $sizeMb,
+                'used_percent' => $pct,
+                'status' => $pct >= 90 ? 'critical' : ($pct >= 75 ? 'warning' : 'healthy'),
+                'state' => strtoupper((string) ($node['state'] ?? 'UNKNOWN')),
+                'region' => isset($node['region']) ? (string) $node['region'] : null,
+            ];
+        }
+
+        return $volumes;
+    }
+
+    /**
+     * @param  array<int, mixed>  $rows
+     * @param  array<int, array<string, mixed>>  $services
+     * @return array<int, array<string, mixed>>
+     */
+    protected function normalizeServiceUsage(array $rows, array $services): array
+    {
+        $buckets = [];
+        foreach ($services as $svc) {
+            $sid = (string) ($svc['id'] ?? '');
+            if ($sid === '') {
+                continue;
+            }
+            $buckets[$sid] = [
+                'service_id' => $sid,
+                'service_name' => (string) ($svc['name'] ?? 'Service'),
+                'cpu_vcpu_min' => 0.0,
+                'memory_gb_min' => 0.0,
+                'network_tx_gb' => 0.0,
+                'disk_gb_min' => 0.0,
+                'current_spend_usd' => 0.0,
+                'share_percent' => 0.0,
+            ];
+        }
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $tags = is_array($row['tags'] ?? null) ? $row['tags'] : [];
+            $sid = trim((string) ($tags['serviceId'] ?? ''));
+            if ($sid === '') {
+                continue;
+            }
+            if (! isset($buckets[$sid])) {
+                $buckets[$sid] = [
+                    'service_id' => $sid,
+                    'service_name' => 'Service',
+                    'cpu_vcpu_min' => 0.0,
+                    'memory_gb_min' => 0.0,
+                    'network_tx_gb' => 0.0,
+                    'disk_gb_min' => 0.0,
+                    'current_spend_usd' => 0.0,
+                    'share_percent' => 0.0,
+                ];
+            }
+
+            $metric = strtoupper((string) ($row['measurement'] ?? ''));
+            $val = (float) ($row['value'] ?? 0);
+            match ($metric) {
+                'CPU_USAGE' => $buckets[$sid]['cpu_vcpu_min'] += $val,
+                'MEMORY_USAGE_GB' => $buckets[$sid]['memory_gb_min'] += $val,
+                'NETWORK_TX_GB' => $buckets[$sid]['network_tx_gb'] += $val,
+                'DISK_USAGE_GB' => $buckets[$sid]['disk_gb_min'] += $val,
+                default => null,
+            };
+        }
+
+        $totalSpend = 0.0;
+        foreach ($buckets as &$item) {
+            $item['cpu_vcpu_min'] = round($item['cpu_vcpu_min'], 2);
+            $item['memory_gb_min'] = round($item['memory_gb_min'], 2);
+            $item['network_tx_gb'] = round($item['network_tx_gb'], 3);
+            $item['disk_gb_min'] = round($item['disk_gb_min'], 2);
+            $spend = $this->computeSpendUsd(
+                $item['cpu_vcpu_min'],
+                $item['memory_gb_min'],
+                $item['network_tx_gb'],
+                $item['disk_gb_min']
+            );
+            $item['current_spend_usd'] = round($spend, 2);
+            $totalSpend += $spend;
+        }
+        unset($item);
+
+        $list = array_values($buckets);
+        foreach ($list as &$item) {
+            $item['share_percent'] = $totalSpend > 0
+                ? round(($item['current_spend_usd'] / $totalSpend) * 100, 1)
+                : 0.0;
+        }
+        unset($item);
+
+        usort($list, fn (array $a, array $b): int => $b['current_spend_usd'] <=> $a['current_spend_usd']);
+
+        return $list;
+    }
+
+    /**
+     * @param  array<int, mixed>  $results
+     * @return array<string, array<string, mixed>>
+     */
+    protected function normalizeMetricSeries(array $results): array
+    {
+        $series = $this->emptyMetricSeries();
+        $keyMap = [
+            'CPU_USAGE' => 'cpu',
+            'MEMORY_USAGE_GB' => 'memory',
+            'NETWORK_TX_GB' => 'network_tx',
+        ];
+        $aggregated = ['cpu' => [], 'memory' => [], 'network_tx' => []];
+
+        foreach ($results as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+            $measurement = strtoupper((string) ($entry['measurement'] ?? ''));
+            $key = $keyMap[$measurement] ?? null;
+            if ($key === null) {
+                continue;
+            }
+            foreach ((array) ($entry['values'] ?? []) as $sample) {
+                if (! is_array($sample)) {
+                    continue;
+                }
+                $ts = (int) ($sample['ts'] ?? 0);
+                $val = (float) ($sample['value'] ?? 0);
+                if ($ts <= 0) {
+                    continue;
+                }
+                $aggregated[$key][$ts] = ($aggregated[$key][$ts] ?? 0.0) + $val;
+            }
+        }
+
+        foreach ($aggregated as $key => $byTs) {
+            ksort($byTs);
+            $points = [];
+            foreach ($byTs as $ts => $val) {
+                $points[] = ['ts' => $ts, 'value' => round($val, 4)];
+            }
+            if (count($points) > 120) {
+                $points = array_slice($points, -120);
+            }
+            if ($points !== []) {
+                $vals = array_column($points, 'value');
+                $series[$key]['current'] = round((float) end($vals), 4);
+                $series[$key]['peak'] = round((float) max($vals), 4);
+                $series[$key]['avg'] = round(array_sum($vals) / count($vals), 4);
+                $series[$key]['points'] = $points;
+            }
+        }
+
+        return $series;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function emptyMetricSeries(): array
+    {
+        return [
+            'cpu' => ['unit' => 'vCPU', 'current' => 0.0, 'peak' => 0.0, 'avg' => 0.0, 'points' => []],
+            'memory' => ['unit' => 'GB', 'current' => 0.0, 'peak' => 0.0, 'avg' => 0.0, 'points' => []],
+            'network_tx' => ['unit' => 'GB', 'current' => 0.0, 'peak' => 0.0, 'avg' => 0.0, 'points' => []],
+        ];
+    }
+
+    protected function computeSpendUsd(float $cpu, float $mem, float $net, float $disk): float
+    {
+        return ($cpu * 0.000463) + ($mem * 0.000231) + ($net * 0.05) + ($disk * 0.00000347);
+    }
+
+    protected function assertValidIdentifier(string $id, string $label): void
+    {
+        if (! preg_match('/^[a-zA-Z0-9_-]{8,80}$/', $id)) {
+            throw new InvalidArgumentException("Invalid Railway {$label}.");
+        }
+    }
+
+    /** @param array{project_id: string, environment_id: string} $config */
+    protected function overviewCacheKey(array $config): string
+    {
+        return 'railway:overview:'.md5($config['project_id'].'|'.$config['environment_id']);
+    }
+
+    protected function isSafePublicHost(string $host): bool
+    {
+        if (! preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/i', $host)) {
+            return false;
+        }
+        if (in_array($host, ['localhost', '127.0.0.1', '::1'], true) || str_ends_with($host, '.internal')) {
+            return false;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return false;
+        }
+
+        return true;
+    }
+
     /** @return array{api_token: string, project_id: string, environment_id: string, monthly_budget_usd: float, endpoint: string} */
     protected function resolveCredentials(): array
     {
-        $token = trim((string) (Setting::getValue('railway_api_token') ?: config('services.railway.api_token', '')));
-        $projectId = trim((string) (Setting::getValue('railway_project_id') ?: config('services.railway.project_id', '')));
-        $envId = trim((string) (Setting::getValue('railway_environment_id') ?: config('services.railway.environment_id', '')));
-        $budget = (float) (Setting::getValue('railway_monthly_budget_usd') ?: config('services.railway.monthly_budget_usd', 5.0));
+        $rows = Setting::query()
+            ->whereIn('key', [
+                'railway_api_token',
+                'railway_project_id',
+                'railway_environment_id',
+                'railway_monthly_budget_usd',
+            ])
+            ->get()
+            ->keyBy('key');
+
+        $token = trim((string) (($rows->get('railway_api_token')?->value) ?: config('services.railway.api_token', '')));
+        $projectId = trim((string) (($rows->get('railway_project_id')?->value) ?: config('services.railway.project_id', '')));
+        $envId = trim((string) (($rows->get('railway_environment_id')?->value) ?: config('services.railway.environment_id', '')));
+        $budget = (float) (($rows->get('railway_monthly_budget_usd')?->value) ?: config('services.railway.monthly_budget_usd', 5.0));
 
         return [
             'api_token' => $token,
@@ -554,6 +1109,7 @@ GQL;
             'monthly_budget_usd' => $budgetUsd,
             'budget_used_percent' => 0.0,
             'quota_status' => 'healthy',
+            'days_until_budget_cap' => null,
         ];
     }
 

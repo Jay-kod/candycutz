@@ -1,57 +1,40 @@
-# CandyCutz — Role & Permission Matrix
+# CandyCutz — Role & Permissions Matrix
 
-**Last verified:** 2026-12-18  
-**Authoritative Architecture:** [`../ARCHITECTURE.md`](../ARCHITECTURE.md) §4  
-**Framework:** Laravel 12 Middleware Guards, Policies & Strict Portal Isolation
+**Enforcement Middleware:** `App\Http\Middleware\CheckRole` (`check.role`) & `RequireStepUpAuth` (`step.up`)  
+**Last Verified:** December 30, 2026
 
----
-
-## 1. Role Definitions & Strict 1-to-1 Login Portals
-
-Every web login portal accepts **only** its assigned role. Cross-portal login attempts return `403 AUTH_PORTAL_FORBIDDEN` (`"You do not have access to log in here."`), issue zero tokens or 2FA challenges, log `auth.portal_mismatch`, and redirect to `/`.
-
-| Role Identifier | DB Value | Dedicated Login URL | Dashboard Prefix | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `super_admin` | `'super_admin'` | `/superadmin/login` | `/superadmin/*` | Global platform administrator controlling users, roles, audit logs, security policies, and governance. |
-| `admin` | `'admin'` | `/admin/login` | `/admin/*` | Shop manager running operations, CMS, services, payments, issue-gated refunds, barbers, customers, and reports. |
-| `barber` | `'barber'` | `/barber/login` | `/barber/dashboard/*` | Staff barber managing chair status, assigned bookings, express walk-ins, schedule, refund recommendations, portfolio, and own blog posts. |
-| `customer` | `'customer'` | `/customer/login` (alias `/login`) | `/customer/dashboard/*` | Grooming client booking appointments, uploading transfer receipts, tracking visits, submitting reviews, and requesting refunds. |
+CandyCutz enforces strict portal and API isolation across five privilege tiers. Unauthorized requests fail closed with HTTP `403` JSON (`{ "success": false, "message": "Forbidden", "code": 403 }`).
 
 ---
 
-## 2. Granular Permission Capabilities
+## Capability Matrix
 
-| Capability | Super Admin | Admin | Barber | Customer | Public / Guest |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Browse Services, Barbers, Gallery & Blog** | Yes | Yes | Yes | Yes | Yes |
-| **Book Online Appointment** | Yes | Yes | — | Yes | Redirects to login |
-| **Create Express Daily-Counter Walk-In** | Yes | Yes | Yes | No | No |
-| **Cancel Own Booking** | Yes | Yes | No | Yes (within policy) | No |
-| **Approve / Force-Approve / Reassign Booking** | Yes | Yes | No | No | No |
-| **Mark Booking Completed / No-Show** | Yes | Yes | Yes (assigned) | No | No |
-| **Verify Manual Bank Transfer Receipt** | Yes | Yes | Yes (assigned) | No | No |
-| **View Live Payments & Refunds Command Center** | Yes | Yes | No | Own payments only | No |
-| **Request Refund** | — | — | Recommendation/note | Yes (own booking) | No |
-| **Finalize Refund / Gateway Payout (2FA Step-Up)** | Yes | Yes | No | No | No |
-| **Manage Customers (CRUD, Suspend, Reset)** | Yes | Yes | No | Own profile only | No |
-| **Manage Barbers (CRUD, Hours, Payout Bank)** | Yes | Yes | Own hours/profile | No | No |
-| **Bulk Service Import (PDF / CSV / TXT)** | Yes | Yes | No | No | No |
-| **Moderate Testimonials (Live Preview & Bulk Delete)** | Yes | Yes | No | Create review only | View approved only |
-| **Manage CMS Website Content & Shop Map Pin** | Yes | Yes | No | No | No |
-| **Manage Blog Posts** | Yes | Yes | Own posts only | No | View published only |
-| **Configure Email (Brevo/SMTP), Google OAuth & Flags** | Yes | Yes | No | No | No |
-| **Execute Backups, Health Diagnostics & Failed Job Retries** | Yes | Yes | No | No | No |
-| **Manage Users & Role Provisioning** | Yes | No | No | No | No |
-| **Inspect Hash-Chained System Audit Logs** | Yes | No | No | No | No |
-| **Manage Maintenance Mode & Global Security Policy** | Yes | No | No | No | No |
+| Capability | Public / Guest | Customer | Barber | Admin | Super Admin |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Browse Services, Lookbook, Barbers, Blog & Approved Testimonials | Yes | Yes | Yes | Yes | Yes |
+| Book Appointments & Compute Live Slot Availability | — | Yes | — | Yes | Yes |
+| Express Daily-Counter Walk-In Checkout (Anonymous & Named) | — | — | Yes | Yes | Yes |
+| View Verification Codes (`CC-*`) & Upload Transfer Receipts | — | Own | — | All | All |
+| Submit Reviews on Completed Appointments & Manage Wishlist | — | Own | — | Moderate | Moderate |
+| Manage Chair Status (`Available` / `Break`) & Working Shifts | — | — | Own | All | All |
+| Complete / Mark No-Show on Assigned Appointments | — | — | Own | All | All |
+| View Barber Analytics & Financial Reports (`/barber/analytics`, `/barber/reports`) | — | — | Own | All | All |
+| Update Barber Cover/Avatar Profile, Specialties & Day/Night Theme | — | — | Own | All | All |
+| Manage Shop Services, Bulk PDF/CSV Import, CMS, Blog & Testimonials | — | — | — | Yes | Yes |
+| Payments Monitor, Verify Manual Transfers & Reassign Barbers | — | — | — | Yes | Yes |
+| Issue-Gated Refund Execution (`no_show` / Issue Rows Only) | — | — | — | Yes (`step.up`) | Yes (`step.up`) |
+| Brevo Email Console & Notification Broadcasts | — | — | — | Yes | Yes |
+| System Health, Circuit Breakers & Dead-Letter Failed Jobs | — | — | — | Yes | Yes |
+| Create/Suspend Admins & Assign Privileged Roles | — | — | — | — | Yes |
+| Inspect Tamper-Evident Audit Chain (`/superadmin/audit-logs`) | — | — | — | — | Yes |
+| **Railway Infrastructure Monitor** (Metrics, Spend, Probes, Logs) | — | — | — | — | Yes |
+| **Railway Container Actions** (Restart, Redeploy, Monitor Settings) | — | — | — | — | Yes (`step.up`) |
+| **System Documentation Vault** (`/superadmin/docs` & OpenAPI Export) | — | — | — | — | Yes |
 
 ---
 
-## 3. Authorization & Security Layers
+## Enforcement Rules
 
-1. **`auth:sanctum`**: Authenticates Bearer tokens (with role-scoped expirations and selective single-session revocation).
-2. **`check.role:role1,role2`**: Coarse route-group gate rejecting unauthorized roles with `403`.
-3. **Policies & Gates (`AppointmentPolicy`, `manage-customers`)**: Fine-grained record ownership and privileged access checks.
-4. **`EnsureUserActive` Middleware**: Blocks suspended or deactivated accounts across protected endpoints.
-5. **Strict Portal Isolation (`portal` field)**: Enforced on `/auth/login`, `/auth/verify-2fa`, `/auth/demo-login`, and `/auth/social-login` with defense-in-depth inside `auth.store.js`.
-6. **2FA Step-Up (`X-Step-Up-Token`)**: Required before finalizing sensitive admin actions such as refund payouts when Step-Up enforcement is enabled.
+1. **Middleware-First Authorization:** Every authenticated route declares `check.role:<allowed_roles>`; controllers never trust client-supplied `role` fields or user IDs.
+2. **Audit Logging:** All non-`GET`/non-`HEAD` requests performed by `super_admin` and all security-sensitive mutations record append-only entries in `audit_logs`.
+3. **2FA Step-Up Protection (`step.up`):** Critical financial payouts and infrastructure mutations require an active `X-Step-Up-Token` validated via password or email OTP.

@@ -76,7 +76,7 @@ it('fetches, normalizes, and caches railway overview metrics and quota warnings'
                                                 [
                                                     'node' => [
                                                         'id' => 'si_1',
-                                                        'serviceId' => 'svc_api',
+                                                        'serviceId' => 'svc_api_1001',
                                                         'serviceName' => 'candycutz-api',
                                                         'latestDeployment' => [
                                                             'id' => 'dep_api_0001',
@@ -90,7 +90,7 @@ it('fetches, normalizes, and caches railway overview metrics and quota warnings'
                                                 [
                                                     'node' => [
                                                         'id' => 'si_2',
-                                                        'serviceId' => 'svc_web',
+                                                        'serviceId' => 'svc_web_1002',
                                                         'serviceName' => 'candycutz-web',
                                                         'latestDeployment' => [
                                                             'id' => 'dep_web_0002',
@@ -102,6 +102,24 @@ it('fetches, normalizes, and caches railway overview metrics and quota warnings'
                                                     ],
                                                 ],
                                             ],
+                                        ],
+                                        'volumeInstances' => [
+                                            'edges' => [[
+                                                'node' => [
+                                                    'id' => 'vi_1',
+                                                    'currentSizeMB' => 104.5,
+                                                    'sizeMB' => 500,
+                                                    'mountPath' => '/app/storage/app',
+                                                    'state' => 'READY',
+                                                    'serviceId' => 'svc_api_1001',
+                                                    'region' => 'ams',
+                                                    'deletedAt' => null,
+                                                    'volume' => [
+                                                        'id' => 'vol_1',
+                                                        'name' => 'candycutz-api-volume',
+                                                    ],
+                                                ],
+                                            ]],
                                         ],
                                     ],
                                 ]],
@@ -136,6 +154,11 @@ it('fetches, normalizes, and caches railway overview metrics and quota warnings'
                         ['measurement' => 'NETWORK_TX_GB', 'estimatedValue' => 4.0],
                         ['measurement' => 'DISK_USAGE_GB', 'estimatedValue' => 100],
                     ],
+                    'serviceUsage' => [
+                        ['measurement' => 'CPU_USAGE', 'value' => 4000, 'tags' => ['serviceId' => 'svc_api_1001']],
+                        ['measurement' => 'MEMORY_USAGE_GB', 'value' => 8000, 'tags' => ['serviceId' => 'svc_api_1001']],
+                        ['measurement' => 'CPU_USAGE', 'value' => 1000, 'tags' => ['serviceId' => 'svc_web_1002']],
+                    ],
                 ],
             ], 200);
         },
@@ -149,7 +172,12 @@ it('fetches, normalizes, and caches railway overview metrics and quota warnings'
         ->assertJsonPath('data.summary.total_services', 2)
         ->assertJsonPath('data.summary.healthy_services', 1)
         ->assertJsonPath('data.summary.failed_services', 1)
-        ->assertJsonPath('data.summary.quota_status', 'critical');
+        ->assertJsonPath('data.summary.quota_status', 'critical')
+        ->assertJsonPath('data.volumes.0.name', 'candycutz-api-volume')
+        ->assertJsonPath('data.volumes.0.service_name', 'candycutz-api')
+        ->assertJsonPath('data.volumes.0.used_mb', 104.5)
+        ->assertJsonPath('data.volumes.0.size_mb', 500)
+        ->assertJsonPath('data.service_usage.0.service_id', 'svc_api_1001');
 
     // Second request uses 45s cache
     $this->actingAs($superAdmin)->getJson('/api/v1/super-admin/railway/overview')->assertOk();
@@ -207,4 +235,130 @@ it('fetches runtime/build logs and tests railway connection cleanly', function (
         ->assertOk()
         ->assertJsonPath('data.ok', true)
         ->assertJsonPath('data.project.name', 'candycutz');
+});
+
+it('fetches normalized time-series metrics, probes public services, and executes audited restart/redeploy actions', function () {
+    $superAdmin = User::factory()->create(['role' => 'super_admin']);
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    Setting::updateOrCreate(['key' => 'railway_api_token'], ['value' => 'rw_tok_ops_5555', 'group' => 'infrastructure']);
+    Setting::updateOrCreate(['key' => 'railway_project_id'], ['value' => 'proj_123', 'group' => 'infrastructure']);
+    Setting::updateOrCreate(['key' => 'railway_environment_id'], ['value' => 'env_prod', 'group' => 'infrastructure']);
+
+    Http::fake([
+        'https://backboard.railway.com/graphql/v2' => function ($request) {
+            $query = (string) ($request->data()['query'] ?? '');
+            if (str_contains($query, 'ServiceMetrics')) {
+                return Http::response([
+                    'data' => [
+                        'metrics' => [
+                            [
+                                'measurement' => 'CPU_USAGE',
+                                'values' => [
+                                    ['ts' => 1798300000, 'value' => 0.12],
+                                    ['ts' => 1798300900, 'value' => 0.45],
+                                ],
+                            ],
+                            [
+                                'measurement' => 'MEMORY_USAGE_GB',
+                                'values' => [
+                                    ['ts' => 1798300000, 'value' => 0.25],
+                                    ['ts' => 1798300900, 'value' => 0.31],
+                                ],
+                            ],
+                            [
+                                'measurement' => 'NETWORK_TX_GB',
+                                'values' => [
+                                    ['ts' => 1798300000, 'value' => 0.01],
+                                ],
+                            ],
+                        ],
+                    ],
+                ], 200);
+            }
+            if (str_contains($query, 'ProjectOverview')) {
+                return Http::response([
+                    'data' => [
+                        'project' => [
+                            'id' => 'proj_123',
+                            'name' => 'candycutz',
+                            'createdAt' => '2026-12-01T00:00:00Z',
+                            'environments' => [
+                                'edges' => [[
+                                    'node' => [
+                                        'id' => 'env_prod',
+                                        'name' => 'production',
+                                        'serviceInstances' => [
+                                            'edges' => [[
+                                                'node' => [
+                                                    'id' => 'si_api',
+                                                    'serviceId' => 'svc_api_1001',
+                                                    'serviceName' => 'candycutz-api',
+                                                    'latestDeployment' => [
+                                                        'id' => 'dep_api_1001',
+                                                        'status' => 'SUCCESS',
+                                                        'createdAt' => '2026-12-26T12:00:00Z',
+                                                        'staticUrl' => 'candycutz-api-test.up.railway.app',
+                                                        'meta' => [],
+                                                    ],
+                                                ],
+                                            ]],
+                                        ],
+                                        'volumeInstances' => ['edges' => []],
+                                    ],
+                                ]],
+                            ],
+                        ],
+                        'deployments' => ['edges' => []],
+                    ],
+                ], 200);
+            }
+            if (str_contains($query, 'deploymentRestart')) {
+                return Http::response(['data' => ['deploymentRestart' => true]], 200);
+            }
+            if (str_contains($query, 'serviceInstanceRedeploy')) {
+                return Http::response(['data' => ['serviceInstanceRedeploy' => true]], 200);
+            }
+
+            return Http::response(['data' => ['usage' => [], 'estimatedUsage' => [], 'serviceUsage' => []]], 200);
+        },
+        'https://candycutz-api-test.up.railway.app/api/v1/health' => Http::response(['success' => true], 200),
+    ]);
+
+    // Role enforcement + range validation on metrics
+    $this->actingAs($admin)->getJson('/api/v1/super-admin/railway/metrics')->assertForbidden();
+    $this->actingAs($superAdmin)->getJson('/api/v1/super-admin/railway/metrics?range=99d')->assertUnprocessable();
+
+    $this->actingAs($superAdmin)
+        ->getJson('/api/v1/super-admin/railway/metrics?range=24h')
+        ->assertOk()
+        ->assertJsonPath('data.configured', true)
+        ->assertJsonPath('data.range', '24h')
+        ->assertJsonPath('data.series.cpu.peak', 0.45)
+        ->assertJsonPath('data.series.memory.current', 0.31);
+
+    // Public health probe
+    $this->actingAs($superAdmin)
+        ->postJson('/api/v1/super-admin/railway/probe')
+        ->assertOk()
+        ->assertJsonPath('data.probes.0.service_name', 'candycutz-api')
+        ->assertJsonPath('data.probes.0.ok', true)
+        ->assertJsonPath('data.probes.0.status_code', 200);
+
+    // Restart & redeploy forbidden for non-super_admin, 422 on malformed ID, 200 & audited for super_admin
+    $this->actingAs($admin)->postJson('/api/v1/super-admin/railway/deployments/dep_api_1001/restart')->assertForbidden();
+    $this->actingAs($superAdmin)->postJson('/api/v1/super-admin/railway/deployments/bad/restart')->assertUnprocessable();
+    $this->actingAs($superAdmin)->postJson('/api/v1/super-admin/railway/services/bad/redeploy')->assertUnprocessable();
+
+    $this->actingAs($superAdmin)
+        ->postJson('/api/v1/super-admin/railway/deployments/dep_api_1001/restart')
+        ->assertOk()
+        ->assertJsonPath('data.ok', true)
+        ->assertJsonPath('data.action', 'restart');
+
+    $this->actingAs($superAdmin)
+        ->postJson('/api/v1/super-admin/railway/services/svc_api_1001/redeploy')
+        ->assertOk()
+        ->assertJsonPath('data.ok', true)
+        ->assertJsonPath('data.action', 'redeploy');
 });

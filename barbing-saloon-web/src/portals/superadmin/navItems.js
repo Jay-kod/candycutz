@@ -36,6 +36,7 @@ import {
   IdentificationIcon,
   CpuChipIcon,
   ServerStackIcon,
+  BookOpenIcon,
 } from '@heroicons/vue/24/outline';
 
 export const superAdminNavItems = [
@@ -43,6 +44,7 @@ export const superAdminNavItems = [
   { name: 'Dashboard', to: '/superadmin/dashboard', icon: HomeIcon },
   { name: 'Operations', to: '/superadmin/operations', icon: CpuChipIcon, badge: 'Live' },
   { name: 'Railway Monitor', to: '/superadmin/railway', icon: ServerStackIcon, badge: 'Infra' },
+  { name: 'System Docs', to: '/superadmin/docs', icon: BookOpenIcon, badge: 'Secure' },
   { name: 'Users', to: '/superadmin/users', icon: UserGroupIcon },
   { name: 'Audit Logs', to: '/superadmin/audit-logs', icon: ClipboardDocumentListIcon },
 
