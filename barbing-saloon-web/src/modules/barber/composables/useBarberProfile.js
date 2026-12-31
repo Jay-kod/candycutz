@@ -10,6 +10,7 @@ export function useBarberProfile() {
 
   const loading = ref(true);
   const saving = ref(false);
+  const accountActivities = ref([]);
   const avatarFile = ref(null);
   const coverFile = ref(null);
   let avatarBlobUrl = null;
@@ -182,6 +183,7 @@ export function useBarberProfile() {
         const rawCover = user.cover_image || barber.cover_image;
         form.cover_image = rawCover.startsWith('http') ? rawCover : getStorageUrl(rawCover);
       }
+      accountActivities.value = Array.isArray(data.account_activities) ? data.account_activities : [];
       captureBaseline();
     } catch {
       form.name = authStore.user?.name || 'Master Barber';
@@ -223,6 +225,9 @@ export function useBarberProfile() {
 
       const updatedBarber = res.data?.data?.barber || {};
       const updatedUser = res.data?.data?.user || {};
+      if (Array.isArray(res.data?.data?.account_activities)) {
+        accountActivities.value = res.data.data.account_activities;
+      }
 
       const updatedAvatar = updatedUser.avatar_url || updatedBarber.avatar_url || updatedUser.avatar || updatedBarber.avatar;
       if (updatedAvatar) {
@@ -280,6 +285,7 @@ export function useBarberProfile() {
     saving,
     hasUnsavedChanges,
     form,
+    accountActivities,
     allStyles,
     toggleSpecialty,
     addSpecialty,

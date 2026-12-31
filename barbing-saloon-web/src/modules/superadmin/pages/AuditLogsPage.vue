@@ -488,7 +488,12 @@ const moduleBadgeClass = computed(() =>
 const getActionPillClass = (action) => {
   if (!action) return isDark.value ? 'bg-white/5 text-white/60 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200';
   const a = action.toLowerCase();
-  if (a.includes('create') || a.includes('add') || a.includes('register') || a.includes('store')) {
+  if (a.includes('media.optimized')) {
+    return isDark.value
+      ? 'bg-indigo-500/10 text-indigo-300 border-indigo-500/25'
+      : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+  }
+  if (a.includes('media.upload') || a.includes('create') || a.includes('add') || a.includes('register') || a.includes('store')) {
     return isDark.value
       ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
       : 'bg-emerald-50 text-emerald-700 border-emerald-200';

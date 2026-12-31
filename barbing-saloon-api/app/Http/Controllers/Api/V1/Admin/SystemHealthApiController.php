@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\Shared\Services\CircuitBreakerService;
+use App\Domain\System\Services\OperationsHealthService;
 use App\Http\Responses\ApiResponse;
 use App\Models\ApiRequestLog;
 use App\Models\ErrorEvent;
@@ -30,6 +31,7 @@ class SystemHealthApiController
     ) {
         $this->circuitBreaker ??= app(CircuitBreakerService::class);
     }
+
     public function overview(): JsonResponse
     {
         $now = Carbon::now();
@@ -301,7 +303,7 @@ class SystemHealthApiController
                 $schemaOk = empty($missingTables) && $hasDraftColumn;
                 $detailsMsg = $schemaOk
                     ? 'The active application database responded successfully and schema integrity is fully verified.'
-                    : 'Database responded but schema drift was detected! Missing: ' . implode(', ', array_merge($missingTables, $hasDraftColumn ? [] : ['appointments.draft_expires_at']));
+                    : 'Database responded but schema drift was detected! Missing: '.implode(', ', array_merge($missingTables, $hasDraftColumn ? [] : ['appointments.draft_expires_at']));
 
                 $results['database'] = [
                     'passed' => $schemaOk,
@@ -315,7 +317,7 @@ class SystemHealthApiController
                 $results['database'] = [
                     'passed' => false,
                     'error' => $e->getMessage(),
-                    'message' => 'Database connection failed: ' . $e->getMessage(),
+                    'message' => 'Database connection failed: '.$e->getMessage(),
                 ];
             }
         }
@@ -479,7 +481,57 @@ class SystemHealthApiController
 
         $errors = $query->orderByDesc('last_seen_at')->paginate(15);
 
-        return ApiResponse::paginated($errors, 'Error groups retrieved successfully');
+        $summaryRow = ErrorGroup::query()
+            ->selectRaw(
+                "COUNT(*) as total,
+                 SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) as open_count,
+                 SUM(CASE WHEN status = 'open' AND severity = 'critical' THEN 1 ELSE 0 END) as critical_count,
+                 SUM(CASE WHEN status = 'acknowledged' THEN 1 ELSE 0 END) as acknowledged_count,
+                 SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) as resolved_count"
+            )
+            ->first();
+
+        $formattedFailedJobs = [];
+        $failedJobsCount = 0;
+        if (Schema::hasTable('failed_jobs')) {
+            $failedJobsCount = DB::table('failed_jobs')->count();
+            if ($failedJobsCount > 0) {
+                $formattedFailedJobs = DB::table('failed_jobs')
+                    ->orderByDesc('failed_at')
+                    ->limit(20)
+                    ->get()
+                    ->map(function ($job) {
+                        $payload = json_decode((string) $job->payload, true) ?: [];
+                        $commandName = $payload['displayName'] ?? ($payload['data']['commandName'] ?? 'Unknown Job');
+                        $exceptionLines = explode("\n", (string) $job->exception);
+                        $firstErrorLine = $exceptionLines[0] ?? 'Unknown error';
+
+                        return [
+                            'id' => $job->id,
+                            'uuid' => $job->uuid,
+                            'queue' => $job->queue,
+                            'command_name' => class_basename((string) $commandName),
+                            'error_summary' => substr($firstErrorLine, 0, 180),
+                            'failed_at' => $job->failed_at,
+                        ];
+                    })
+                    ->all();
+            }
+        }
+
+        $response = ApiResponse::paginated($errors, 'Error groups retrieved successfully');
+        $payload = $response->getData(true);
+        $payload['meta']['summary'] = [
+            'total' => (int) ($summaryRow->total ?? 0),
+            'open' => (int) ($summaryRow->open_count ?? 0),
+            'critical' => (int) ($summaryRow->critical_count ?? 0),
+            'acknowledged' => (int) ($summaryRow->acknowledged_count ?? 0),
+            'resolved' => (int) ($summaryRow->resolved_count ?? 0),
+            'failed_jobs_count' => $failedJobsCount,
+        ];
+        $payload['meta']['failed_jobs'] = $formattedFailedJobs;
+
+        return response()->json($payload, $response->getStatusCode(), $response->headers->all());
     }
 
     public function showError(int $id): JsonResponse
@@ -523,8 +575,62 @@ class SystemHealthApiController
         }
 
         $group->save();
+        Cache::forget(OperationsHealthService::REPORT_CACHE_KEY);
 
         return ApiResponse::success($group, 'Error status updated successfully');
+    }
+
+    public function bulkUpdateErrors(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => 'required|string|in:open,acknowledged,resolved,ignored',
+            'ids' => 'sometimes|array|min:1|max:200',
+            'ids.*' => 'integer|min:1',
+            'all_open' => 'sometimes|boolean',
+            'resolution_note' => 'nullable|string|max:1000',
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['ids'] ?? [])));
+        $allOpen = (bool) ($validated['all_open'] ?? false);
+
+        if ($ids === [] && ! $allOpen) {
+            return ApiResponse::error('Specify ids or set all_open=true to update incidents.', [], 422, 'VALIDATION_FAILED');
+        }
+
+        $query = ErrorGroup::query();
+        if ($ids !== []) {
+            $query->whereIn('id', $ids);
+        } else {
+            $query->whereIn('status', ['open', 'acknowledged']);
+        }
+
+        $status = (string) $validated['status'];
+        $updatePayload = [
+            'status' => $status,
+            'resolved_at' => $status === 'resolved' ? now() : null,
+            'resolved_by' => $status === 'resolved' ? $request->user()?->id : null,
+        ];
+
+        if (array_key_exists('resolution_note', $validated) && $validated['resolution_note'] !== null) {
+            $updatePayload['resolution_note'] = $validated['resolution_note'];
+        } elseif ($status === 'resolved') {
+            $updatePayload['resolution_note'] = 'Bulk resolved via incident triage desk.';
+        }
+
+        $updatedCount = $query->update($updatePayload);
+
+        AuditLogger::log('errors.bulk_updated', 'SystemHealth', null, [], [
+            'status' => $status,
+            'all_open' => $allOpen,
+            'ids_count' => count($ids),
+            'updated_count' => $updatedCount,
+        ]);
+        Cache::forget(OperationsHealthService::REPORT_CACHE_KEY);
+
+        return ApiResponse::success([
+            'updated_count' => $updatedCount,
+            'status' => $status,
+        ], "{$updatedCount} error incident(s) updated to {$status}.");
     }
 
     public function trace(string $requestId): JsonResponse
@@ -586,16 +692,52 @@ class SystemHealthApiController
 
         try {
             Artisan::call('queue:retry', ['id' => [$job->uuid ?? (string) $id]]);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // In testing or sync driver, retry call may return exit code
         }
 
         AuditLogger::log('failed_job_retried', 'SystemHealth', null, [], ['job_id' => $id]);
+        Cache::forget(OperationsHealthService::REPORT_CACHE_KEY);
 
         return ApiResponse::success([
             'id' => $id,
             'retried' => true,
         ], 'Failed job dispatched for retry successfully');
+    }
+
+    public function retryAllFailedJobs(): JsonResponse
+    {
+        if (! Schema::hasTable('failed_jobs')) {
+            return ApiResponse::error('Failed jobs table does not exist', [], 404);
+        }
+
+        $total = DB::table('failed_jobs')->count();
+        try {
+            Artisan::call('queue:retry', ['id' => ['all']]);
+        } catch (Throwable) {
+        }
+
+        AuditLogger::log('failed_jobs_retried_all', 'SystemHealth', null, [], ['queued_count' => $total]);
+        Cache::forget(OperationsHealthService::REPORT_CACHE_KEY);
+
+        return ApiResponse::success([
+            'retried_count' => $total,
+        ], 'All failed background jobs dispatched for retry.');
+    }
+
+    public function clearAllFailedJobs(): JsonResponse
+    {
+        if (! Schema::hasTable('failed_jobs')) {
+            return ApiResponse::error('Failed jobs table does not exist', [], 404);
+        }
+
+        $deleted = DB::table('failed_jobs')->delete();
+        AuditLogger::log('failed_jobs_cleared_all', 'SystemHealth', null, [], ['cleared_count' => $deleted]);
+        Cache::forget(OperationsHealthService::REPORT_CACHE_KEY);
+
+        return ApiResponse::success([
+            'cleared_count' => $deleted,
+        ], "Cleared {$deleted} failed job(s) from the dead-letter queue.");
     }
 
     public function forgetFailedJob(int $id): JsonResponse
@@ -611,11 +753,12 @@ class SystemHealthApiController
 
         try {
             Artisan::call('queue:forget', ['id' => $job->uuid ?? (string) $id]);
-        } catch (\Throwable) {
+        } catch (Throwable) {
         }
 
         DB::table('failed_jobs')->where('id', $id)->delete();
         AuditLogger::log('failed_job_dismissed', 'SystemHealth', null, [], ['job_id' => $id]);
+        Cache::forget(OperationsHealthService::REPORT_CACHE_KEY);
 
         return ApiResponse::success([
             'id' => $id,
@@ -627,6 +770,7 @@ class SystemHealthApiController
     {
         $this->circuitBreaker->reset($service);
         AuditLogger::log('circuit_breaker_reset', 'SystemHealth', null, [], ['service' => $service]);
+        Cache::forget(OperationsHealthService::REPORT_CACHE_KEY);
 
         return ApiResponse::success([
             'service' => $service,

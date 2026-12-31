@@ -29,7 +29,9 @@ class EnsureUserActive
         }
 
         $currentToken = $user->currentAccessToken();
-        $user->refresh();
+        if (app()->runningUnitTests() || ! ($currentToken instanceof PersonalAccessToken)) {
+            $user->refresh();
+        }
 
         if (! $request->user()) {
             $request->setUserResolver(fn () => $user);

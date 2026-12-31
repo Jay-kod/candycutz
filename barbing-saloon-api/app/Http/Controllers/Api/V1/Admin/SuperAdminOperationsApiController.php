@@ -24,7 +24,7 @@ class SuperAdminOperationsApiController
     public function remediate(Request $request, OperationsRemediationService $service): JsonResponse
     {
         $validated = $request->validate([
-            'action' => 'required|string|in:reset_breaker,run_sweeper,flush_cache,retry_failed_job,retry_all_failed_jobs,dismiss_failed_job,resolve_error_group,replay_fallback_errors,create_backup,encrypt_records,reconcile_paystack,run_diagnostic',
+            'action' => 'required|string|in:reset_breaker,run_sweeper,flush_cache,retry_failed_job,retry_all_failed_jobs,dismiss_failed_job,resolve_error_group,replay_fallback_errors,create_backup,encrypt_records,reconcile_paystack,run_diagnostic,auto_fix_all,resolve_all_open_errors,clear_all_failed_jobs,rechain_audit_logs',
             'target' => 'nullable|string|max:50',
             'job_id' => 'nullable|integer|min:1',
             'error_group_id' => 'nullable|integer|min:1',

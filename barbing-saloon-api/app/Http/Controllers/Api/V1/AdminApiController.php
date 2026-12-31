@@ -24,6 +24,7 @@ use App\Domain\Identity\Actions\UpdateCustomer;
 use App\Domain\Identity\Actions\UpdateCustomerStatus;
 use App\Domain\Identity\Actions\UpdateHoliday;
 use App\Domain\Identity\Actions\UpdateWorkingHour;
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Notification\Mail\BrevoApiTransport;
 use App\Domain\Notification\Services\BrevoMailConfigurator;
 use App\Domain\Shared\Actions\SecureImageUpload;
@@ -53,6 +54,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\Mime\Message;
 
 class AdminApiController
 {
@@ -110,6 +112,7 @@ class AdminApiController
 
         $uploader = new SecureImageUpload;
         $deferredSettings = [];
+        $deferredFiles = [];
 
         $imageFieldMap = [
             'hero_image' => ['key' => 'hero_image', 'group' => 'hero'],
@@ -131,6 +134,7 @@ class AdminApiController
                     'group' => $meta['group'],
                 ];
                 $deferredSettings[$meta['key']] = $rawPath;
+                $deferredFiles[$meta['key']] = $request->file($field);
             }
         }
 
@@ -144,11 +148,21 @@ class AdminApiController
                 'group' => 'hero',
             ];
             $deferredSettings[$settingKey] = $rawPath;
+            $deferredFiles[$settingKey] = $request->file('page_hero_image');
         }
 
         $action->execute(['settings' => $settings]);
 
+        $recorder = app(MediaUploadActivityRecorder::class);
         foreach ($deferredSettings as $settingKey => $rawPath) {
+            $recorder->recordUpload(
+                actor: $request->user(),
+                contextLabel: 'Website / Brand Image',
+                targetLabel: $settingKey,
+                file: $deferredFiles[$settingKey] ?? null,
+                actionUrl: '/superadmin/websites',
+            );
+
             $uploader->dispatchOptimization(
                 rawPath: $rawPath,
                 disk: 'public',
@@ -671,7 +685,7 @@ class AdminApiController
             });
 
             $originalMessage = $sentMessage?->getSymfonySentMessage()?->getOriginalMessage();
-            $providerMessageId = $originalMessage instanceof \Symfony\Component\Mime\Message
+            $providerMessageId = $originalMessage instanceof Message
                 ? $originalMessage->getHeaders()->get('X-Brevo-Message-Id')?->getBodyAsString()
                 : null;
 

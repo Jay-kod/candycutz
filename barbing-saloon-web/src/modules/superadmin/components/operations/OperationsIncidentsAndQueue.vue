@@ -11,12 +11,30 @@
             Jump directly to the exact stack trace or resolve incidents in-place.
           </p>
         </div>
-        <RouterLink
-          to="/superadmin/system-errors"
-          class="text-xs font-semibold text-rose-500 hover:underline"
-        >
-          View All Errors
-        </RouterLink>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="openErrors.length > 0"
+            type="button"
+            :disabled="busyKey === 'resolve_all_open_errors:'"
+            class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+            :class="confirmResolveAll
+              ? 'border-emerald-600 bg-emerald-600 text-white'
+              : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-600 hover:text-white dark:text-emerald-400'"
+            @click="handleResolveAllClick"
+          >
+            {{
+              busyKey === 'resolve_all_open_errors:'
+                ? 'Resolving…'
+                : (confirmResolveAll ? 'Confirm Resolve All?' : 'Resolve All Open')
+            }}
+          </button>
+          <RouterLink
+            to="/superadmin/system-errors"
+            class="text-xs font-semibold text-rose-500 hover:underline"
+          >
+            View All Errors
+          </RouterLink>
+        </div>
       </div>
 
       <div
@@ -66,6 +84,13 @@
               <span>Inspect Exact Error</span>
               <ArrowTopRightOnSquareIcon class="h-3 w-3" />
             </RouterLink>
+            <RouterLink
+              v-if="err.last_request_id"
+              :to="`/superadmin/system-errors?trace=${encodeURIComponent(err.last_request_id)}`"
+              class="inline-flex items-center gap-1 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-600 hover:text-white dark:text-indigo-300"
+            >
+              <span>Trace {{ err.last_request_id }}</span>
+            </RouterLink>
             <button
               type="button"
               :disabled="busyKey === `resolve_error_group:${err.id}`"
@@ -91,15 +116,31 @@
           </p>
         </div>
 
-        <button
-          v-if="failedJobs.length > 0"
-          type="button"
-          :disabled="busyKey === 'retry_all_failed_jobs:'"
-          class="rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-rose-500 disabled:opacity-60 cursor-pointer"
-          @click="$emit('remediate', { action: 'retry_all_failed_jobs' })"
-        >
-          {{ busyKey === 'retry_all_failed_jobs:' ? 'Retrying…' : 'Retry All' }}
-        </button>
+        <div v-if="failedJobs.length > 0" class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            :disabled="busyKey === 'retry_all_failed_jobs:'"
+            class="rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-rose-500 disabled:opacity-60 cursor-pointer"
+            @click="$emit('remediate', { action: 'retry_all_failed_jobs' })"
+          >
+            {{ busyKey === 'retry_all_failed_jobs:' ? 'Retrying…' : 'Retry All' }}
+          </button>
+          <button
+            type="button"
+            :disabled="busyKey === 'clear_all_failed_jobs:'"
+            class="rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+            :class="confirmClearAllJobs
+              ? 'border-rose-500 bg-rose-600 text-white'
+              : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-rose-500/40 hover:text-rose-500'"
+            @click="handleClearAllJobsClick"
+          >
+            {{
+              busyKey === 'clear_all_failed_jobs:'
+                ? 'Clearing…'
+                : (confirmClearAllJobs ? 'Confirm Clear All?' : 'Clear All')
+            }}
+          </button>
+        </div>
       </div>
 
       <div
@@ -171,7 +212,11 @@ defineProps({
 const emit = defineEmits(['remediate']);
 
 const pendingDismissId = ref(null);
+const confirmResolveAll = ref(false);
+const confirmClearAllJobs = ref(false);
 let dismissTimer = null;
+let resolveAllTimer = null;
+let clearAllTimer = null;
 
 function handleDismissClick(jobId) {
   if (pendingDismissId.value === jobId) {
@@ -188,7 +233,39 @@ function handleDismissClick(jobId) {
   }, 4000);
 }
 
+function handleResolveAllClick() {
+  if (confirmResolveAll.value) {
+    clearTimeout(resolveAllTimer);
+    confirmResolveAll.value = false;
+    emit('remediate', { action: 'resolve_all_open_errors' });
+    return;
+  }
+
+  confirmResolveAll.value = true;
+  clearTimeout(resolveAllTimer);
+  resolveAllTimer = setTimeout(() => {
+    confirmResolveAll.value = false;
+  }, 4000);
+}
+
+function handleClearAllJobsClick() {
+  if (confirmClearAllJobs.value) {
+    clearTimeout(clearAllTimer);
+    confirmClearAllJobs.value = false;
+    emit('remediate', { action: 'clear_all_failed_jobs' });
+    return;
+  }
+
+  confirmClearAllJobs.value = true;
+  clearTimeout(clearAllTimer);
+  clearAllTimer = setTimeout(() => {
+    confirmClearAllJobs.value = false;
+  }, 4000);
+}
+
 onUnmounted(() => {
   clearTimeout(dismissTimer);
+  clearTimeout(resolveAllTimer);
+  clearTimeout(clearAllTimer);
 });
 </script>

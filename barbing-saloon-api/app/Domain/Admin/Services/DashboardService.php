@@ -53,13 +53,24 @@ class DashboardService
         // Blocked malicious probes
         $probesBlocked = (int) Cache::get('security_probes_blocked_total', 0);
 
+        // Single aggregate pass for account role KPIs
+        $userCounts = User::query()
+            ->selectRaw(
+                "COUNT(*) as total_users,
+                 SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_users,
+                 SUM(CASE WHEN role IN ('admin', 'super_admin') THEN 1 ELSE 0 END) as total_admins,
+                 SUM(CASE WHEN role = 'barber' THEN 1 ELSE 0 END) as barbers,
+                 SUM(CASE WHEN role = 'customer' THEN 1 ELSE 0 END) as customers"
+            )
+            ->first();
+
         return [
             'stats' => [
-                'total_users' => User::count(),
-                'active_users' => User::where('is_active', true)->count(),
-                'total_admins' => User::whereIn('role', ['admin', 'super_admin'])->count(),
-                'barbers' => User::where('role', 'barber')->count(),
-                'customers' => User::where('role', 'customer')->count(),
+                'total_users' => (int) ($userCounts->total_users ?? 0),
+                'active_users' => (int) ($userCounts->active_users ?? 0),
+                'total_admins' => (int) ($userCounts->total_admins ?? 0),
+                'barbers' => (int) ($userCounts->barbers ?? 0),
+                'customers' => (int) ($userCounts->customers ?? 0),
             ],
             'subsystems' => [
                 'database' => [
@@ -101,11 +112,14 @@ class DashboardService
                     ->orWhere('ip_address', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($uq) use ($search) {
                         $uq->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%")
                             ->orWhere('email', 'like', "%{$search}%");
                     });
             });
         }
 
-        return $query->paginate(request()->integer('per_page', 20));
+        $perPage = min(max(request()->integer('per_page', 20), 1), 100);
+
+        return $query->paginate($perPage);
     }
 }

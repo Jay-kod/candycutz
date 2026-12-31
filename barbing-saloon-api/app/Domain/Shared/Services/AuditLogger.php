@@ -6,7 +6,9 @@ namespace App\Domain\Shared\Services;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -52,35 +54,54 @@ class AuditLogger
             $ipAddress = request()->ip() ?? '127.0.0.1';
             $userAgent = request()->userAgent() ?? 'CLI/System';
 
-            $prevHash = AuditLog::query()
-                ->whereNotNull('entry_hash')
-                ->orderByDesc('id')
-                ->value('entry_hash') ?: 'GENESIS';
-            $entryHash = self::computeHash(
-                prevHash: (string) $prevHash,
-                userId: $user?->id,
-                userRole: $resolvedRole,
-                action: $action,
-                module: $module,
-                targetType: $resolvedTargetType,
-                targetId: $resolvedTargetId !== null ? (int) $resolvedTargetId : null,
-                newValue: $redactedNew
-            );
+            $writeEntry = function () use (
+                $user,
+                $resolvedRole,
+                $action,
+                $module,
+                $resolvedTargetType,
+                $resolvedTargetId,
+                $redactedOld,
+                $redactedNew,
+                $ipAddress,
+                $userAgent
+            ): AuditLog {
+                $prevHash = AuditLog::query()
+                    ->whereNotNull('entry_hash')
+                    ->orderByDesc('id')
+                    ->value('entry_hash') ?: 'GENESIS';
+                $entryHash = self::computeHash(
+                    prevHash: (string) $prevHash,
+                    userId: $user?->id,
+                    userRole: $resolvedRole,
+                    action: $action,
+                    module: $module,
+                    targetType: $resolvedTargetType,
+                    targetId: $resolvedTargetId !== null ? (int) $resolvedTargetId : null,
+                    newValue: $redactedNew
+                );
 
-            return AuditLog::create([
-                'user_id' => $user?->id,
-                'user_role' => $resolvedRole,
-                'action' => $action,
-                'module' => $module,
-                'target_type' => $resolvedTargetType,
-                'target_id' => $resolvedTargetId,
-                'old_value' => $redactedOld,
-                'new_value' => $redactedNew,
-                'ip_address' => $ipAddress,
-                'user_agent' => $userAgent,
-                'prev_hash' => $prevHash,
-                'entry_hash' => $entryHash,
-            ]);
+                return AuditLog::create([
+                    'user_id' => $user?->id,
+                    'user_role' => $resolvedRole,
+                    'action' => $action,
+                    'module' => $module,
+                    'target_type' => $resolvedTargetType,
+                    'target_id' => $resolvedTargetId,
+                    'old_value' => $redactedOld,
+                    'new_value' => $redactedNew,
+                    'ip_address' => $ipAddress,
+                    'user_agent' => $userAgent,
+                    'prev_hash' => $prevHash,
+                    'entry_hash' => $entryHash,
+                ]);
+            };
+
+            try {
+                return Cache::lock('audit_log:chain_write', 5)->block(2, $writeEntry);
+            } catch (LockTimeoutException|\Throwable) {
+                return $writeEntry();
+            }
         } catch (\Throwable $e) {
             Log::warning("Could not write audit log for [{$action}]: ".$e->getMessage());
 

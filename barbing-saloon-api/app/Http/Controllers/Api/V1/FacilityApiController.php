@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Content\Services\FacilityImageService;
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Shared\Services\CatalogueCache;
 use App\Http\Requests\Api\V1\Admin\StoreFacilityRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateFacilityRequest;
@@ -82,6 +83,17 @@ class FacilityApiController
 
         $this->bustCache();
 
+        if ($image !== null) {
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $request->user(),
+                contextLabel: 'Facility Photo',
+                target: $facility,
+                targetLabel: $facility->name,
+                file: $request->file('image'),
+                actionUrl: '/superadmin/websites/about',
+            );
+        }
+
         return ApiResponse::success(new FacilityResource($facility), 'Facility created', 201);
     }
 
@@ -115,6 +127,14 @@ class FacilityApiController
 
         if ($newImage) {
             $images->delete($oldImage);
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $request->user(),
+                contextLabel: 'Facility Photo',
+                target: $facility,
+                targetLabel: $facility->name,
+                file: $request->file('image'),
+                actionUrl: '/superadmin/websites/about',
+            );
         }
         $this->bustCache();
 

@@ -328,6 +328,33 @@ describe('OperationsPage', () => {
     expect(wrapper.text()).toContain('99%');
     expect(wrapper.text()).not.toContain('50%');
   });
+
+  it('supports Fix All Auto-Fixable batch remediation button', async () => {
+    mockOperations.mockResolvedValue({ data: { data: makeSampleReport() } });
+    mockRemediate.mockResolvedValue({
+      data: {
+        message: 'Auto-fix completed cleanly across 1 action(s).',
+        data: {
+          ok: true,
+          action: 'auto_fix_all',
+          message: 'Auto-fix completed cleanly across 1 action(s).',
+          output: '[OK] Reset Paystack Breaker: Reset paystack breaker to closed.',
+          report: makeSampleReport({ overall_effectiveness_score: 100, overall_status: 'optimal', actionable_issues: [] }),
+        },
+      },
+    });
+
+    const wrapper = mount(OperationsPage);
+    await flushPromises();
+
+    const batchBtn = wrapper.findAll('button').find((b) => b.text().includes('Fix All Auto-Fixable'));
+    expect(batchBtn).toBeTruthy();
+    await batchBtn.trigger('click');
+    await flushPromises();
+
+    expect(mockRemediate).toHaveBeenCalledWith({ action: 'auto_fix_all' });
+    expect(wrapper.text()).toContain('100%');
+  });
 });
 
 describe('useAdminSystemErrors deep linking', () => {

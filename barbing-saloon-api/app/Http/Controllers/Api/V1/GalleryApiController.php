@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\CatalogueCache;
 use App\Http\Resources\GalleryResource;
@@ -139,6 +140,15 @@ class GalleryApiController
             'image_path' => '/storage/'.$path,
         ]);
 
+        app(MediaUploadActivityRecorder::class)->recordUpload(
+            actor: $user,
+            contextLabel: 'Gallery Photo',
+            target: $gallery,
+            targetLabel: $gallery->title,
+            file: $request->file('image'),
+            actionUrl: '/superadmin/gallery',
+        );
+
         (new SecureImageUpload)->dispatchOptimization(
             rawPath: $path,
             disk: 'public',
@@ -227,6 +237,15 @@ class GalleryApiController
         $item->save();
 
         if ($uploadedPath !== null) {
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $request->user(),
+                contextLabel: 'Gallery Photo',
+                target: $item,
+                targetLabel: $item->title,
+                file: $request->file('image'),
+                actionUrl: '/superadmin/gallery',
+            );
+
             (new SecureImageUpload)->dispatchOptimization(
                 rawPath: $uploadedPath,
                 disk: 'public',

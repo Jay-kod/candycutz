@@ -50,10 +50,10 @@
 
 ## 4. Verified Codebase Metrics (2026-12-30)
 
-- **API Endpoints (`/api/v1/*`):** `459` registered routes (`7` route files in `barbing-saloon-api/routes/api/v1/`)
+- **API Endpoints (`/api/v1/*`):** `462` registered routes (`7` route files in `barbing-saloon-api/routes/api/v1/`)
 - **Backend Components:** `70` migrations · `48` Eloquent models · `43` HTTP controllers · `11` domain directories
-- **Frontend Components:** `645` `.vue` files inside `barbing-saloon-web/src/`
+- **Frontend Components:** `646` `.vue` files inside `barbing-saloon-web/src/`
 - **Automated Test Verification:**
-  - Pest (`C:\xampp\php\php.exe artisan test`): `592 passed` (`3,950 assertions`)
-  - Vitest (`npx vitest run`): `217 files passed` (`736 tests passed`)
+  - Pest (`C:\xampp\php\php.exe artisan test`): `595 passed` (`3,993 assertions`)
+  - Vitest (`npx vitest run`): `218 files passed` (`740 tests passed`)
   - Frontend ESLint + Vite production build: Exit `0`

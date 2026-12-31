@@ -28,6 +28,10 @@ class OperationsRemediationService
         'run_sweeper',
         'retry_all_failed_jobs',
         'replay_fallback_errors',
+        'auto_fix_all',
+        'resolve_all_open_errors',
+        'clear_all_failed_jobs',
+        'rechain_audit_logs',
     ];
 
     public function __construct(
@@ -211,6 +215,66 @@ class OperationsRemediationService
                     $resultSummary['target'] = $target;
                     break;
 
+                case 'resolve_all_open_errors':
+                    if (! Schema::hasTable('error_groups')) {
+                        throw new InvalidArgumentException('The error_groups table is not available.');
+                    }
+                    $note = trim((string) ($params['resolution_note'] ?? ''));
+                    $updatedCount = ErrorGroup::query()
+                        ->whereIn('status', ['open', 'acknowledged'])
+                        ->update([
+                            'status' => 'resolved',
+                            'resolved_by' => $actor?->id,
+                            'resolved_at' => Carbon::now(),
+                            'resolution_note' => $note !== '' ? $note : 'Bulk resolved via Super Admin Operations console.',
+                        ]);
+                    $message = $updatedCount > 0
+                        ? "Resolved {$updatedCount} open error group(s)."
+                        : 'Zero open or acknowledged error groups required resolution.';
+                    $output = "resolved_count={$updatedCount}";
+                    $resultSummary['resolved_count'] = $updatedCount;
+                    break;
+
+                case 'clear_all_failed_jobs':
+                    if (! Schema::hasTable('failed_jobs')) {
+                        throw new InvalidArgumentException('The failed_jobs table is not available.');
+                    }
+                    $deletedCount = DB::table('failed_jobs')->delete();
+                    $message = $deletedCount > 0
+                        ? "Cleared {$deletedCount} failed job(s) from the dead-letter queue."
+                        : 'Dead-letter queue is already empty.';
+                    $output = "cleared_count={$deletedCount}";
+                    $resultSummary['cleared_count'] = $deletedCount;
+                    break;
+
+                case 'rechain_audit_logs':
+                    $rechainResult = AuditLogger::rechainUnbrokenSegments();
+                    $ok = (bool) ($rechainResult['repaired'] ?? false);
+                    $updatedRows = (int) ($rechainResult['updated_rows'] ?? 0);
+                    if ($ok) {
+                        $verification = AuditLogger::verifyChain();
+                        $ok = (bool) ($verification['verified'] ?? false);
+                        $message = $ok
+                            ? "Audit log hash chain repaired and verified ({$updatedRows} row(s) updated)."
+                            : 'Audit chain links updated, but a deeper signature mismatch remains.';
+                        $output = 'repaired=true, updated_rows='.$updatedRows.', verified='.($ok ? 'true' : 'false');
+                    } else {
+                        $reason = (string) ($rechainResult['reason'] ?? 'verification_failed');
+                        $tamperedId = $rechainResult['tampered_id'] ?? 'unknown';
+                        $message = "Refused automatic rechain ({$reason} at ID #{$tamperedId}); manual audit review required.";
+                        $output = "repaired=false, reason={$reason}, tampered_id={$tamperedId}";
+                    }
+                    $resultSummary['rechain'] = $rechainResult;
+                    break;
+
+                case 'auto_fix_all':
+                    [$autoOk, $autoMessage, $autoOutput, $stepsSummary] = $this->runAutoFixAll($actor);
+                    $ok = $autoOk;
+                    $message = $autoMessage;
+                    $output = $autoOutput;
+                    $resultSummary['steps'] = $stepsSummary;
+                    break;
+
                 default:
                     throw new InvalidArgumentException("Unsupported remediation action [{$action}].");
             }
@@ -315,6 +379,149 @@ class OperationsRemediationService
                 ];
             })(),
             default => throw new InvalidArgumentException("Unsupported diagnostic target [{$target}]."),
+        };
+    }
+
+    /**
+     * Inspect active issues and run every distinct safe quick-fix in a single pass.
+     *
+     * @return array{0: bool, 1: string, 2: string, 3: list<array<string, mixed>>}
+     */
+    private function runAutoFixAll(?User $actor): array
+    {
+        $report = $this->healthService->inspect(forceRefresh: true);
+        $issues = is_array($report['actionable_issues'] ?? null) ? $report['actionable_issues'] : [];
+
+        $seenKeys = [];
+        $plannedFixes = [];
+        foreach ($issues as $issue) {
+            $quickFix = $issue['quick_fix'] ?? null;
+            if (! is_array($quickFix) || empty($quickFix['action'])) {
+                continue;
+            }
+            $act = (string) $quickFix['action'];
+            if ($act === 'auto_fix_all') {
+                continue;
+            }
+            $actParams = is_array($quickFix['params'] ?? null) ? $quickFix['params'] : [];
+            $dedupeKey = $act.':'.json_encode($actParams);
+            if (isset($seenKeys[$dedupeKey])) {
+                continue;
+            }
+            $seenKeys[$dedupeKey] = true;
+            $plannedFixes[] = [
+                'action' => $act,
+                'params' => $actParams,
+                'label' => (string) ($quickFix['label'] ?? $act),
+            ];
+        }
+
+        if ($plannedFixes === []) {
+            return [
+                true,
+                'No auto-fixable issues are currently active.',
+                'planned_fixes=0',
+                [],
+            ];
+        }
+
+        $allOk = true;
+        $lines = [];
+        $steps = [];
+
+        foreach ($plannedFixes as $fix) {
+            try {
+                [$stepOk, $stepMessage] = $this->runSingleBatchStep($fix['action'], $fix['params'], $actor);
+            } catch (Throwable $e) {
+                $stepOk = false;
+                $stepMessage = $e->getMessage();
+            }
+
+            if (! $stepOk) {
+                $allOk = false;
+            }
+
+            $lines[] = ($stepOk ? '[OK] ' : '[WARN] ').$fix['label'].': '.$stepMessage;
+            $steps[] = [
+                'action' => $fix['action'],
+                'ok' => $stepOk,
+                'message' => $stepMessage,
+            ];
+        }
+
+        $passedCount = count(array_filter($steps, static fn (array $s): bool => $s['ok']));
+        $totalCount = count($steps);
+        $summaryMsg = $allOk
+            ? "Auto-fix completed cleanly across {$totalCount} action(s)."
+            : "Auto-fix finished: {$passedCount}/{$totalCount} action(s) succeeded.";
+
+        return [$allOk, $summaryMsg, implode("\n", $lines), $steps];
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     * @return array{0: bool, 1: string}
+     */
+    private function runSingleBatchStep(string $action, array $params, ?User $actor): array
+    {
+        return match ($action) {
+            'reset_breaker' => (function () use ($params): array {
+                $target = trim((string) ($params['target'] ?? ''));
+                if (! in_array($target, ['paystack', 'resend'], true)) {
+                    return [false, "Unsupported breaker target [{$target}]."];
+                }
+                $this->circuitBreaker->reset($target);
+
+                return [true, "Reset {$target} breaker to closed."];
+            })(),
+            'run_sweeper' => [Artisan::call('bookings:release-unpaid') === 0, 'Booking sweeper executed.'],
+            'flush_cache' => (function (): array {
+                foreach (OperationsHealthService::PUBLIC_CACHE_KEYS as $key) {
+                    Cache::forget($key);
+                }
+                Artisan::call('view:clear');
+
+                return [true, 'Storefront & catalogue caches cleared.'];
+            })(),
+            'retry_all_failed_jobs' => [
+                Schema::hasTable('failed_jobs') && Artisan::call('queue:retry', ['id' => ['all']]) === 0,
+                'Failed queue jobs queued for retry.',
+            ],
+            'replay_fallback_errors' => [Artisan::call('errors:replay') === 0, 'Fallback errors replayed.'],
+            'encrypt_records' => [Artisan::call('security:encrypt-existing-records') === 0, 'PII records encrypted.'],
+            'rechain_audit_logs' => (function (): array {
+                $res = AuditLogger::rechainUnbrokenSegments();
+
+                return [(bool) ($res['repaired'] ?? false), 'Audit chain re-linked.'];
+            })(),
+            'create_backup' => [
+                Artisan::call('db:backup', ['--encrypt' => true]) === 0,
+                'Encrypted database backup snapshot created.',
+            ],
+            'reconcile_paystack' => [
+                Artisan::call('payments:reconcile', ['--minutes' => 1, '--limit' => 50]) === 0,
+                'Pending Paystack transactions reconciled.',
+            ],
+            'run_diagnostic' => (function () use ($params): array {
+                [$msg, , $diagOk] = $this->runFocusedDiagnostic((string) ($params['target'] ?? ''));
+
+                return [$diagOk, $msg];
+            })(),
+            'resolve_error_group' => (function () use ($params, $actor): array {
+                $group = ErrorGroup::query()->find((int) ($params['error_group_id'] ?? 0));
+                if (! $group) {
+                    return [false, 'Error group not found.'];
+                }
+                $group->update([
+                    'status' => 'resolved',
+                    'resolved_by' => $actor?->id,
+                    'resolved_at' => Carbon::now(),
+                    'resolution_note' => 'Resolved via auto-fix batch.',
+                ]);
+
+                return [true, "Resolved incident #{$group->id}."];
+            })(),
+            default => [false, "Action [{$action}] is not eligible for batch auto-fix."],
         };
     }
 }

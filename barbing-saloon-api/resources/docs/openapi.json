@@ -8794,6 +8794,84 @@
                 ]
             }
         },
+        "/api/v1/admin/system/errors/bulk-update": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "POST Admin/system/errors/bulk Update (bulkUpdateErrors)",
+                "description": "Handles POST request to `/api/v1/admin/system/errors/bulk-update` via `App\\Http\\Controllers\\Api\\V1\\Admin\\SystemHealthApiController@bulkUpdateErrors`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "post_api_v1_admin_system_errors_bulk_update",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/system/errors/{id}": {
             "get": {
                 "tags": [
@@ -8964,6 +9042,129 @@
                         "BearerAuth": []
                     }
                 ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "DELETE Admin/system/failed Jobs (clearAllFailedJobs)",
+                "description": "Handles DELETE request to `/api/v1/admin/system/failed-jobs` via `App\\Http\\Controllers\\Api\\V1\\Admin\\SystemHealthApiController@clearAllFailedJobs`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "delete_api_v1_admin_system_failed_jobs",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/system/failed-jobs/retry-all": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "POST Admin/system/failed Jobs/retry All (retryAllFailedJobs)",
+                "description": "Handles POST request to `/api/v1/admin/system/failed-jobs/retry-all` via `App\\Http\\Controllers\\Api\\V1\\Admin\\SystemHealthApiController@retryAllFailedJobs`.\n\n**Authorized Roles:** `admin`, `super_admin`",
+                "operationId": "post_api_v1_admin_system_failed_jobs_retry_all",
+                "responses": {
+                    "200": {
+                        "description": "Operation completed successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Resource created successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated (token missing, invalid, or expired).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (caller role not authorized for this resource).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "description": "Dynamic payload parameters"
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/admin/system/failed-jobs/{id}": {

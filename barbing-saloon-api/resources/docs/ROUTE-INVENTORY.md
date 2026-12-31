@@ -1,6 +1,6 @@
 # CandyCutz — Route Inventory Summary
 
-**Mount Base:** `/api/v1/*` (`459` registered routes verified via `artisan route:list --path=api/v1`)  
+**Mount Base:** `/api/v1/*` (`462` registered routes verified via `artisan route:list --path=api/v1`)  
 **Machine-Readable OpenAPI Spec:** [`openapi.json`](./openapi.json) · **Full Generated Reference:** [`API.md`](./API.md)  
 **Authority:** [`ARCHITECTURE.md` §2](../ARCHITECTURE.md)
 
@@ -67,7 +67,7 @@ Guard: `auth:sanctum`, `check.role:admin,super_admin` (+ `step.up` on sensitive 
 - `GET/POST /api/v1/admin/appointments` · `GET/POST /api/v1/admin/appointments/walk-in*` · `PATCH .../approve`
 - Full CRUD & moderation across barbers, customers, services, service categories, gallery, testimonials, blog, settings, facilities
 - `GET /api/v1/admin/payments` · `POST /api/v1/admin/payments/{id}/verify` · `/reassign-barber` · `/sync-paystack` · issue-gated refunds (`step.up`)
-- `GET /api/v1/admin/security/status` · `GET /api/v1/admin/system/health/detail` · circuit breaker resets & dead-letter failed jobs
+- `GET /api/v1/admin/security/status` · `GET /api/v1/admin/system/health/detail` · `GET /api/v1/admin/system/errors` · `POST /api/v1/admin/system/errors/bulk-update` · `POST /api/v1/admin/system/failed-jobs/retry-all` · `DELETE /api/v1/admin/system/failed-jobs` · circuit breaker resets
 - `GET /api/v1/admin/notifications/analytics` · email console test/broadcast endpoints
 
 ---

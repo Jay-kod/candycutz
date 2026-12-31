@@ -22,6 +22,8 @@ class CustomerService
         'auth.reset_password',
         'auth.change_password',
         'profile.updated',
+        'media.uploaded',
+        'media.optimized',
         'session_revoked',
         'sessions_revoked_others',
     ];
@@ -228,6 +230,7 @@ class CustomerService
             ->where('customer_id', $user->id)
             ->latest('appointment_date')
             ->latest('appointment_time')
+            ->limit(100)
             ->get();
 
         return [
@@ -359,11 +362,11 @@ class CustomerService
     }
 
     /**
-     * Return a safe, user-scoped summary of successful account and security events.
+     * Return a safe, user-scoped summary of successful account, media, and security events.
      *
      * @return array<int, array{id: int, action: string, title: string, message: string, created_at: ?string}>
      */
-    private function recentAccountActivities(User $user): array
+    public function recentAccountActivities(User $user): array
     {
         return AuditLog::query()
             ->whereIn('action', self::CUSTOMER_ACCOUNT_ACTIVITY_ACTIONS)
@@ -395,6 +398,19 @@ class CustomerService
                     'session_revoked' => ['Session signed out', 'A session was removed from your account.'],
                     'sessions_revoked_others' => ['Other sessions signed out', 'Other active sessions were signed out.'],
                     'profile.updated' => ['Account details updated', $this->profileUpdateMessage($metadata)],
+                    'media.uploaded' => [
+                        'Picture uploaded',
+                        'Uploaded '.($metadata['context_label'] ?? 'picture')
+                            .(! empty($metadata['target_label']) ? ' ('.$metadata['target_label'].')' : '')
+                            .'.',
+                    ],
+                    'media.optimized' => [
+                        'Image optimized',
+                        'Converted '.($metadata['entity'] ?? 'image').' to WebP ('
+                            .($metadata['original_kb'] ?? 0).'KB → '
+                            .($metadata['optimized_kb'] ?? 0).'KB, saved '
+                            .($metadata['saved_percent'] ?? 0).'%).',
+                    ],
                     default => ['Account activity', 'An account security event was recorded.'],
                 };
 

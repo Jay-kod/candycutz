@@ -4,7 +4,7 @@
 
 **Version:** `1.0.0`  
 **Base URL:** `/api/v1`  
-**Generated At:** `2026-12-30 15:30:26 WAT`  
+**Generated At:** `2026-12-30 16:10:52 WAT`  
 **Authority:** [`ARCHITECTURE.md`](../ARCHITECTURE.md) §2 & §10
 
 ---
@@ -176,9 +176,12 @@
 | `GET` | `/api/v1/admin/system/backups/{filename}/download` | **Admin** | GET Admin/system/backups/{filename}/download (download) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/system/circuit-breakers/{service}/reset` | **Admin** | POST Admin/system/circuit Breakers/{service}/reset (resetCircuitBreaker) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/errors` | **Admin** | GET Admin/system/errors (errors) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/system/errors/bulk-update` | **Admin** | POST Admin/system/errors/bulk Update (bulkUpdateErrors) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/errors/{id}` | **Admin** | GET Admin/system/errors/{id} (showError) | 🔒 Bearer |
 | `PATCH` | `/api/v1/admin/system/errors/{id}` | **Admin** | PATCH Admin/system/errors/{id} (updateError) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/failed-jobs` | **Admin** | GET Admin/system/failed Jobs (failedJobs) | 🔒 Bearer |
+| `DELETE` | `/api/v1/admin/system/failed-jobs` | **Admin** | DELETE Admin/system/failed Jobs (clearAllFailedJobs) | 🔒 Bearer |
+| `POST` | `/api/v1/admin/system/failed-jobs/retry-all` | **Admin** | POST Admin/system/failed Jobs/retry All (retryAllFailedJobs) | 🔒 Bearer |
 | `DELETE` | `/api/v1/admin/system/failed-jobs/{id}` | **Admin** | DELETE Admin/system/failed Jobs/{id} (forgetFailedJob) | 🔒 Bearer |
 | `POST` | `/api/v1/admin/system/failed-jobs/{id}/retry` | **Admin** | POST Admin/system/failed Jobs/{id}/retry (retryFailedJob) | 🔒 Bearer |
 | `GET` | `/api/v1/admin/system/health/detail` | **Admin** | GET Admin/system/health/detail (healthDetail) | 🔒 Bearer |
@@ -3778,6 +3781,28 @@
 
 ---
 
+#### `POST` `/api/v1/admin/system/errors/bulk-update`
+
+**Summary:** POST Admin/system/errors/bulk Update (bulkUpdateErrors)
+
+**Description:** Handles POST request to `/api/v1/admin/system/errors/bulk-update` via `App\Http\Controllers\Api\V1\Admin\SystemHealthApiController@bulkUpdateErrors`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
 #### `GET` `/api/v1/admin/system/errors/{id}`
 
 **Summary:** GET Admin/system/errors/{id} (showError)
@@ -3841,6 +3866,46 @@
 **Expected Responses:**
 
 - **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `DELETE` `/api/v1/admin/system/failed-jobs`
+
+**Summary:** DELETE Admin/system/failed Jobs (clearAllFailedJobs)
+
+**Description:** Handles DELETE request to `/api/v1/admin/system/failed-jobs` via `App\Http\Controllers\Api\V1\Admin\SystemHealthApiController@clearAllFailedJobs`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`401`**: Unauthenticated (token missing, invalid, or expired).
+- **`403`**: Forbidden (caller role not authorized for this resource).
+
+---
+
+#### `POST` `/api/v1/admin/system/failed-jobs/retry-all`
+
+**Summary:** POST Admin/system/failed Jobs/retry All (retryAllFailedJobs)
+
+**Description:** Handles POST request to `/api/v1/admin/system/failed-jobs/retry-all` via `App\Http\Controllers\Api\V1\Admin\SystemHealthApiController@retryAllFailedJobs`.
+
+**Authorized Roles:** `admin`, `super_admin`
+
+**Authentication:** Required (`Authorization: Bearer <token>`)
+
+**Request Body:** `application/json`
+
+**Expected Responses:**
+
+- **`200`**: Operation completed successfully.
+- **`201`**: Resource created successfully.
+- **`422`**: Validation error.
 - **`401`**: Unauthenticated (token missing, invalid, or expired).
 - **`403`**: Forbidden (caller role not authorized for this resource).
 

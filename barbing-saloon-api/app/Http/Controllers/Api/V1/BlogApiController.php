@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Enums\UserRole;
 use App\Domain\Shared\Services\CatalogueCache;
@@ -180,6 +181,14 @@ class BlogApiController
             $uploader = new SecureImageUpload;
             $path = $uploader->storeFast($imageFile, 'uploads/blog');
             $post->update(['featured_image' => '/storage/'.$path]);
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $user,
+                contextLabel: 'Blog Cover Image',
+                target: $post,
+                targetLabel: $post->title,
+                file: $imageFile,
+                actionUrl: '/superadmin/blog',
+            );
             $uploader->dispatchOptimization(
                 rawPath: $path,
                 disk: 'public',
@@ -256,6 +265,14 @@ class BlogApiController
         $post->save();
 
         if ($rawBlogPath !== null) {
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $request->user(),
+                contextLabel: 'Blog Cover Image',
+                target: $post,
+                targetLabel: $post->title,
+                file: $imageFile,
+                actionUrl: '/superadmin/blog',
+            );
             (new SecureImageUpload)->dispatchOptimization(
                 rawPath: $rawBlogPath,
                 disk: 'public',

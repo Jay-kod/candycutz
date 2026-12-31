@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Notification;
 
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Notification\Channels\EmailNotificationChannel;
 use App\Domain\Notification\Channels\InAppNotificationChannel;
 use App\Domain\Notification\Channels\PushNotificationChannel;
@@ -87,7 +88,7 @@ class NotificationDispatcher
         $prefs = $user->notification_preferences ?? [];
 
         // Critical transaction/security types always bypass opt-outs
-        if (in_array($type, ['payment_failed', 'security_alert', 'password_changed', 'account_created'], true)) {
+        if (in_array($type, ['payment_failed', 'security_alert', 'password_changed', 'account_created', 'superadmin_media_upload'], true)) {
             return true;
         }
 
@@ -1435,7 +1436,7 @@ class NotificationDispatcher
     }
 
     /**
-     * Background image WebP optimization finished — push real-time feedback to uploader.
+     * Background image WebP optimization finished — record privately in activity/audit logs without notifying the uploader.
      */
     public static function mediaOptimized(
         int $userId,
@@ -1445,30 +1446,74 @@ class NotificationDispatcher
         int $webpBytes,
         string $newPath,
     ): void {
-        $origKb = max(1, (int) round($originalBytes / 1024));
-        $webpKb = max(1, (int) round($webpBytes / 1024));
-        $savedPercent = $originalBytes > 0 ? max(0, (int) round((1 - ($webpBytes / $originalBytes)) * 100)) : 0;
-
-        static::dispatchNotification(
-            recipientId: $userId,
-            type: 'media_optimized',
-            title: 'Image Optimized to WebP ⚡',
-            message: "Your uploaded image is now WebP-ready ({$origKb}KB → {$webpKb}KB, saved {$savedPercent}%).",
-            relatedEntityId: $entityId,
-            recipientType: 'customer',
-            category: 'system',
-            data: [
-                'entity' => $entity,
-                'entity_id' => $entityId,
-                'original_kb' => $origKb,
-                'optimized_kb' => $webpKb,
-                'saved_percent' => $savedPercent,
-                'path' => $newPath,
-            ],
-            priority: 'normal',
-            idempotencyKey: hash('sha256', "media_optimized:{$userId}:{$entity}:{$entityId}:{$newPath}"),
-            channels: ['in_app']
+        app(MediaUploadActivityRecorder::class)->recordOptimization(
+            actorUserId: $userId,
+            entity: $entity,
+            entityId: $entityId,
+            originalBytes: $originalBytes,
+            webpBytes: $webpBytes,
         );
+    }
+
+    /**
+     * Picture uploaded by any user (Customer, Barber, or Admin) — alert Super Admins only.
+     *
+     * @param  array<string, mixed>  $extraData
+     */
+    public static function superAdminMediaUploaded(
+        User $actor,
+        string $contextLabel,
+        ?string $targetLabel = null,
+        ?int $relatedEntityId = null,
+        ?string $actionUrl = '/superadmin/audit-logs',
+        array $extraData = [],
+    ): void {
+        $superAdmins = User::query()
+            ->where('role', 'super_admin')
+            ->where('is_active', true)
+            ->get();
+
+        if ($superAdmins->isEmpty()) {
+            return;
+        }
+
+        $roleValue = $actor->role instanceof \BackedEnum ? (string) $actor->role->value : (string) ($actor->role ?? 'customer');
+        $roleLabel = match ($roleValue) {
+            'super_admin' => 'Super Admin',
+            'admin' => 'Admin',
+            'barber' => 'Barber',
+            default => 'Customer',
+        };
+        $actorName = trim((string) ($actor->name ?: 'User'));
+        $identifier = trim((string) ($actor->username ?: $actor->email ?: "User #{$actor->id}"));
+        $targetSuffix = $targetLabel !== null && trim($targetLabel) !== '' ? ' ('.trim($targetLabel).')' : '';
+
+        foreach ($superAdmins as $superAdmin) {
+            static::dispatchNotification(
+                recipientId: $superAdmin->id,
+                type: 'superadmin_media_upload',
+                title: "New Picture Upload · {$contextLabel}",
+                message: "{$actorName} ({$roleLabel} · {$identifier}) uploaded {$contextLabel}{$targetSuffix}.",
+                relatedEntityId: $relatedEntityId,
+                recipientType: 'super_admin',
+                senderId: $actor->id,
+                category: 'system',
+                data: array_merge([
+                    'uploader_id' => $actor->id,
+                    'uploader_name' => $actorName,
+                    'uploader_role' => $roleValue,
+                    'uploader_role_label' => $roleLabel,
+                    'uploader_email' => $actor->email,
+                    'uploader_username' => $actor->username,
+                    'context_label' => $contextLabel,
+                    'target_label' => $targetLabel,
+                ], $extraData),
+                actionUrl: $actionUrl,
+                priority: 'normal',
+                idempotencyKey: hash('sha256', 'superadmin_media_upload:'.$superAdmin->id.':'.Str::uuid()),
+                channels: ['in_app'],
+            );
+        }
     }
 
     // ─── Account & Security Events ───────────────────────────────

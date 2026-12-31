@@ -6,6 +6,7 @@ use App\Domain\Admin\Services\DashboardService;
 use App\Domain\Content\Actions\UpdateSettings;
 use App\Domain\Content\Services\SettingsService;
 use App\Domain\Identity\Actions\ManageUsers;
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Http\Requests\Api\V1\SuperAdmin\StoreUserRequest;
@@ -29,7 +30,7 @@ class SuperAdminApiController
     {
         $role = $request->query('role');
         $search = $request->query('search');
-        $perPage = $request->integer('per_page', 15);
+        $perPage = min(max($request->integer('per_page', 15), 1), 100);
 
         $users = $manageUsers->listUsers(
             is_string($role) ? $role : null,
@@ -124,6 +125,7 @@ class SuperAdminApiController
 
         $uploader = new SecureImageUpload;
         $deferredSettings = [];
+        $deferredFiles = [];
 
         $imageFieldMap = [
             'hero_image' => ['key' => 'hero_image', 'group' => 'hero'],
@@ -145,6 +147,7 @@ class SuperAdminApiController
                     'group' => $meta['group'],
                 ];
                 $deferredSettings[$meta['key']] = $rawPath;
+                $deferredFiles[$meta['key']] = $request->file($field);
             }
         }
 
@@ -158,11 +161,21 @@ class SuperAdminApiController
                 'group' => 'hero',
             ];
             $deferredSettings[$settingKey] = $rawPath;
+            $deferredFiles[$settingKey] = $request->file('page_hero_image');
         }
 
         $action->execute(['settings' => $settings]);
 
+        $recorder = app(MediaUploadActivityRecorder::class);
         foreach ($deferredSettings as $settingKey => $rawPath) {
+            $recorder->recordUpload(
+                actor: $request->user(),
+                contextLabel: 'Website / Brand Image',
+                targetLabel: $settingKey,
+                file: $deferredFiles[$settingKey] ?? null,
+                actionUrl: '/superadmin/websites',
+            );
+
             $uploader->dispatchOptimization(
                 rawPath: $rawPath,
                 disk: 'public',

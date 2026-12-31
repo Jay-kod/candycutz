@@ -9,12 +9,24 @@
           Exact errors detected, how each affects the system, steps to resolve, and direct fix links.
         </p>
       </div>
-      <span
-        v-if="issues.length > 0"
-        class="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400"
-      >
-        {{ issues.length }} active {{ issues.length === 1 ? 'issue' : 'issues' }}
-      </span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          v-if="hasAutoFixableIssues"
+          type="button"
+          :disabled="busyKey === 'auto_fix_all:'"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-500 disabled:opacity-60 cursor-pointer"
+          @click="$emit('remediate', { action: 'auto_fix_all' })"
+        >
+          <WrenchScrewdriverIcon class="h-3.5 w-3.5" />
+          <span>{{ busyKey === 'auto_fix_all:' ? 'Fixing All…' : `Fix All Auto-Fixable (${autoFixableCount})` }}</span>
+        </button>
+        <span
+          v-if="issues.length > 0"
+          class="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400"
+        >
+          {{ issues.length }} active {{ issues.length === 1 ? 'issue' : 'issues' }}
+        </span>
+      </div>
     </div>
 
     <div
@@ -115,6 +127,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import {
   CheckCircleIcon,
@@ -128,6 +141,11 @@ const props = defineProps({
 });
 
 defineEmits(['remediate']);
+
+const autoFixableCount = computed(
+  () => props.issues.filter((i) => Boolean(i?.quick_fix?.action)).length,
+);
+const hasAutoFixableIssues = computed(() => autoFixableCount.value > 0);
 
 function isActionBusy(quickFix) {
   if (!props.busyKey || !quickFix) return false;

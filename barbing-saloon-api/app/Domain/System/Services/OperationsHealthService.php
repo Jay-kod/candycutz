@@ -888,7 +888,7 @@ class OperationsHealthService
                 ],
                 'redirect_to' => '/superadmin/audit-logs',
                 'redirect_label' => 'Inspect Audit Trail',
-                'quick_fix' => null,
+                'quick_fix' => ['action' => 'rechain_audit_logs', 'label' => 'Repair Audit Chain Links', 'params' => []],
             ];
         }
 

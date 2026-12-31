@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   XMarkIcon,
   ArrowPathIcon,
@@ -7,7 +7,9 @@ import {
   CodeBracketIcon,
   GlobeAltIcon,
   FingerPrintIcon,
+  ClipboardDocumentIcon,
 } from '@heroicons/vue/24/outline'
+import { useToast } from '@/core/composables/useToast'
 
 const props = defineProps({
   drawerOpen: {
@@ -44,9 +46,56 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['closeDrawer', 'updateStatus'])
+const emit = defineEmits(['closeDrawer', 'updateStatus', 'traceRequest'])
+const toast = useToast()
 
 const noteInput = ref('')
+
+const resolvedHint = computed(() => {
+  if (props.selectedGroup?.operator_hint) {
+    return props.selectedGroup.operator_hint
+  }
+  const cat = String(props.selectedGroup?.category || '').toLowerCase()
+  const exc = String(props.selectedGroup?.exception_class || '').toLowerCase()
+  if (cat.includes('payment') || exc.includes('paystack')) {
+    return 'Check Paystack API credentials, webhook signature secret, and circuit breaker status in Payments Ledger.'
+  }
+  if (cat.includes('mail') || cat.includes('notif') || exc.includes('brevo')) {
+    return 'Check Brevo API key / verified sender in Brevo Email Setup and verify mail queue workers are healthy.'
+  }
+  if (cat.includes('auth') || cat.includes('security')) {
+    return 'Verify Google OAuth origins/redirects, Sanctum stateful domains, or step-up 2FA state.'
+  }
+  return 'Trace the latest Request ID below, verify related env variables, resolve the incident, and clear failed jobs if applicable.'
+})
+
+async function copyDiagnosticBundle() {
+  if (!props.selectedGroup) return
+  const payload = {
+    error_code: props.selectedGroup.error_code,
+    severity: props.selectedGroup.severity,
+    status: props.selectedGroup.status,
+    category: props.selectedGroup.category,
+    exception_class: props.selectedGroup.exception_class,
+    sample_message: props.selectedGroup.sample_message,
+    occurrences: props.selectedGroup.occurrences,
+    latest_event: props.selectedEvents?.[0]
+      ? {
+          request_id: props.selectedEvents[0].request_id,
+          http_status: props.selectedEvents[0].http_status,
+          url: props.selectedEvents[0].url,
+          message: props.selectedEvents[0].message,
+          stack_trace: props.selectedEvents[0].stack_trace,
+        }
+      : null,
+  }
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(payload, null, 2))
+    toast.success('Copied incident diagnostic bundle')
+  } catch {
+    toast.error('Clipboard copy unavailable')
+  }
+}
 
 watch(() => props.selectedGroup, (group) => {
   noteInput.value = group?.resolution_note || ''
@@ -69,18 +118,29 @@ const handleStatusChange = (newStatus) => {
       <!-- Drawer Content -->
       <div class="relative w-full max-w-xl bg-theme-surface border-l border-theme-border overflow-y-auto shadow-2xl flex flex-col z-10">
         <!-- Drawer Header -->
-        <div class="sticky top-0 z-20 bg-theme-surface backdrop-blur-md px-6 py-4 border-b border-theme-border flex items-center justify-between">
+        <div class="sticky top-0 z-20 bg-theme-surface backdrop-blur-md px-6 py-4 border-b border-theme-border flex items-center justify-between gap-2">
           <div>
             <h3 class="text-base font-bold text-theme-text tracking-tight">Incident Deep-Dive</h3>
             <p class="text-xs text-theme-muted">Classified error occurrence trace & status triage</p>
           </div>
-          <button
-            type="button"
-            @click="$emit('closeDrawer')"
-            class="p-2 rounded-xl text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle transition-colors"
-          >
-            <XMarkIcon class="w-5 h-5" />
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              v-if="selectedGroup"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-theme-border bg-theme-surface-subtle text-[11px] font-semibold text-theme-text hover:border-rose-500/40 cursor-pointer"
+              @click="copyDiagnosticBundle"
+            >
+              <ClipboardDocumentIcon class="w-3.5 h-3.5" />
+              <span>Copy Bundle</span>
+            </button>
+            <button
+              type="button"
+              @click="$emit('closeDrawer')"
+              class="p-2 rounded-xl text-theme-muted hover:text-theme-text hover:bg-theme-surface-subtle transition-colors cursor-pointer"
+            >
+              <XMarkIcon class="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <!-- Drawer Loading -->
@@ -138,12 +198,12 @@ const handleStatusChange = (newStatus) => {
           </div>
 
           <!-- Operator Guidance Hint -->
-          <div v-if="selectedGroup.operator_hint" class="rounded-2xl bg-amber-500/10 border border-amber-500/25 p-4 space-y-1.5">
-            <div class="flex items-center gap-2 text-amber-700 dark:text-amber-400 text-xs font-bold">
+          <div class="rounded-2xl bg-amber-500/10 border border-amber-500/25 p-4 space-y-1.5">
+            <div class="flex items-center gap-2 text-amber-800 dark:text-amber-400 text-xs font-bold">
               <LightBulbIcon class="w-4 h-4 shrink-0" />
               <span>Operator Diagnostic Hint</span>
             </div>
-            <p class="text-xs text-amber-200/90 leading-relaxed">{{ selectedGroup.operator_hint }}</p>
+            <p class="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">{{ resolvedHint }}</p>
           </div>
 
           <!-- Status & Resolution Note Controls -->
@@ -175,7 +235,7 @@ const handleStatusChange = (newStatus) => {
                 v-model="noteInput"
                 rows="2"
                 placeholder="Optional resolution remarks or post-mortem notes…"
-                class="w-full p-3 rounded-xl bg-black/30 border border-theme-border text-xs text-theme-text placeholder-zinc-500 focus:outline-none focus:border-theme-border"
+                class="w-full p-3 rounded-xl bg-[var(--color-bg-primary)] border border-theme-border text-xs text-theme-text placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-rose-500/30"
               ></textarea>
             </div>
           </div>
@@ -218,9 +278,18 @@ const handleStatusChange = (newStatus) => {
                   <span class="truncate">{{ ev.url }}</span>
                 </div>
 
-                <div v-if="ev.request_id" class="text-[10px] text-violet-700 dark:text-violet-300 font-mono flex items-center gap-1">
-                  <FingerPrintIcon class="w-3 h-3 text-violet-700 dark:text-violet-400 shrink-0" />
-                  <span>Request ID: {{ ev.request_id }}</span>
+                <div v-if="ev.request_id" class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-violet-700 dark:text-violet-300 font-mono">
+                  <span class="flex items-center gap-1 min-w-0">
+                    <FingerPrintIcon class="w-3 h-3 text-violet-700 dark:text-violet-400 shrink-0" />
+                    <span class="truncate">Request ID: {{ ev.request_id }}</span>
+                  </span>
+                  <button
+                    type="button"
+                    class="rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-600 hover:text-white cursor-pointer"
+                    @click="$emit('traceRequest', ev.request_id)"
+                  >
+                    Trace Request
+                  </button>
                 </div>
 
                 <!-- Expandable Stack Trace -->
@@ -229,7 +298,7 @@ const handleStatusChange = (newStatus) => {
                     <CodeBracketIcon class="w-3 h-3" />
                     <span>Expand Stack Trace</span>
                   </summary>
-                  <pre class="mt-2 p-3 rounded-xl bg-black/50 text-[10px] text-theme-text font-mono overflow-x-auto max-h-[220px] overflow-y-auto whitespace-pre-wrap border border-theme-border leading-relaxed">{{ ev.stack_trace }}</pre>
+                  <pre class="mt-2 p-3 rounded-xl bg-[var(--color-bg-primary)] text-[10px] text-theme-text font-mono overflow-x-auto max-h-[220px] overflow-y-auto whitespace-pre-wrap border border-theme-border leading-relaxed">{{ ev.stack_trace }}</pre>
                 </details>
               </div>
             </div>

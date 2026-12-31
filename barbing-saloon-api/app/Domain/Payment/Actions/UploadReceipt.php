@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Payment\Actions;
 
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Payment\Enums\ManualTransferState;
 use App\Domain\Payment\Services\ManualTransferStateMachine;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Models\Appointment;
 use App\Models\AppointmentStatusHistory;
 use App\Models\Payment;
+use App\Models\User;
 use App\Support\Crypto\EncryptedFileVault;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -100,10 +102,27 @@ class UploadReceipt
             }
         }
 
-        return $this->stateMachine->transition(
+        $payment = $this->stateMachine->transition(
             $payment,
             ManualTransferState::under_review,
             ['actor_id' => $appointment->customer_id]
         );
+
+        $actor = auth()->user();
+        if (! $actor instanceof User && $appointment->customer_id) {
+            $actor = User::find($appointment->customer_id);
+        }
+        if ($actor instanceof User) {
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $actor,
+                contextLabel: 'Payment Receipt',
+                target: $payment,
+                targetLabel: $appointment->booking_reference,
+                file: $file,
+                actionUrl: '/superadmin/payments',
+            );
+        }
+
+        return $payment;
     }
 }

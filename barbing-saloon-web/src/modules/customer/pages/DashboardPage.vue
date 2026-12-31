@@ -109,9 +109,21 @@ async function copyCode(code) {
   }
 }
 
+function onVisibilityChange() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+    loadData(true);
+  }
+}
+
 onMounted(async () => {
   loadData();
-  pollInterval = setInterval(() => loadData(true), 30000);
+  pollInterval = setInterval(() => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    loadData(true);
+  }, 30000);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  }
   try {
     const res = await client.get('/settings');
     const data = res.data?.data || res.data || {};
@@ -128,6 +140,12 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  if (pollInterval) clearInterval(pollInterval);
+  if (pollInterval) {
+    clearInterval(pollInterval);
+    pollInterval = null;
+  }
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  }
 });
 </script>

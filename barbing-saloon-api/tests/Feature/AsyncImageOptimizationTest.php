@@ -9,6 +9,7 @@ use App\Http\Resources\GalleryResource;
 use App\Http\Resources\ServiceResource;
 use App\Jobs\OptimizeUploadedImageJob;
 use App\Models\Appointment;
+use App\Models\AuditLog;
 use App\Models\Barber;
 use App\Models\Gallery;
 use App\Models\Notification;
@@ -27,7 +28,8 @@ beforeEach(function (): void {
     Storage::fake('local');
 });
 
-it('stores upload immediately on async queue and optimizes to webp with thumbnail + notification feedback when worker runs', function (): void {
+it('stores upload immediately on async queue, logs optimization to audit trail instead of user notifications, and alerts super admins', function (): void {
+    $superAdmin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
     $admin = User::factory()->admin()->create();
     $barberUser = User::factory()->barber()->create();
     $barber = Barber::factory()->create(['user_id' => $barberUser->id]);
@@ -63,8 +65,15 @@ it('stores upload immediately on async queue and optimizes to webp with thumbnai
     Storage::disk('public')->assertExists(dirname($webpPath).'/thumb_'.basename($webpPath));
     Storage::disk('public')->assertMissing($rawPath);
 
-    // Notification feedback dispatched to uploader
-    expect(Notification::where('recipient_id', $admin->id)->where('type', 'media_optimized')->exists())->toBeTrue();
+    // Uploader must NOT receive converter workflow notifications; Super Admin receives the upload alert
+    expect(Notification::where('recipient_id', $admin->id)->where('type', 'media_optimized')->exists())->toBeFalse();
+    expect(AuditLog::where('user_id', $admin->id)->where('action', 'media.uploaded')->exists())->toBeTrue();
+    expect(AuditLog::where('user_id', $admin->id)->where('action', 'media.optimized')->exists())->toBeTrue();
+    expect(
+        Notification::where('recipient_id', $superAdmin->id)
+            ->where('type', 'superadmin_media_upload')
+            ->exists()
+    )->toBeTrue();
 
     // Gallery index returns thumbnail_url and supports optional pagination cleanly
     $listRes = $this->getJson('/api/v1/gallery?per_page=1')->assertOk();

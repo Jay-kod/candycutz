@@ -11,8 +11,8 @@
 
 CandyCutz serves all client experiences from one unified backend, database, and mobile codebase:
 
-1. **Public Storefront & Multi-Role Web / Mobile PWA (`barbing-saloon-web/`):** Vue `3`, Pinia, Vue Router, Vite, Tailwind CSS (`645` `.vue` single-file components across the mobile-responsive public storefront and 4 isolated portals).
-2. **Backend REST API (`barbing-saloon-api/`):** PHP `8.5`, Laravel `12`, Laravel Sanctum, FrankenPHP worker pool (`459` registered routes under `/api/v1/*`, `70` migrations, `48` Eloquent models, `43` HTTP controllers, organized across `11` domain directories under `app/Domain/`).
+1. **Public Storefront & Multi-Role Web / Mobile PWA (`barbing-saloon-web/`):** Vue `3`, Pinia, Vue Router, Vite, Tailwind CSS (`646` `.vue` single-file components across the mobile-responsive public storefront and 4 isolated portals).
+2. **Backend REST API (`barbing-saloon-api/`):** PHP `8.5`, Laravel `12`, Laravel Sanctum, FrankenPHP worker pool (`462` registered routes under `/api/v1/*`, `70` migrations, `48` Eloquent models, `43` HTTP controllers, organized across `11` domain directories under `app/Domain/`).
 3. **Workspace Scripts & Contracts (`scripts/`, `package.json`, `docs/`):** Node/Playwright dev & responsive runners plus OpenAPI `3.0` API contracts shared by web and external mobile clients.
 4. **Live Production Infrastructure (Railway):**
    - Web SPA: `https://candycutz-web-production-13818471.up.railway.app`
@@ -128,7 +128,7 @@ Located at `/admin/payments` and `/superadmin/payments`:
 ## 8. Notifications, Mobile Bell Positioning & Email Delivery
 
 - **Email Transport:** **Brevo v3 REST API** primary transport (`BREVO_API_KEY`), with SMTP fallback (`MAIL_HOST`) and optional Resend support, monitored in the Admin Email Console.
-- **Real-Time In-App Notifications:** Registration dispatches an idempotent welcome notification synchronously; active clients subscribe via SSE with zero-cursor short-poll fallback.
+- **Real-Time In-App Notifications & Upload Activity Routing:** Registration dispatches an idempotent welcome notification synchronously; active clients subscribe via SSE with zero-cursor short-poll fallback. Picture uploads (`media.uploaded`) and background WebP optimizations (`media.optimized`) are recorded cleanly in `audit_logs` and user-scoped `account_activities` (via `MediaUploadActivityRecorder`) rather than uploader notifications, while active Super Admins receive real-time `superadmin_media_upload` alerts naming the exact uploader and role.
 - **Responsive Teleported Notification Dropdown:** `NotificationBell.vue` teleports its panel cleanly (`fixed` centered horizontally on small mobile viewports, right-aligned beneath the trigger icon on tablet/desktop) so it never clips off-screen.
 - **Notification Center:** Includes **All / Unread**, one-tap **Mark all read**, **Clear all**, per-channel preference locks, quiet hours, and progressive pagination.
 
@@ -151,16 +151,17 @@ Powered by `DocumentationCatalogService` (`barbing-saloon-api/resources/docs/`, 
 - **Strict Super Admin Access:** Served exclusively via `/api/v1/superadmin/docs*` (`auth:sanctum`, `check.role:super_admin`) with `Cache-Control: private, no-store, max-age=0` and `X-Robots-Tag: noindex, nofollow`. Public `openapi.json` exposure in `public/` is completely disabled.
 - **Allowlisted Catalog & Search:** Exposes the curated 14-document suite and OpenAPI `3.0.3` export with zero arbitrary file reads or path traversal, full-text search with contextual excerpts, intra-doc routing, collapsible Table of Contents, and DOMPurify HTML sanitization.
 
-### 9.3 System Health, Circuit Breakers & Dead-Letter Queue
+### 9.3 System Health, Circuit Breakers, Auto-Fix Operations & Incident Triage
 - `GET /api/v1/health` & `/api/v1/admin/system/health/detail` check DB connectivity, storage writability, cache health, sweeper heartbeats, and circuit-breaker states (`closed -> open -> half-open -> closed`).
-- Admins can reset tripped breakers, run diagnostic self-tests, and retry or dismiss failed queue jobs from `/admin/system/errors` and `/superadmin/system/errors`.
+- **Operations Center Batch Auto-Fix (`/superadmin/operations`):** `OperationsRemediationService` supports one-click `auto_fix_all`, `resolve_all_open_errors`, `clear_all_failed_jobs`, and `rechain_audit_logs` under distributed cache locks.
+- **Incident Response & Dead-Letter Queue (`/superadmin/system-errors`, `/admin/system-errors`):** Supports paginated error inspection with DB-wide severity/status summaries, multi-select checkboxes, inline `Ack` / `Resolve`, `Resolve All Open` (`POST /api/v1/admin/system/errors/bulk-update`), request tracing (`?trace=...`), and failed queue job `Retry All` (`POST /api/v1/admin/system/failed-jobs/retry-all`) / `Clear Queue` (`DELETE /api/v1/admin/system/failed-jobs`).
 
 ---
 
 ## 10. Performance & Load-Hardening Standards
 
 Every release adheres to `AGENTS.md` Rule 11:
-- **Zero Duplicate Mount Requests & Intervals:** Shared composables deduplicate dashboard fetches and strictly clean up timers/listeners inside `onUnmounted()`.
-- **FrankenPHP Concurrency:** Configured with `FRANKENPHP_NUM_THREADS=16` and `FRANKENPHP_MAX_THREADS=32` so file uploads, SSE streams, and PDF imports never starve booking or payment endpoints.
+- **Zero Duplicate Mount Requests & Intervals:** Shared composables deduplicate dashboard fetches and strictly clean up timers/listeners inside `onUnmounted()`. Background tabs pause polling cleanly (`Customer DashboardPage.vue`).
+- **High-Concurrency API & Locking:** `EnsureUserActive` skips duplicate `user->refresh()` lookups on Sanctum token requests, `AuditLogger` serializes SHA-256 chain writes via distributed cache locks, `DashboardService` computes role KPIs in one aggregate SQL pass, and FrankenPHP runs `FRANKENPHP_NUM_THREADS=16` / `FRANKENPHP_MAX_THREADS=32`.
 - **Zero-Overflow Responsive UI:** Verified across `390x844` mobile and `1440x900` desktop viewports in both light and dark modes (`0px` horizontal overflow).
-- **Automated Regression Floor (`2026-12-30`):** `592` Pest tests (`3,950` assertions) + `217` Vitest files (`736` tests) + ESLint + Vite production build must all pass before deployment.
+- **Automated Regression Floor (`2026-12-30`):** `595` Pest tests (`3,993` assertions) + `218` Vitest files (`740` tests) + ESLint + Vite production build must all pass before deployment.

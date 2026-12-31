@@ -69,6 +69,7 @@ class NotificationApiController
         $isAdmin = in_array($role, ['admin', 'super_admin'], true);
 
         return Notification::query()
+            ->where('type', '!=', 'media_optimized')
             ->where(function (Builder $q) use ($user, $role, $isAdmin) {
                 // 1. Direct personal notifications targeted explicitly to this user
                 $q->where('recipient_id', $user->id);
@@ -143,9 +144,10 @@ class NotificationApiController
             return ApiResponse::error('Unauthenticated', [], 401, 'UNAUTHENTICATED');
         }
 
-        // Direct unread
+        // Direct unread (never count internal converter workflow rows)
         $directUnread = Notification::query()
             ->where('recipient_id', $user->id)
+            ->where('type', '!=', 'media_optimized')
             ->where('is_read', false)
             ->count();
 
@@ -153,7 +155,9 @@ class NotificationApiController
         $role = $this->getUserRoleString($user);
         $isAdmin = in_array($role, ['admin', 'super_admin'], true);
 
-        $broadcastQuery = Notification::query()->whereNull('recipient_id');
+        $broadcastQuery = Notification::query()
+            ->whereNull('recipient_id')
+            ->where('type', '!=', 'media_optimized');
 
         if ($isAdmin) {
             $broadcastQuery->whereIn('recipient_type', ['all', 'all_admins', 'admin']);

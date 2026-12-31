@@ -296,4 +296,96 @@ class SuperAdminOperationsTest extends TestCase
 
         $this->assertFalse($diag['ok']);
     }
+
+    public function test_auto_fix_all_and_bulk_error_and_failed_job_triage(): void
+    {
+        $superAdmin = $this->makeUser(UserRole::super_admin);
+        Sanctum::actingAs($superAdmin);
+
+        $breaker = app(CircuitBreakerService::class);
+        for ($i = 0; $i < 5; $i++) {
+            $breaker->recordFailure('paystack', 'Paystack down');
+        }
+
+        $groupA = ErrorGroup::query()->create([
+            'fingerprint' => 'bulk-fp-a-'.uniqid(),
+            'error_code' => 'ERR_BULK_A',
+            'category' => 'payment',
+            'severity' => 'critical',
+            'exception_class' => 'RuntimeException',
+            'sample_message' => 'Payment webhook check',
+            'source' => 'api',
+            'status' => 'open',
+            'occurrences' => 2,
+            'first_seen_at' => now()->subMinutes(4),
+            'last_seen_at' => now(),
+        ]);
+
+        $groupB = ErrorGroup::query()->create([
+            'fingerprint' => 'bulk-fp-b-'.uniqid(),
+            'error_code' => 'ERR_BULK_B',
+            'category' => 'mail',
+            'severity' => 'warning',
+            'exception_class' => 'RuntimeException',
+            'sample_message' => 'Mail delay',
+            'source' => 'api',
+            'status' => 'open',
+            'occurrences' => 1,
+            'first_seen_at' => now()->subMinutes(3),
+            'last_seen_at' => now(),
+        ]);
+
+        DB::table('failed_jobs')->insert([
+            'uuid' => (string) Str::uuid(),
+            'connection' => 'database',
+            'queue' => 'default',
+            'payload' => json_encode(['displayName' => 'App\\Jobs\\SendBookingEmail']),
+            'exception' => 'RuntimeException: Temporary failure',
+            'failed_at' => now(),
+        ]);
+
+        // System errors list returns real paginated array + DB-wide summary + failed_jobs in meta
+        $errorsRes = $this->getJson('/api/v1/admin/system/errors')->assertOk();
+        expect($errorsRes->json('data'))->toBeArray()->toHaveCount(2);
+        $errorsRes->assertJsonPath('meta.summary.open', 2)
+            ->assertJsonPath('meta.summary.critical', 1)
+            ->assertJsonPath('meta.summary.failed_jobs_count', 1);
+        expect($errorsRes->json('meta.failed_jobs'))->toHaveCount(1);
+
+        // Auto-fix all clears breaker + auto-fixable issues cleanly
+        $autoRes = $this->postJson('/api/v1/super-admin/operations/remediate', [
+            'action' => 'auto_fix_all',
+        ])->assertOk();
+        $this->assertTrue((bool) $autoRes->json('data.ok'));
+        $this->assertSame('closed', $breaker->getStatus('paystack')['state']);
+
+        // Bulk resolve via System Errors endpoint
+        $this->postJson('/api/v1/admin/system/errors/bulk-update', [
+            'ids' => [$groupA->id, $groupB->id],
+            'status' => 'resolved',
+            'resolution_note' => 'Fixed in batch',
+        ])->assertOk()->assertJsonPath('data.updated_count', 2);
+
+        $this->assertSame('resolved', $groupA->fresh()->status);
+        $this->assertSame('resolved', $groupB->fresh()->status);
+
+        // Clear all failed jobs via Operations and System Health endpoint
+        $this->postJson('/api/v1/super-admin/operations/remediate', [
+            'action' => 'clear_all_failed_jobs',
+        ])->assertOk()->assertJsonPath('data.ok', true);
+        $this->assertSame(0, DB::table('failed_jobs')->count());
+
+        // Also test DELETE /admin/system/failed-jobs
+        DB::table('failed_jobs')->insert([
+            'uuid' => (string) Str::uuid(),
+            'connection' => 'database',
+            'queue' => 'default',
+            'payload' => json_encode(['displayName' => 'App\\Jobs\\DummyJob']),
+            'exception' => 'RuntimeException: Test',
+            'failed_at' => now(),
+        ]);
+        $this->deleteJson('/api/v1/admin/system/failed-jobs')
+            ->assertOk()
+            ->assertJsonPath('data.cleared_count', 1);
+    }
 }

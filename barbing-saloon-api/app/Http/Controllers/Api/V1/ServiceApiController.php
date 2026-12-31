@@ -8,6 +8,7 @@ use App\Domain\Catalogue\Actions\CreateServiceCategory;
 use App\Domain\Catalogue\Actions\DeleteServiceCategory;
 use App\Domain\Catalogue\Actions\UpdateServiceCategory;
 use App\Domain\Catalogue\DataObjects\ServiceData;
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\CatalogueCache;
 use App\Http\Requests\Api\V1\Admin\StoreServiceCategoryRequest;
@@ -177,6 +178,15 @@ class ServiceApiController
 
         if (! empty($imageUpdates)) {
             $service->update($imageUpdates);
+            $uploadedImageFile = $imageFile1 ?? $imageFile2 ?? $imageFile3;
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $user,
+                contextLabel: 'Service Photo',
+                target: $service,
+                targetLabel: $service->name,
+                file: $uploadedImageFile,
+                actionUrl: '/superadmin/services',
+            );
             foreach ($deferred as $attr => $rawPath) {
                 $uploader->dispatchOptimization(
                     rawPath: $rawPath,
@@ -301,6 +311,17 @@ class ServiceApiController
 
         if (! empty($imageUpdates)) {
             $service->update($imageUpdates);
+            if (! empty($deferred)) {
+                $uploadedImageFile = $imageFile1 ?? $imageFile2 ?? $imageFile3;
+                app(MediaUploadActivityRecorder::class)->recordUpload(
+                    actor: $request->user(),
+                    contextLabel: 'Service Photo',
+                    target: $service,
+                    targetLabel: $service->name,
+                    file: $uploadedImageFile,
+                    actionUrl: '/superadmin/services',
+                );
+            }
             foreach ($deferred as $attr => $rawPath) {
                 $uploader->dispatchOptimization(
                     rawPath: $rawPath,

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Identity\Services\CustomerService;
 use App\Domain\Identity\Services\UsernameIdentityService;
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\Shared\Services\UserMediaUrl;
@@ -117,6 +118,14 @@ class AccountApiController
         }
 
         if ($rawAvatarPath !== null) {
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $user,
+                contextLabel: 'Profile Photo',
+                target: $user,
+                file: $request->file('avatar'),
+                actionUrl: '/superadmin/users',
+            );
+
             (new SecureImageUpload)->dispatchOptimization(
                 rawPath: $rawAvatarPath,
                 disk: 'local',
@@ -151,6 +160,7 @@ class AccountApiController
             ->where('customer_id', $user->id)
             ->latest('appointment_date')
             ->latest('appointment_time')
+            ->limit(100)
             ->get()
             ->map(fn ($a) => [
                 'id' => $a->id,
@@ -181,6 +191,14 @@ class AccountApiController
         );
 
         $user->update(['avatar' => $path]);
+
+        app(MediaUploadActivityRecorder::class)->recordUpload(
+            actor: $user,
+            contextLabel: 'Profile Photo',
+            target: $user,
+            file: $request->file('avatar'),
+            actionUrl: '/superadmin/users',
+        );
 
         $imageUpload->dispatchOptimization(
             rawPath: $path,

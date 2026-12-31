@@ -7,7 +7,8 @@ import {
   ExclamationCircleIcon,
   UserIcon,
   CreditCardIcon,
-  ArrowRightOnRectangleIcon
+  ArrowRightOnRectangleIcon,
+  PhotoIcon,
 } from '@heroicons/vue/24/outline';
 
 export function useAdminSystemLogs() {
@@ -64,6 +65,7 @@ export function useAdminSystemLogs() {
     if (action.includes('booking') || action.includes('walkin') || action.includes('service')) return ShieldCheckIcon;
     if (action.includes('barber')) return UserIcon;
     if (action.includes('blog')) return ClipboardDocumentListIcon;
+    if (action.includes('media')) return PhotoIcon;
     if (action.includes('error') || action.includes('failed')) return ExclamationCircleIcon;
     return ShieldCheckIcon;
   };
@@ -71,6 +73,12 @@ export function useAdminSystemLogs() {
   const getIconColorForAction = (action) => {
     if (!action) return 'text-[#FF6700] bg-[#FF6700]/10 border-[#FF6700]/20';
     if (action === 'login') return 'text-sky-400 bg-sky-500/10 border-sky-500/20';
+    if (action.includes('media.optimized')) {
+      return 'text-indigo-500 bg-indigo-500/10 border-indigo-500/20';
+    }
+    if (action.includes('media.uploaded')) {
+      return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
+    }
     if (action.includes('verify') || action.includes('approve') || action.includes('complete') || action.includes('create')) {
       return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
     }

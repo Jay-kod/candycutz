@@ -1,4 +1,5 @@
 <script setup>
+import { RouterLink } from 'vue-router'
 import {
   BugAntIcon,
   ArrowPathIcon,
@@ -6,10 +7,20 @@ import {
   ShieldExclamationIcon,
   CheckCircleIcon,
   FireIcon,
+  CpuChipIcon,
+  CheckBadgeIcon,
 } from '@heroicons/vue/24/outline'
 
 defineProps({
   loading: {
+    type: Boolean,
+    default: false,
+  },
+  resolvingAll: {
+    type: Boolean,
+    default: false,
+  },
+  isSuperAdmin: {
     type: Boolean,
     default: false,
   },
@@ -19,7 +30,7 @@ defineProps({
   },
 })
 
-defineEmits(['refresh'])
+defineEmits(['refresh', 'resolveAllOpen'])
 </script>
 
 <template>
@@ -41,15 +52,37 @@ defineEmits(['refresh'])
         </div>
       </div>
 
-      <button
-        type="button"
-        @click="$emit('refresh')"
-        :disabled="loading"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-text hover:text-theme-text hover:bg-theme-surface-subtle hover:border-theme-border transition-all text-xs font-semibold disabled:opacity-50 shadow-sm"
-      >
-        <ArrowPathIcon class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" />
-        <span>{{ loading ? 'Scanning Records…' : 'Refresh Incidents' }}</span>
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <RouterLink
+          v-if="isSuperAdmin"
+          to="/superadmin/operations"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-text hover:border-rose-500/40 hover:text-rose-600 dark:hover:text-rose-400 transition-all text-xs font-semibold shadow-sm"
+        >
+          <CpuChipIcon class="w-4 h-4 text-rose-500" />
+          <span>1-Click Operations Auto-Fix</span>
+        </RouterLink>
+
+        <button
+          v-if="stats.open > 0"
+          type="button"
+          :disabled="resolvingAll || loading"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white transition-all text-xs font-semibold disabled:opacity-50 shadow-sm cursor-pointer"
+          @click="$emit('resolveAllOpen')"
+        >
+          <CheckBadgeIcon class="w-4 h-4" />
+          <span>{{ resolvingAll ? 'Resolving All…' : `Resolve All Open (${stats.open})` }}</span>
+        </button>
+
+        <button
+          type="button"
+          @click="$emit('refresh')"
+          :disabled="loading"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-theme-surface border border-theme-border text-theme-text hover:text-theme-text hover:bg-theme-surface-subtle hover:border-theme-border transition-all text-xs font-semibold disabled:opacity-50 shadow-sm cursor-pointer"
+        >
+          <ArrowPathIcon class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" />
+          <span>{{ loading ? 'Scanning Records…' : 'Refresh Incidents' }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Quick Incident Counters Grid -->

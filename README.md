@@ -2,7 +2,7 @@
 
 **Enterprise grooming, chair scheduling, express walk-in desk, and omnichannel booking platform for CandyCutz Grooming Ltd. (Keffi, Nasarawa State, Nigeria).**
 
-All web and mobile-responsive client surfaces—the public marketing & booking storefront and the isolated four-role portal PWA—are served by a single hardened Laravel 12 REST API under `/api/v1/*` backed by a single MySQL database (`459` endpoints).
+All web and mobile-responsive client surfaces—the public marketing & booking storefront and the isolated four-role portal PWA—are served by a single hardened Laravel 12 REST API under `/api/v1/*` backed by a single MySQL database (`462` endpoints).
 
 ---
 
@@ -125,11 +125,11 @@ For Docker Compose (`nginx`, `app`, `worker`, `scheduler`, `redis`), copy root [
 
 | Check | Command | Latest Verified Result |
 | --- | --- | --- |
-| **API Route Inventory** | `C:\xampp\php\php.exe artisan route:list --path=api/v1` | `459` registered endpoints under `/api/v1/*` |
+| **API Route Inventory** | `C:\xampp\php\php.exe artisan route:list --path=api/v1` | `462` registered endpoints under `/api/v1/*` |
 | **Database Schema** | `barbing-saloon-api/database/migrations` & models | `70` migrations · `48` Eloquent models · `43` HTTP controllers |
-| **Backend Test Suite** | `C:\xampp\php\php.exe artisan test` | `592 passed` (`3,950 assertions`, `0` failures) |
-| **Frontend Test Suite** | `npx vitest run` | `217 files passed` · `736 tests passed` (`0` failures) |
-| **Frontend Lint & Build** | `npm run lint` & `npm run build` | Exits `0` cleanly (`645` `.vue` files) |
+| **Backend Test Suite** | `C:\xampp\php\php.exe artisan test` | `595 passed` (`3,993 assertions`, `0` failures) |
+| **Frontend Test Suite** | `npx vitest run` | `218 files passed` · `740 tests passed` (`0` failures) |
+| **Frontend Lint & Build** | `npm run lint` & `npm run build` | Exits `0` cleanly (`646` `.vue` files) |
 | **OpenAPI Contract** | `C:\xampp\php\php.exe artisan openapi:generate` | Synced across `barbing-saloon-api/` and `docs/openapi.json` |
 
 ---
@@ -148,7 +148,7 @@ For Docker Compose (`nginx`, `app`, `worker`, `scheduler`, `redis`), copy root [
 | [`docs/ROLE-PERMISSIONS.md`](./docs/ROLE-PERMISSIONS.md) | RBAC capabilities matrix across Guest, Customer, Barber, Admin, and Super Admin |
 | [`docs/API.md`](./docs/API.md) | Generated API reference with authentication, error formats, and endpoint catalog |
 | [`docs/ROUTE-INVENTORY.md`](./docs/ROUTE-INVENTORY.md) | Curated route guide organized by portal and middleware stack |
-| [`docs/openapi.json`](./docs/openapi.json) | Machine-readable OpenAPI `3.0.3` specification (`459` `/api/v1/*` routes, served online strictly to Super Admins) |
+| [`docs/openapi.json`](./docs/openapi.json) | Machine-readable OpenAPI `3.0.3` specification (`462` `/api/v1/*` routes, served online strictly to Super Admins) |
 | [`docs/DESIGN-SYSTEM.md`](./docs/DESIGN-SYSTEM.md) | Typography, surface tokens (`--color-*`), responsive breakpoints, light/dark parity rules |
 | [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md) | Day-to-day workflows, Windows PHP `8.5` usage, build sync cleanup, and PR checklist |
 | [`docs/CHANGELOG.md`](./docs/CHANGELOG.md) | Chronological release and phase delivery history |

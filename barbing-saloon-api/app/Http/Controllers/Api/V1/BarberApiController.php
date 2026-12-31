@@ -14,7 +14,9 @@ use App\Domain\Identity\Actions\UpdateBarber;
 use App\Domain\Identity\Actions\UpdateBarberAccount;
 use App\Domain\Identity\Actions\UpdateBarberSchedule;
 use App\Domain\Identity\Actions\UpdateBarberStatus;
+use App\Domain\Identity\Services\CustomerService;
 use App\Domain\Identity\Services\UsernameIdentityService;
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\CatalogueCache;
 use App\Http\Resources\Api\V1\AuthUserResource;
@@ -88,6 +90,7 @@ class BarberApiController
         return ApiResponse::success([
             'user' => new AuthUserResource($user),
             'barber' => $barber ? new BarberResource($barber) : null,
+            'account_activities' => app(CustomerService::class)->recentAccountActivities($user),
         ], 'Account details loaded');
     }
 
@@ -142,7 +145,17 @@ class BarberApiController
 
         $action->execute($user, $data);
 
+        $recorder = app(MediaUploadActivityRecorder::class);
+
         if ($rawAvatar !== null) {
+            $recorder->recordUpload(
+                actor: $user,
+                contextLabel: 'Barber Profile Photo',
+                target: $user,
+                file: $request->file('avatar'),
+                actionUrl: '/superadmin/barbers',
+            );
+
             $imageUpload->dispatchOptimization(
                 rawPath: $rawAvatar,
                 disk: 'local',
@@ -155,6 +168,14 @@ class BarberApiController
             );
         }
         if ($rawCover !== null) {
+            $recorder->recordUpload(
+                actor: $user,
+                contextLabel: 'Barber Cover Photo',
+                target: $user,
+                file: $request->file('cover_image'),
+                actionUrl: '/superadmin/barbers',
+            );
+
             $imageUpload->dispatchOptimization(
                 rawPath: $rawCover,
                 disk: 'local',
@@ -170,6 +191,7 @@ class BarberApiController
         return ApiResponse::success([
             'user' => new AuthUserResource($user->refresh()),
             'barber' => $barber ? new BarberResource($barber->refresh()) : null,
+            'account_activities' => app(CustomerService::class)->recentAccountActivities($user),
         ], 'Account updated');
     }
 

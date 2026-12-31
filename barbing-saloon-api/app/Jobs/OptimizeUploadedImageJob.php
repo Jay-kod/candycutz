@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Domain\Content\Services\SettingsService;
-use App\Domain\Notification\NotificationDispatcher;
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Shared\Actions\SecureImageUpload;
 use App\Domain\Shared\Services\CatalogueCache;
 use App\Models\Setting;
@@ -106,16 +106,15 @@ class OptimizeUploadedImageJob implements ShouldQueue
 
             if ($this->actorUserId !== null) {
                 try {
-                    NotificationDispatcher::mediaOptimized(
-                        userId: $this->actorUserId,
+                    app(MediaUploadActivityRecorder::class)->recordOptimization(
+                        actorUserId: $this->actorUserId,
                         entity: $this->cacheEntity ?: strtolower(class_basename($this->modelClass)),
-                        entityId: (int) $this->modelKey,
+                        entityId: $this->settingKey ?? $this->modelKey,
                         originalBytes: $result['original_bytes'],
                         webpBytes: $result['webp_bytes'],
-                        newPath: $newValue,
                     );
                 } catch (\Throwable $e) {
-                    Log::warning("mediaOptimized notification failed: {$e->getMessage()}");
+                    Log::warning("mediaOptimized activity log failed: {$e->getMessage()}");
                 }
             }
         } else {

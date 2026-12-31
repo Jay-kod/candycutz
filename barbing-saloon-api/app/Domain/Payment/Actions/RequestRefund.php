@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Payment\Actions;
 
+use App\Domain\Media\Services\MediaUploadActivityRecorder;
 use App\Domain\Notification\NotificationDispatcher;
 use App\Domain\Payment\Enums\AppointmentPaymentStatus;
 use App\Domain\Payment\Services\RefundPolicyEngine;
@@ -149,6 +150,17 @@ class RequestRefund
             }
 
             return null;
+        }
+
+        if ($evidence !== null) {
+            app(MediaUploadActivityRecorder::class)->recordUpload(
+                actor: $actor,
+                contextLabel: 'Refund Supporting Evidence',
+                target: $refundRequest,
+                targetLabel: $appointment->booking_reference,
+                file: $evidence,
+                actionUrl: '/superadmin/refunds',
+            );
         }
 
         if ($requiresApproval) {
