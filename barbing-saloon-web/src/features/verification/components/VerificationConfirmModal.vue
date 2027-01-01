@@ -12,19 +12,19 @@
       <div class="rounded-2xl border border-neutral-200/80 dark:border-white/[0.08] bg-neutral-50 dark:bg-white/[0.04] p-4 mb-6">
         <div class="grid grid-cols-2 gap-3.5 text-xs">
           <div>
-            <p class="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-white/40 font-semibold mb-0.5">Customer</p>
+            <p class="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/50 font-semibold mb-0.5">Customer</p>
             <p class="text-neutral-900 dark:text-white font-semibold truncate">{{ item?.customer_name || 'Walk-in Client' }}</p>
           </div>
           <div>
-            <p class="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-white/40 font-semibold mb-0.5">Barber</p>
+            <p class="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/50 font-semibold mb-0.5">Barber</p>
             <p class="text-neutral-900 dark:text-white font-semibold truncate">{{ item?.barber_name || 'Unassigned' }}</p>
           </div>
           <div>
-            <p class="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-white/40 font-semibold mb-0.5">Service</p>
+            <p class="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/50 font-semibold mb-0.5">Service</p>
             <p class="text-neutral-900 dark:text-white font-semibold truncate">{{ item?.service_name || 'Custom Cut' }}</p>
           </div>
           <div>
-            <p class="text-[10px] uppercase tracking-wider text-neutral-400 dark:text-white/40 font-semibold mb-0.5">Security Code</p>
+            <p class="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-white/50 font-semibold mb-0.5">Security Code</p>
             <p class="font-mono text-base font-bold text-emerald-600 dark:text-emerald-400 tracking-wider">{{ item?.verification_code }}</p>
           </div>
         </div>
