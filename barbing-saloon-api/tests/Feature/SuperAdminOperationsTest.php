@@ -82,10 +82,43 @@ class SuperAdminOperationsTest extends TestCase
             ]);
 
         $data = $response->json('data');
-        $this->assertCount(9, $data['components']);
+        $this->assertCount(15, $data['components']);
+        $this->assertSame(15, $data['summary']['total_components']);
         $this->assertCount(4, $data['pillars']);
         $this->assertGreaterThanOrEqual(0, $data['overall_effectiveness_score']);
         $this->assertLessThanOrEqual(100, $data['overall_effectiveness_score']);
+
+        $expectedIds = [
+            'database',
+            'booking_engine',
+            'payments',
+            'security_auth',
+            'email_delivery',
+            'cache_performance',
+            'background_queue',
+            'incident_monitor',
+            'api_gate_traffic',
+            'cloud_infrastructure',
+            'storage_backups',
+            'media_pipeline',
+            'catalogue_barbers',
+            'storefront_cms',
+            'governance_docs',
+        ];
+        $componentsById = collect($data['components'])->keyBy('id');
+        foreach ($expectedIds as $expectedId) {
+            $this->assertTrue($componentsById->has($expectedId), "Missing component [{$expectedId}]");
+            $comp = $componentsById->get($expectedId);
+            $this->assertArrayHasKey('performance', $comp);
+            $this->assertArrayHasKey('effectiveness_band', $comp['performance']);
+            $this->assertArrayHasKey('weighted_contribution', $comp['performance']);
+            $this->assertArrayHasKey('check_duration_ms', $comp['performance']);
+            $this->assertArrayHasKey('efficiency_summary', $comp['performance']);
+            $this->assertArrayHasKey('breakdown', $comp['performance']);
+        }
+
+        $totalWeight = collect($data['components'])->sum('weight');
+        $this->assertSame(100, $totalWeight);
     }
 
     public function test_open_error_group_and_tripped_breaker_appear_with_exact_fix_redirects(): void

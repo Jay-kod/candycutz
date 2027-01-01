@@ -7,17 +7,24 @@ namespace App\Domain\System\Services;
 use App\Domain\Notification\Services\BrevoMailConfigurator;
 use App\Domain\Payment\Enums\AppointmentPaymentStatus;
 use App\Domain\Shared\Enums\AppointmentStatus;
+use App\Domain\Shared\Enums\BlogStatus;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\Shared\Services\CircuitBreakerService;
+use App\Models\ApiGateLog;
 use App\Models\Appointment;
+use App\Models\AuditLog;
 use App\Models\Barber;
+use App\Models\BlogPost;
 use App\Models\ErrorEvent;
 use App\Models\ErrorGroup;
+use App\Models\FeatureFlag;
+use App\Models\Gallery;
 use App\Models\NotificationDelivery;
 use App\Models\Payment;
 use App\Models\RefundRequest;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Models\Testimonial;
 use App\Models\User;
 use App\Models\WebhookEvent;
 use App\Models\WorkingHour;
@@ -71,6 +78,12 @@ class OperationsHealthService
         'mail_username',
         'google_auth_enabled',
         'google_client_id',
+        'railway_api_token',
+        'railway_project_id',
+        'railway_environment_id',
+        'railway_monthly_budget_usd',
+        'demo_login_enabled',
+        'hero_title',
     ];
 
     /**
@@ -80,22 +93,22 @@ class OperationsHealthService
         'booking_flow' => [
             'name' => 'Customer Booking Flow',
             'description' => 'Service discovery, barber availability, slot holds, and confirmations.',
-            'dependencies' => ['database', 'booking_engine', 'payments', 'email_delivery', 'cache_performance', 'background_queue', 'incident_monitor'],
+            'dependencies' => ['database', 'booking_engine', 'catalogue_barbers', 'payments', 'email_delivery', 'api_gate_traffic', 'cache_performance', 'background_queue', 'incident_monitor'],
         ],
         'revenue_payments' => [
             'name' => 'Revenue, Payments & Refunds',
             'description' => 'Paystack checkout, bank transfer review, webhooks, and refund execution.',
-            'dependencies' => ['database', 'payments', 'security_auth', 'background_queue', 'incident_monitor'],
+            'dependencies' => ['database', 'payments', 'security_auth', 'api_gate_traffic', 'background_queue', 'cloud_infrastructure', 'incident_monitor'],
         ],
         'security_access' => [
             'name' => 'Security, Encryption & Audit',
-            'description' => 'Authentication, encrypted customer PII, OAuth, and tamper-evident logs.',
-            'dependencies' => ['database', 'security_auth', 'email_delivery', 'storage_backups', 'incident_monitor'],
+            'description' => 'Authentication, encrypted customer PII, OAuth, traffic shield, and tamper-evident logs.',
+            'dependencies' => ['database', 'security_auth', 'api_gate_traffic', 'governance_docs', 'email_delivery', 'storage_backups', 'cloud_infrastructure', 'incident_monitor'],
         ],
         'storefront_cms' => [
             'name' => 'Public Storefront & Media',
-            'description' => 'Landing page load speed, live CMS updates, media uploads, and catalogues.',
-            'dependencies' => ['database', 'booking_engine', 'cache_performance', 'storage_backups', 'incident_monitor'],
+            'description' => 'Landing page load speed, live CMS updates, media pipelines, and catalogues.',
+            'dependencies' => ['database', 'booking_engine', 'catalogue_barbers', 'media_pipeline', 'storefront_cms', 'governance_docs', 'cache_performance', 'storage_backups', 'cloud_infrastructure', 'incident_monitor'],
         ],
     ];
 
@@ -116,7 +129,7 @@ class OperationsHealthService
     }
 
     /**
-     * Inspect all 9 core system components and compute overall effectiveness and pillar dependencies.
+     * Inspect all 15 core system components and compute overall effectiveness and pillar dependencies.
      *
      * @return array<string, mixed>
      */
@@ -149,15 +162,21 @@ class OperationsHealthService
         $failedJobs = $this->fetchFailedJobs();
 
         $components = [
-            $this->safeCheck('database', 'Core Database Engine', 20, fn () => $this->checkDatabase()),
-            $this->safeCheck('booking_engine', 'Booking & Slot Engine', 14, fn () => $this->checkBookingEngine()),
-            $this->safeCheck('payments', 'Payments, Paystack & Refunds', 14, fn () => $this->checkPayments($settingsMap)),
-            $this->safeCheck('email_delivery', 'Email & Customer Notifications', 10, fn () => $this->checkEmailDelivery($settingsMap)),
-            $this->safeCheck('security_auth', 'Security, Encryption & OAuth', 12, fn () => $this->checkSecurityAuth($settingsMap)),
-            $this->safeCheck('cache_performance', 'Cache & Storefront Speed', 8, fn () => $this->checkCachePerformance()),
-            $this->safeCheck('background_queue', 'Background Jobs & Dead-Letter Queue', 8, fn () => $this->checkBackgroundQueue($failedJobs, $totalFailedJobs)),
-            $this->safeCheck('storage_backups', 'Storage & Disaster Recovery Backups', 7, fn () => $this->checkStorageBackups()),
-            $this->safeCheck('incident_monitor', 'Live Application Errors & Incidents', 7, fn () => $this->checkIncidentMonitor($openErrors, $totalOpenErrors, $totalCriticalErrors)),
+            $this->safeCheck('database', 'Core Database Engine', 12, fn () => $this->checkDatabase()),
+            $this->safeCheck('booking_engine', 'Booking & Slot Engine', 10, fn () => $this->checkBookingEngine()),
+            $this->safeCheck('payments', 'Payments, Paystack & Refunds', 10, fn () => $this->checkPayments($settingsMap)),
+            $this->safeCheck('security_auth', 'Security, Encryption & OAuth', 9, fn () => $this->checkSecurityAuth($settingsMap)),
+            $this->safeCheck('email_delivery', 'Email & Customer Notifications', 8, fn () => $this->checkEmailDelivery($settingsMap)),
+            $this->safeCheck('cache_performance', 'Cache & Storefront Speed', 6, fn () => $this->checkCachePerformance()),
+            $this->safeCheck('background_queue', 'Background Jobs & Dead-Letter Queue', 6, fn () => $this->checkBackgroundQueue($failedJobs, $totalFailedJobs)),
+            $this->safeCheck('incident_monitor', 'Live Application Errors & Incidents', 6, fn () => $this->checkIncidentMonitor($openErrors, $totalOpenErrors, $totalCriticalErrors)),
+            $this->safeCheck('api_gate_traffic', 'API Gate, Rate Limiting & Traffic Shield', 6, fn () => $this->checkApiGateTraffic()),
+            $this->safeCheck('cloud_infrastructure', 'Cloud Hosting & Railway Infrastructure', 6, fn () => $this->checkCloudInfrastructure($settingsMap)),
+            $this->safeCheck('storage_backups', 'Storage & Disaster Recovery Backups', 5, fn () => $this->checkStorageBackups()),
+            $this->safeCheck('media_pipeline', 'Media & Image Processing Pipeline', 4, fn () => $this->checkMediaPipeline()),
+            $this->safeCheck('catalogue_barbers', 'Catalogue, Barbers & Chair Operations', 4, fn () => $this->checkCatalogueAndBarbers()),
+            $this->safeCheck('storefront_cms', 'Website CMS, Gallery, Blog & Reviews', 4, fn () => $this->checkStorefrontCms($settingsMap)),
+            $this->safeCheck('governance_docs', 'Governance, Feature Flags, Consent & Docs Vault', 4, fn () => $this->checkGovernanceAndDocs($settingsMap)),
         ];
 
         $overallScore = $this->computeOverallScore($components);
@@ -255,15 +274,30 @@ class OperationsHealthService
      */
     private function safeCheck(string $id, string $name, int $weight, callable $callback): array
     {
+        $start = hrtime(true);
+
         try {
             $result = $callback();
+            $checkDurationMs = round((hrtime(true) - $start) / 1e6, 2);
+            $score = max(0, min(100, (int) ($result['effectiveness_score'] ?? 0)));
+            $status = (string) ($result['status'] ?? 'healthy');
+
             $result['id'] = $id;
             $result['name'] = $name;
             $result['weight'] = $weight;
-            $result['effectiveness_score'] = max(0, min(100, (int) ($result['effectiveness_score'] ?? 0)));
+            $result['effectiveness_score'] = $score;
+            $result['performance'] = $this->buildPerformanceEnvelope(
+                status: $status,
+                score: $score,
+                weight: $weight,
+                checkDurationMs: $checkDurationMs,
+                result: $result,
+            );
 
             return $result;
         } catch (Throwable $e) {
+            $checkDurationMs = round((hrtime(true) - $start) / 1e6, 2);
+
             return [
                 'id' => $id,
                 'name' => $name,
@@ -289,11 +323,96 @@ class OperationsHealthService
                         'quick_fix' => null,
                     ],
                 ],
+                'performance' => [
+                    'effectiveness_band' => 'Critical',
+                    'weighted_contribution' => 0.0,
+                    'max_contribution' => (float) $weight,
+                    'points_lost' => (float) $weight,
+                    'check_duration_ms' => $checkDurationMs,
+                    'efficiency_summary' => "Diagnostic crashed with {$e->getMessage()}. Contributing 0 / {$weight} weighted pts.",
+                    'breakdown' => [
+                        ['label' => 'Diagnostic execution', 'value' => 'Crashed', 'status' => 'fail', 'note' => class_basename($e)],
+                    ],
+                    'affected_pillars' => array_map(fn (array $p): string => $p['name'], array_values(self::PILLARS)),
+                ],
                 'fix_route' => '/superadmin/system-errors',
                 'fix_label' => 'Open System Errors',
                 'remediation_actions' => [],
             ];
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     * @return array<string, mixed>
+     */
+    private function buildPerformanceEnvelope(
+        string $status,
+        int $score,
+        int $weight,
+        float $checkDurationMs,
+        array $result
+    ): array {
+        $band = match (true) {
+            $score >= 90 => 'Optimal',
+            $score >= 75 => 'Good',
+            $score >= 50 => 'Degraded',
+            default => 'Critical',
+        };
+
+        $weighted = round(($score * $weight) / 100, 1);
+        $lost = round(((100 - $score) * $weight) / 100, 1);
+        $issues = is_array($result['issues'] ?? null) ? $result['issues'] : [];
+        $custom = is_array($result['performance'] ?? null) ? $result['performance'] : [];
+
+        $efficiencySummary = is_string($custom['efficiency_summary'] ?? null)
+            ? $custom['efficiency_summary']
+            : ($issues === []
+                ? "Operating at {$score}% effectiveness ({$weighted} / {$weight} weighted pts, checked in {$checkDurationMs} ms) with zero active bottlenecks."
+                : "Running at {$score}% effectiveness (-{$lost} weighted pts) due to ".count($issues).' active issue(s): '.($issues[0]['title'] ?? 'Review details').'.');
+
+        $breakdown = is_array($custom['breakdown'] ?? null) ? $custom['breakdown'] : null;
+        if ($breakdown === null) {
+            $breakdown = [];
+            foreach ($issues as $issue) {
+                $breakdown[] = [
+                    'label' => (string) ($issue['title'] ?? 'Issue'),
+                    'value' => strtoupper((string) ($issue['severity'] ?? 'warning')),
+                    'status' => ($issue['severity'] ?? '') === 'critical' ? 'fail' : 'warn',
+                    'note' => (string) ($issue['effectiveness_impact'] ?? ''),
+                ];
+            }
+            $metrics = is_array($result['metrics'] ?? null) ? $result['metrics'] : [];
+            foreach ($metrics as $key => $val) {
+                if (count($breakdown) >= 6) {
+                    break;
+                }
+                $breakdown[] = [
+                    'label' => ucwords(str_replace('_', ' ', (string) $key)),
+                    'value' => is_bool($val) ? ($val ? 'Yes' : 'No') : (string) $val,
+                    'status' => $status === 'healthy' ? 'ok' : ($status === 'critical' ? 'warn' : 'ok'),
+                    'note' => '',
+                ];
+            }
+        }
+
+        $pillarNames = [];
+        foreach ((array) ($result['affects_pillars'] ?? []) as $pillarKey) {
+            if (isset(self::PILLARS[$pillarKey]['name'])) {
+                $pillarNames[] = self::PILLARS[$pillarKey]['name'];
+            }
+        }
+
+        return [
+            'effectiveness_band' => $band,
+            'weighted_contribution' => $weighted,
+            'max_contribution' => (float) $weight,
+            'points_lost' => $lost,
+            'check_duration_ms' => $checkDurationMs,
+            'efficiency_summary' => $efficiencySummary,
+            'breakdown' => $breakdown,
+            'affected_pillars' => $pillarNames,
+        ];
     }
 
     /**
@@ -1357,6 +1476,622 @@ class OperationsHealthService
             'remediation_actions' => $fallbackCount > 0
                 ? [['action' => 'replay_fallback_errors', 'label' => 'Replay Fallback Logs', 'params' => []]]
                 : [],
+        ];
+    }
+
+    /**
+     * Component 9: API Gate, Rate Limiting & Traffic Shield.
+     *
+     * @return array<string, mixed>
+     */
+    private function checkApiGateTraffic(): array
+    {
+        $cutoff = Carbon::now()->subHours(24);
+        $total24h = 0;
+        $avgLatencyMs = 0.0;
+        $slowCount = 0;
+        $budgetBreaches = 0;
+        $server5xx = 0;
+        $rateLimited429 = 0;
+
+        if ($this->tableExists('api_gate_logs')) {
+            $row = ApiGateLog::query()
+                ->where('created_at', '>=', $cutoff)
+                ->selectRaw(
+                    'COUNT(*) as total,
+                     AVG(duration_ms) as avg_latency,
+                     SUM(CASE WHEN is_slow = 1 THEN 1 ELSE 0 END) as slow_count,
+                     SUM(CASE WHEN budget_exceeded = 1 THEN 1 ELSE 0 END) as budget_count,
+                     SUM(CASE WHEN status_code >= 500 THEN 1 ELSE 0 END) as count_5xx,
+                     SUM(CASE WHEN status_code = 429 THEN 1 ELSE 0 END) as count_429'
+                )
+                ->first();
+
+            $total24h = (int) ($row->total ?? 0);
+            $avgLatencyMs = round((float) ($row->avg_latency ?? 0), 1);
+            $slowCount = (int) ($row->slow_count ?? 0);
+            $budgetBreaches = (int) ($row->budget_count ?? 0);
+            $server5xx = (int) ($row->count_5xx ?? 0);
+            $rateLimited429 = (int) ($row->count_429 ?? 0);
+        }
+
+        $probesBlocked = (int) Cache::get('security_probes_blocked_total', 0);
+        $slowPct = $total24h > 0 ? round(($slowCount / $total24h) * 100, 1) : 0.0;
+        $err5xxPct = $total24h > 0 ? round(($server5xx / $total24h) * 100, 1) : 0.0;
+
+        $score = 100;
+        $issues = [];
+
+        if ($total24h >= 10 && $err5xxPct > 2.0) {
+            $score -= 35;
+            $issues[] = [
+                'id' => 'api_gate:high_5xx_rate',
+                'severity' => 'critical',
+                'title' => "Elevated 5xx error rate ({$err5xxPct}% of requests)",
+                'specific_error' => "{$server5xx} of {$total24h} API requests returned 5xx in the last 24h.",
+                'effectiveness_impact' => 'Users are encountering unhandled API failures.',
+                'how_to_fix' => [
+                    'Open System Errors to inspect recent 5xx stack traces.',
+                    'Resolve or patch the failing endpoint immediately.',
+                ],
+                'redirect_to' => '/superadmin/system-errors?group_type=system',
+                'redirect_label' => 'Inspect System Errors',
+                'quick_fix' => null,
+            ];
+        }
+
+        if ($total24h >= 10 && $slowPct > 15.0) {
+            $score -= 20;
+            $issues[] = [
+                'id' => 'api_gate:slow_latency',
+                'severity' => 'warning',
+                'title' => "Slow API latency detected ({$slowPct}% over 500ms)",
+                'specific_error' => "{$slowCount} slow requests and {$budgetBreaches} query-budget breaches in 24h (avg {$avgLatencyMs}ms).",
+                'effectiveness_impact' => 'Slow responses degrade mobile and web responsiveness.',
+                'how_to_fix' => [
+                    'Flush storefront caches to restore fast reads.',
+                    'Inspect N+1 query budget warnings if latency remains high.',
+                ],
+                'redirect_to' => '/superadmin/system-logs',
+                'redirect_label' => 'Inspect System Logs',
+                'quick_fix' => ['action' => 'flush_cache', 'label' => 'Flush Caches', 'params' => []],
+            ];
+        }
+
+        if ($rateLimited429 >= 20) {
+            $score -= 15;
+            $issues[] = [
+                'id' => 'api_gate:rate_limit_spikes',
+                'severity' => 'warning',
+                'title' => "{$rateLimited429} rate-limited (429) bursts in 24h",
+                'specific_error' => 'Repeated client or IP requests hit API throttle limits.',
+                'effectiveness_impact' => 'Legitimate users or integrations may be hitting cooldown blocks.',
+                'how_to_fix' => [
+                    'Open Rate Limits & Spikes in System Errors to see WHO triggered them and WHY.',
+                    'Clear cooldown only for verified legitimate users.',
+                ],
+                'redirect_to' => '/superadmin/system-errors?group_type=rate_limit',
+                'redirect_label' => 'Inspect Rate Limits',
+                'quick_fix' => null,
+            ];
+        }
+
+        $score = max(0, $score);
+        $hasCritical = collect($issues)->contains('severity', 'critical');
+        $status = $hasCritical ? 'critical' : (! empty($issues) ? 'warning' : 'healthy');
+
+        return [
+            'status' => $status,
+            'effectiveness_score' => $score,
+            'impact_summary' => 'Monitors API throughput, latency SLAs, query budgets, 429 bursts, and ingress shields.',
+            'affects_pillars' => ['booking_flow', 'revenue_payments', 'security_access'],
+            'metrics' => [
+                'requests_24h' => $total24h,
+                'avg_latency_ms' => "{$avgLatencyMs}ms",
+                'slow_requests_24h' => $slowCount,
+                'budget_breaches_24h' => $budgetBreaches,
+                'rate_limited_429_24h' => $rateLimited429,
+                'probes_blocked' => $probesBlocked,
+            ],
+            'performance' => [
+                'efficiency_summary' => $total24h > 0
+                    ? "Handled {$total24h} API requests in 24h averaging {$avgLatencyMs}ms ({$slowPct}% slow, {$err5xxPct}% 5xx)."
+                    : 'No API gate traffic recorded in the last 24h; ingress shields are active.',
+                'breakdown' => [
+                    ['label' => 'Average response latency', 'value' => "{$avgLatencyMs}ms", 'status' => $slowPct > 15.0 ? 'warn' : 'ok', 'note' => "{$slowCount} slow (>500ms)"],
+                    ['label' => 'Query-budget discipline', 'value' => (string) $budgetBreaches, 'status' => $budgetBreaches > 10 ? 'warn' : 'ok', 'note' => 'Requests exceeding 25 SQL queries'],
+                    ['label' => 'Throttle / 429 shield', 'value' => "{$rateLimited429} blocked", 'status' => $rateLimited429 >= 20 ? 'warn' : 'ok', 'note' => "{$probesBlocked} ingress probes blocked"],
+                    ['label' => '5xx fault rate', 'value' => "{$err5xxPct}%", 'status' => $err5xxPct > 2.0 ? 'fail' : 'ok', 'note' => "{$server5xx} server errors in 24h"],
+                ],
+            ],
+            'issues' => $issues,
+            'fix_route' => '/superadmin/system-errors?group_type=rate_limit',
+            'fix_label' => 'Inspect Traffic & Spikes',
+            'remediation_actions' => $slowPct > 15.0
+                ? [['action' => 'flush_cache', 'label' => 'Flush Caches', 'params' => []]]
+                : [],
+        ];
+    }
+
+    /**
+     * Component 10: Cloud Hosting & Railway Infrastructure (local telemetry + warm cache, zero HTTP blocking).
+     *
+     * @param  array<string, mixed>  $settingsMap
+     * @return array<string, mixed>
+     */
+    private function checkCloudInfrastructure(array $settingsMap): array
+    {
+        $token = trim((string) (($settingsMap['railway_api_token'] ?? null) ?: config('services.railway.api_token', '')));
+        $projectId = trim((string) (($settingsMap['railway_project_id'] ?? null) ?: config('services.railway.project_id', '')));
+        $envId = trim((string) (($settingsMap['railway_environment_id'] ?? null) ?: config('services.railway.environment_id', '')));
+
+        $configured = $token !== '' && $projectId !== '';
+        $breaker = $this->circuitBreaker->getStatus('railway');
+        $memoryMb = round(memory_get_usage(true) / 1024 / 1024, 1);
+        $debugInProd = app()->environment('production') && (bool) config('app.debug');
+
+        $cachedOverview = $configured
+            ? Cache::get('railway:overview:'.md5($projectId.'|'.$envId))
+            : null;
+        $summary = is_array($cachedOverview['summary'] ?? null) ? $cachedOverview['summary'] : null;
+
+        $score = 100;
+        $issues = [];
+
+        if ($debugInProd) {
+            $score -= 30;
+            $issues[] = [
+                'id' => 'cloud_infra:debug_in_production',
+                'severity' => 'critical',
+                'title' => 'APP_DEBUG is enabled in production',
+                'specific_error' => 'Production runtime is running with debug=true.',
+                'effectiveness_impact' => 'Exposes verbose framework traces and slows request execution.',
+                'how_to_fix' => [
+                    'Set APP_DEBUG=false in Railway environment variables for candycutz-api.',
+                ],
+                'redirect_to' => '/superadmin/railway',
+                'redirect_label' => 'Open Railway Monitor',
+                'quick_fix' => null,
+            ];
+        }
+
+        if (($breaker['state'] ?? 'closed') === 'open') {
+            $score -= 20;
+            $issues[] = [
+                'id' => 'cloud_infra:railway_breaker_open',
+                'severity' => 'warning',
+                'title' => 'Railway telemetry circuit breaker is OPEN',
+                'specific_error' => 'Recent Railway GraphQL calls timed out or failed.',
+                'effectiveness_impact' => 'Live cloud deployment & resource telemetry temporarily paused.',
+                'how_to_fix' => [
+                    'Open Railway Monitor and click Test Connection.',
+                ],
+                'redirect_to' => '/superadmin/railway',
+                'redirect_label' => 'Open Railway Monitor',
+                'quick_fix' => null,
+            ];
+        }
+
+        if (is_array($summary) && ($summary['failed_services'] ?? 0) > 0) {
+            $score -= 35;
+            $issues[] = [
+                'id' => 'cloud_infra:unhealthy_services',
+                'severity' => 'critical',
+                'title' => "{$summary['failed_services']} Railway service(s) unhealthy",
+                'specific_error' => 'One or more hosted containers reported FAILED/CRASHED/REMOVED.',
+                'effectiveness_impact' => 'Public web, API, or database availability may be degraded.',
+                'how_to_fix' => [
+                    'Open Railway Monitor to inspect container build/runtime logs.',
+                ],
+                'redirect_to' => '/superadmin/railway',
+                'redirect_label' => 'Open Railway Monitor',
+                'quick_fix' => null,
+            ];
+        }
+
+        $score = max(0, $score);
+        $hasCritical = collect($issues)->contains('severity', 'critical');
+        $status = $hasCritical ? 'critical' : (! empty($issues) ? 'warning' : 'healthy');
+
+        $servicesLabel = is_array($summary)
+            ? (($summary['healthy_services'] ?? 0).' / '.($summary['total_services'] ?? 0))
+            : ($configured ? 'Configured' : 'Local Runtime');
+
+        return [
+            'status' => $status,
+            'effectiveness_score' => $score,
+            'impact_summary' => 'Tracks hosted Railway services, runtime memory, debug safety, and shipment counts.',
+            'affects_pillars' => ['revenue_payments', 'security_access', 'storefront_cms'],
+            'metrics' => [
+                'environment' => app()->environment(),
+                'php_version' => PHP_VERSION,
+                'memory_mb' => "{$memoryMb} MB",
+                'railway_monitor' => $configured ? 'Connected' : 'Optional',
+                'services_online' => $servicesLabel,
+                'total_ships' => is_array($summary) ? (string) ($summary['total_ships'] ?? '—') : 'Cached on visit',
+            ],
+            'performance' => [
+                'efficiency_summary' => 'Runtime operating on PHP '.PHP_VERSION." ({$memoryMb} MB active memory) in ".app()->environment().' mode.',
+                'breakdown' => [
+                    ['label' => 'Runtime environment & PHP', 'value' => app()->environment().' / PHP '.PHP_VERSION, 'status' => $debugInProd ? 'fail' : 'ok', 'note' => $debugInProd ? 'APP_DEBUG=true in prod!' : 'Production flags clean'],
+                    ['label' => 'Worker memory footprint', 'value' => "{$memoryMb} MB", 'status' => 'ok', 'note' => 'Current request heap'],
+                    ['label' => 'Railway telemetry sync', 'value' => $servicesLabel, 'status' => ($breaker['state'] ?? 'closed') === 'open' ? 'warn' : 'ok', 'note' => $configured ? "Breaker: {$breaker['state']}" : 'Token optional locally'],
+                ],
+            ],
+            'issues' => $issues,
+            'fix_route' => '/superadmin/railway',
+            'fix_label' => 'Open Railway Monitor',
+            'remediation_actions' => [],
+        ];
+    }
+
+    /**
+     * Component 12: Media & Image Processing Pipeline.
+     *
+     * @return array<string, mixed>
+     */
+    private function checkMediaPipeline(): array
+    {
+        $webpSupported = function_exists('imagewebp');
+        $publicDiskWritable = is_dir(storage_path('app/public')) && is_writable(storage_path('app/public'));
+        $uploadsDir = public_path('uploads');
+        $uploadsWritable = ! is_dir($uploadsDir) || is_writable($uploadsDir);
+
+        $uploads7d = 0;
+        if ($this->tableExists('audit_logs')) {
+            $uploads7d = AuditLog::query()
+                ->where('action', 'like', 'media.%')
+                ->where('created_at', '>=', Carbon::now()->subDays(7))
+                ->count();
+        }
+
+        $uploadErrorsOpen = $this->tableExists('error_groups')
+            ? ErrorGroup::query()->where('category', 'upload')->where('status', 'open')->count()
+            : 0;
+
+        $score = 100;
+        $issues = [];
+
+        if (! $webpSupported) {
+            $score -= 35;
+            $issues[] = [
+                'id' => 'media:webp_missing',
+                'severity' => 'critical',
+                'title' => 'GD WebP image encoder unavailable',
+                'specific_error' => 'PHP imagewebp() function is missing.',
+                'effectiveness_impact' => 'Avatar, gallery, and receipt image uploads cannot optimize to WebP.',
+                'how_to_fix' => [
+                    'Ensure PHP GD extension with WebP support is enabled in container.',
+                ],
+                'redirect_to' => '/superadmin/health',
+                'redirect_label' => 'Open Health Checker',
+                'quick_fix' => null,
+            ];
+        }
+
+        if (! $publicDiskWritable || ! $uploadsWritable) {
+            $score -= 35;
+            $issues[] = [
+                'id' => 'media:disk_not_writable',
+                'severity' => 'critical',
+                'title' => 'Media upload directory is not writable',
+                'specific_error' => 'storage/app/public or public/uploads lacks write permission.',
+                'effectiveness_impact' => 'Profile photos, cover banners, and gallery uploads will fail.',
+                'how_to_fix' => [
+                    'Verify volume mount permissions on /app/storage/app/public.',
+                ],
+                'redirect_to' => '/superadmin/health',
+                'redirect_label' => 'Open Health Checker',
+                'quick_fix' => null,
+            ];
+        }
+
+        if ($uploadErrorsOpen > 0) {
+            $score -= min(25, $uploadErrorsOpen * 8);
+            $issues[] = [
+                'id' => 'media:upload_errors',
+                'severity' => 'warning',
+                'title' => "{$uploadErrorsOpen} open upload incident(s)",
+                'specific_error' => 'Recent user upload attempts failed validation or conversion.',
+                'effectiveness_impact' => 'Some uploads may have been rejected.',
+                'how_to_fix' => [
+                    'Inspect Upload incidents in System Errors.',
+                ],
+                'redirect_to' => '/superadmin/system-errors?category=upload',
+                'redirect_label' => 'Inspect Upload Errors',
+                'quick_fix' => null,
+            ];
+        }
+
+        $score = max(0, $score);
+        $hasCritical = collect($issues)->contains('severity', 'critical');
+        $status = $hasCritical ? 'critical' : (! empty($issues) ? 'warning' : 'healthy');
+
+        return [
+            'status' => $status,
+            'effectiveness_score' => $score,
+            'impact_summary' => 'Verifies WebP image optimization, EXIF stripping, volume disks, and 7d upload logs.',
+            'affects_pillars' => ['storefront_cms'],
+            'metrics' => [
+                'webp_encoder' => $webpSupported ? 'Ready' : 'Missing',
+                'public_disk' => $publicDiskWritable ? 'Writable' : 'Blocked',
+                'uploads_dir' => $uploadsWritable ? 'Writable' : 'Blocked',
+                'media_events_7d' => $uploads7d,
+                'upload_errors_open' => $uploadErrorsOpen,
+            ],
+            'performance' => [
+                'efficiency_summary' => $webpSupported && $publicDiskWritable
+                    ? "WebP optimizer and media disks ready ({$uploads7d} media activity event(s) logged in 7d)."
+                    : 'Media optimization or disk storage needs attention.',
+                'breakdown' => [
+                    ['label' => 'WebP converter (GD)', 'value' => $webpSupported ? 'Enabled' : 'Missing', 'status' => $webpSupported ? 'ok' : 'fail', 'note' => 'Auto-converts uploads & strips EXIF'],
+                    ['label' => 'Public media disk', 'value' => $publicDiskWritable ? 'Writable' : 'Read-only', 'status' => $publicDiskWritable ? 'ok' : 'fail', 'note' => 'storage/app/public'],
+                    ['label' => '7d upload throughput', 'value' => (string) $uploads7d, 'status' => 'ok', 'note' => "{$uploadErrorsOpen} open upload errors"],
+                ],
+            ],
+            'issues' => $issues,
+            'fix_route' => '/superadmin/gallery',
+            'fix_label' => 'Open Media & Gallery',
+            'remediation_actions' => [],
+        ];
+    }
+
+    /**
+     * Component 13: Catalogue, Barbers & Chair Operations.
+     *
+     * @return array<string, mixed>
+     */
+    private function checkCatalogueAndBarbers(): array
+    {
+        $totalServices = $this->tableExists('services') ? Service::query()->count() : 0;
+        $activeServices = $this->tableExists('services') ? Service::query()->where('is_active', true)->count() : 0;
+        $totalBarbers = $this->tableExists('barbers') ? Barber::query()->count() : 0;
+        $activeBarbers = $this->tableExists('barbers') ? Barber::query()->where('status', 'active')->count() : 0;
+        $availableChairs = $this->tableExists('barbers')
+            ? Barber::query()->where('status', 'active')->where('chair_status', 'available')->count()
+            : 0;
+        $openDays = $this->tableExists('working_hours') ? WorkingHour::query()->where('is_closed', false)->count() : 0;
+
+        $score = 100;
+        $issues = [];
+
+        if ($activeServices === 0 || $activeBarbers === 0) {
+            $score -= 40;
+            $issues[] = [
+                'id' => 'catalogue:incomplete_supply',
+                'severity' => 'warning',
+                'title' => 'Catalogue or barber roster is empty',
+                'specific_error' => "Active services: {$activeServices}, active barbers: {$activeBarbers}.",
+                'effectiveness_impact' => 'Storefront catalogue cannot offer complete booking choices.',
+                'how_to_fix' => [
+                    'Ensure at least one active service and one active barber exist.',
+                ],
+                'redirect_to' => $activeServices === 0 ? '/superadmin/services' : '/superadmin/barbers',
+                'redirect_label' => $activeServices === 0 ? 'Manage Services' : 'Manage Barbers',
+                'quick_fix' => null,
+            ];
+        }
+
+        if ($activeBarbers > 0 && $availableChairs === 0) {
+            $score -= 15;
+            $issues[] = [
+                'id' => 'catalogue:no_open_chairs',
+                'severity' => 'warning',
+                'title' => 'All active barber chairs are currently paused/offline',
+                'specific_error' => "{$activeBarbers} active barber(s) exist, 0 have chair_status=available.",
+                'effectiveness_impact' => 'Walk-in / instant availability indicators show barbers away.',
+                'how_to_fix' => [
+                    'Verify barber chair statuses on the Barbers page.',
+                ],
+                'redirect_to' => '/superadmin/barbers',
+                'redirect_label' => 'Manage Barbers',
+                'quick_fix' => null,
+            ];
+        }
+
+        $score = max(0, $score);
+        $status = ! empty($issues) ? 'warning' : 'healthy';
+
+        return [
+            'status' => $status,
+            'effectiveness_score' => $score,
+            'impact_summary' => 'Tracks active service menu, master barber roster, chair availability, and open days.',
+            'affects_pillars' => ['booking_flow', 'storefront_cms'],
+            'metrics' => [
+                'active_services' => "{$activeServices} / {$totalServices}",
+                'active_barbers' => "{$activeBarbers} / {$totalBarbers}",
+                'chairs_available' => $availableChairs,
+                'open_week_days' => "{$openDays} / 7",
+            ],
+            'performance' => [
+                'efficiency_summary' => "{$activeServices} published service(s) and {$activeBarbers} active barber(s) ({$availableChairs} chairs available) across {$openDays} open day(s).",
+                'breakdown' => [
+                    ['label' => 'Service menu coverage', 'value' => "{$activeServices} / {$totalServices} active", 'status' => $activeServices > 0 ? 'ok' : 'warn', 'note' => 'Published booking services'],
+                    ['label' => 'Barber chair readiness', 'value' => "{$availableChairs} available / {$activeBarbers} active", 'status' => $activeBarbers > 0 ? 'ok' : 'warn', 'note' => 'Real-time chair availability'],
+                    ['label' => 'Weekly shop schedule', 'value' => "{$openDays} open day(s)", 'status' => $openDays > 0 ? 'ok' : 'warn', 'note' => 'Configured working hours'],
+                ],
+            ],
+            'issues' => $issues,
+            'fix_route' => '/superadmin/barbers',
+            'fix_label' => 'Manage Barbers & Chairs',
+            'remediation_actions' => [],
+        ];
+    }
+
+    /**
+     * Component 14: Website CMS, Gallery, Blog & Reviews.
+     *
+     * @param  array<string, mixed>  $settingsMap
+     * @return array<string, mixed>
+     */
+    private function checkStorefrontCms(array $settingsMap): array
+    {
+        $blogPublished = $this->tableExists('blog_posts')
+            ? BlogPost::query()->where('status', BlogStatus::published->value)->count()
+            : 0;
+        $galleryCount = $this->tableExists('gallery') ? Gallery::query()->count() : 0;
+        $testimonialsApproved = $this->tableExists('testimonials')
+            ? Testimonial::query()->where('is_approved', true)->count()
+            : 0;
+        $testimonialsPending = $this->tableExists('testimonials')
+            ? Testimonial::query()->where('is_approved', false)->count()
+            : 0;
+        $feedbackPending = $this->tableExists('feedback_submissions')
+            ? DB::table('feedback_submissions')->where('status', 'new')->count()
+            : 0;
+
+        $score = 100;
+        $issues = [];
+
+        if ($testimonialsPending > 0) {
+            $score -= 10;
+            $issues[] = [
+                'id' => 'cms:pending_testimonials',
+                'severity' => 'warning',
+                'title' => "{$testimonialsPending} testimonial(s) awaiting moderation",
+                'specific_error' => 'Customer reviews submitted on bookings are queued for approval.',
+                'effectiveness_impact' => 'Fresh client reviews stay hidden until approved.',
+                'how_to_fix' => [
+                    'Open Testimonials to approve or feature pending reviews.',
+                ],
+                'redirect_to' => '/superadmin/testimonials',
+                'redirect_label' => 'Review Testimonials',
+                'quick_fix' => null,
+            ];
+        }
+
+        if ($galleryCount === 0 && $blogPublished === 0 && empty($settingsMap['hero_title'])) {
+            $score -= 15;
+            $issues[] = [
+                'id' => 'cms:sparse_content',
+                'severity' => 'warning',
+                'title' => 'Public storefront CMS content is minimal',
+                'specific_error' => 'No published blog posts, gallery photos, or custom hero title set yet.',
+                'effectiveness_impact' => 'Public showcase relies on default fallback copy.',
+                'how_to_fix' => [
+                    'Upload lookbook images or customize storefront sections in Website CMS.',
+                ],
+                'redirect_to' => '/superadmin/websites/home',
+                'redirect_label' => 'Open Website CMS',
+                'quick_fix' => null,
+            ];
+        }
+
+        $score = max(0, $score);
+        $status = ! empty($issues) ? 'warning' : 'healthy';
+
+        return [
+            'status' => $status,
+            'effectiveness_score' => $score,
+            'impact_summary' => 'Tracks storefront CMS pages, lookbook gallery, published articles, and review moderation.',
+            'affects_pillars' => ['storefront_cms'],
+            'metrics' => [
+                'gallery_items' => $galleryCount,
+                'published_articles' => $blogPublished,
+                'approved_reviews' => $testimonialsApproved,
+                'pending_reviews' => $testimonialsPending,
+                'new_feedback' => $feedbackPending,
+            ],
+            'performance' => [
+                'efficiency_summary' => "{$galleryCount} lookbook item(s), {$blogPublished} published post(s), and {$testimonialsApproved} approved review(s) serving the public storefront.",
+                'breakdown' => [
+                    ['label' => 'Lookbook gallery', 'value' => "{$galleryCount} item(s)", 'status' => 'ok', 'note' => 'Synced gallery assets'],
+                    ['label' => 'Blog & editorial', 'value' => "{$blogPublished} published", 'status' => 'ok', 'note' => 'Storefront articles'],
+                    ['label' => 'Review moderation queue', 'value' => "{$testimonialsPending} pending", 'status' => $testimonialsPending > 0 ? 'warn' : 'ok', 'note' => "{$testimonialsApproved} approved"],
+                ],
+            ],
+            'issues' => $issues,
+            'fix_route' => $testimonialsPending > 0 ? '/superadmin/testimonials' : '/superadmin/websites/home',
+            'fix_label' => $testimonialsPending > 0 ? 'Moderate Reviews' : 'Open Website CMS',
+            'remediation_actions' => [],
+        ];
+    }
+
+    /**
+     * Component 15: Governance, Feature Flags, Consent & Documentation Vault.
+     *
+     * @param  array<string, mixed>  $settingsMap
+     * @return array<string, mixed>
+     */
+    private function checkGovernanceAndDocs(array $settingsMap): array
+    {
+        $totalFlags = $this->tableExists('feature_flags') ? FeatureFlag::query()->count() : 0;
+        $activeFlags = $this->tableExists('feature_flags') ? FeatureFlag::query()->where('is_active', true)->count() : 0;
+        $consentsCount = $this->tableExists('user_consents') ? DB::table('user_consents')->count() : 0;
+        $superAdminCount = $this->tableExists('users')
+            ? User::query()->where('role', 'super_admin')->where('is_active', true)->count()
+            : 0;
+
+        $docsSynced = is_file(resource_path('docs/SYSTEM-DOCUMENTATION.md'))
+            && is_file(resource_path('docs/openapi.json'));
+        $demoEnabledInProd = app()->environment('production')
+            && filter_var($settingsMap['demo_login_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        $score = 100;
+        $issues = [];
+
+        if ($demoEnabledInProd) {
+            $score -= 35;
+            $issues[] = [
+                'id' => 'governance:demo_login_in_prod',
+                'severity' => 'critical',
+                'title' => 'Demo login is enabled in production',
+                'specific_error' => 'demo_login_enabled is active while APP_ENV=production.',
+                'effectiveness_impact' => 'Allows one-click demo access if demo credentials exist.',
+                'how_to_fix' => [
+                    'Open Demo Login settings and disable production demo sign-ins.',
+                ],
+                'redirect_to' => '/superadmin/demo-login',
+                'redirect_label' => 'Manage Demo Login',
+                'quick_fix' => null,
+            ];
+        }
+
+        if (! $docsSynced) {
+            $score -= 15;
+            $issues[] = [
+                'id' => 'governance:docs_unsynced',
+                'severity' => 'warning',
+                'title' => 'Documentation Vault bundle incomplete',
+                'specific_error' => 'resources/docs/SYSTEM-DOCUMENTATION.md or openapi.json missing.',
+                'effectiveness_impact' => 'Super Admin Docs Vault lacks latest synchronized references.',
+                'how_to_fix' => [
+                    'Run php artisan docs:sync and redeploy API.',
+                ],
+                'redirect_to' => '/superadmin/docs',
+                'redirect_label' => 'Open Docs Vault',
+                'quick_fix' => null,
+            ];
+        }
+
+        $score = max(0, $score);
+        $hasCritical = collect($issues)->contains('severity', 'critical');
+        $status = $hasCritical ? 'critical' : (! empty($issues) ? 'warning' : 'healthy');
+
+        return [
+            'status' => $status,
+            'effectiveness_score' => $score,
+            'impact_summary' => 'Governs feature rollouts, user consent ledger, RBAC operators, and the Docs Vault.',
+            'affects_pillars' => ['security_access', 'storefront_cms'],
+            'metrics' => [
+                'feature_flags' => "{$activeFlags} / {$totalFlags} active",
+                'consent_records' => $consentsCount,
+                'active_super_admins' => $superAdminCount,
+                'docs_vault' => $docsSynced ? 'Synced' : 'Missing',
+                'demo_login' => $demoEnabledInProd ? 'Active (Prod!)' : 'Guarded',
+            ],
+            'performance' => [
+                'efficiency_summary' => "{$activeFlags}/{$totalFlags} feature flags active, {$superAdminCount} active Super Admin(s), and Docs Vault ".($docsSynced ? 'synchronized.' : 'needs docs:sync.'),
+                'breakdown' => [
+                    ['label' => 'Feature flags registry', 'value' => "{$activeFlags} / {$totalFlags} active", 'status' => 'ok', 'note' => 'Runtime module gating'],
+                    ['label' => 'Consent ledger & RBAC', 'value' => "{$consentsCount} consents", 'status' => 'ok', 'note' => "{$superAdminCount} active Super Admin(s)"],
+                    ['label' => 'Online Docs Vault', 'value' => $docsSynced ? 'Synced' : 'Missing', 'status' => $docsSynced ? 'ok' : 'warn', 'note' => 'Protected by super_admin RBAC'],
+                ],
+            ],
+            'issues' => $issues,
+            'fix_route' => $demoEnabledInProd ? '/superadmin/demo-login' : '/superadmin/feature-flags',
+            'fix_label' => $demoEnabledInProd ? 'Manage Demo Login' : 'Manage Feature Flags',
+            'remediation_actions' => [],
         ];
     }
 

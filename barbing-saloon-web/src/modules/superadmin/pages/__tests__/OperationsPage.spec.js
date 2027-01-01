@@ -64,8 +64,8 @@ function makeSampleReport(overrides = {}) {
     overall_effectiveness_score: 68,
     overall_status: 'degraded',
     summary: {
-      total_components: 9,
-      healthy_count: 7,
+      total_components: 15,
+      healthy_count: 13,
       warning_count: 1,
       critical_count: 1,
       open_issues_count: 2,
@@ -111,27 +111,43 @@ function makeSampleReport(overrides = {}) {
       },
     ],
     components: [
-      { id: 'database', name: 'Core Database Engine', weight: 20, status: 'healthy', effectiveness_score: 100, impact_summary: 'DB backbone', metrics: { driver: 'sqlite' }, issues: [], fix_route: '/superadmin/health', fix_label: 'Open Health Checker', remediation_actions: [] },
-      { id: 'booking_engine', name: 'Booking & Slot Engine', weight: 14, status: 'healthy', effectiveness_score: 100, impact_summary: 'Slots', metrics: { active_services: 5 }, issues: [], fix_route: '/superadmin/appointments', fix_label: 'Open Appointments', remediation_actions: [] },
+      { id: 'database', name: 'Core Database Engine', weight: 12, status: 'healthy', effectiveness_score: 100, impact_summary: 'DB backbone', metrics: { driver: 'sqlite' }, performance: { effectiveness_band: 'Optimal', weighted_contribution: 12, max_contribution: 12, points_lost: 0, check_duration_ms: 1.4, efficiency_summary: 'Database responding in 1.4ms.', breakdown: [{ label: 'DB Ping', value: '1.4ms', status: 'ok', note: 'Primary link healthy' }], affected_pillars: ['Customer Booking Flow'] }, issues: [], fix_route: '/superadmin/health', fix_label: 'Open Health Checker', remediation_actions: [] },
+      { id: 'booking_engine', name: 'Booking & Slot Engine', weight: 10, status: 'healthy', effectiveness_score: 100, impact_summary: 'Slots', metrics: { active_services: 5 }, performance: { effectiveness_band: 'Optimal', weighted_contribution: 10, max_contribution: 10, points_lost: 0, check_duration_ms: 2.1, efficiency_summary: 'Slots operational.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/appointments', fix_label: 'Open Appointments', remediation_actions: [] },
       {
         id: 'payments',
         name: 'Payments, Paystack & Refunds',
-        weight: 14,
+        weight: 10,
         status: 'critical',
         effectiveness_score: 45,
         impact_summary: 'Revenue',
         metrics: { circuit_breaker: 'open' },
-        issues: [{ id: 'payments:breaker_open', severity: 'critical', title: 'Paystack circuit breaker is OPEN', specific_error: 'State: open (5 failures)' }],
+        performance: {
+          effectiveness_band: 'Critical',
+          weighted_contribution: 4.5,
+          max_contribution: 10,
+          points_lost: 5.5,
+          check_duration_ms: 2.8,
+          efficiency_summary: 'Paystack breaker open, reducing effectiveness by 5.5 weighted pts.',
+          breakdown: [{ label: 'Paystack Breaker', value: 'OPEN', status: 'fail', note: '5 consecutive failures' }],
+          affected_pillars: ['Revenue, Payments & Refunds'],
+        },
+        issues: [{ id: 'payments:breaker_open', severity: 'critical', title: 'Paystack circuit breaker is OPEN', specific_error: 'State: open (5 failures)', effectiveness_impact: 'Card checkouts paused.', how_to_fix: ['Verify Paystack credentials.', 'Reset circuit breaker.'] }],
         fix_route: '/superadmin/payments',
         fix_label: 'Open Live Payments',
         remediation_actions: [{ action: 'reset_breaker', label: 'Reset Breaker', params: { target: 'paystack' } }],
       },
-      { id: 'email_delivery', name: 'Email & Customer Notifications', weight: 10, status: 'warning', effectiveness_score: 70, impact_summary: 'Email', metrics: { brevo_api_ready: 'No' }, issues: [], fix_route: '/superadmin/brevo', fix_label: 'Open Brevo Email Setup', remediation_actions: [] },
-      { id: 'security_auth', name: 'Security, Encryption & OAuth', weight: 12, status: 'healthy', effectiveness_score: 100, impact_summary: 'Security', metrics: {}, issues: [], fix_route: '/superadmin/audit-logs', fix_label: 'Open Audit Trail', remediation_actions: [] },
-      { id: 'cache_performance', name: 'Cache & Storefront Speed', weight: 8, status: 'healthy', effectiveness_score: 100, impact_summary: 'Cache', metrics: {}, issues: [], fix_route: '/superadmin/health', fix_label: 'Open Health Checker', remediation_actions: [] },
-      { id: 'background_queue', name: 'Background Jobs & Dead-Letter Queue', weight: 8, status: 'healthy', effectiveness_score: 100, impact_summary: 'Queue', metrics: {}, issues: [], fix_route: '/superadmin/system-errors', fix_label: 'Open System Errors', remediation_actions: [] },
-      { id: 'storage_backups', name: 'Storage & Disaster Recovery Backups', weight: 7, status: 'healthy', effectiveness_score: 100, impact_summary: 'Backups', metrics: {}, issues: [], fix_route: '/superadmin/backups', fix_label: 'Open Backup & Restore', remediation_actions: [] },
-      { id: 'incident_monitor', name: 'Live Application Errors & Incidents', weight: 7, status: 'healthy', effectiveness_score: 100, impact_summary: 'Errors', metrics: {}, issues: [], fix_route: '/superadmin/system-errors?error_id=42', fix_label: 'Inspect Error #42', remediation_actions: [] },
+      { id: 'security_auth', name: 'Security, Encryption & OAuth', weight: 9, status: 'healthy', effectiveness_score: 100, impact_summary: 'Security', metrics: {}, performance: { effectiveness_band: 'Optimal', weighted_contribution: 9, max_contribution: 9, points_lost: 0, check_duration_ms: 1.8, efficiency_summary: 'Security clean.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/audit-logs', fix_label: 'Open Audit Trail', remediation_actions: [] },
+      { id: 'email_delivery', name: 'Email & Customer Notifications', weight: 8, status: 'warning', effectiveness_score: 70, impact_summary: 'Email', metrics: { brevo_api_ready: 'No' }, performance: { effectiveness_band: 'Degraded', weighted_contribution: 5.6, max_contribution: 8, points_lost: 2.4, check_duration_ms: 1.5, efficiency_summary: 'Brevo key missing.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/brevo', fix_label: 'Open Brevo Email Setup', remediation_actions: [] },
+      { id: 'cache_performance', name: 'Cache & Storefront Speed', weight: 6, status: 'healthy', effectiveness_score: 100, impact_summary: 'Cache', metrics: {}, performance: { effectiveness_band: 'Optimal', weighted_contribution: 6, max_contribution: 6, points_lost: 0, check_duration_ms: 0.9, efficiency_summary: 'Cache fast.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/health', fix_label: 'Open Health Checker', remediation_actions: [] },
+      { id: 'background_queue', name: 'Background Jobs & Dead-Letter Queue', weight: 6, status: 'healthy', effectiveness_score: 100, impact_summary: 'Queue', metrics: {}, performance: { effectiveness_band: 'Optimal', weighted_contribution: 6, max_contribution: 6, points_lost: 0, check_duration_ms: 0.8, efficiency_summary: 'Queue clear.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/system-errors', fix_label: 'Open System Errors', remediation_actions: [] },
+      { id: 'incident_monitor', name: 'Live Application Errors & Incidents', weight: 6, status: 'healthy', effectiveness_score: 100, impact_summary: 'Errors', metrics: {}, performance: { effectiveness_band: 'Optimal', weighted_contribution: 6, max_contribution: 6, points_lost: 0, check_duration_ms: 1.1, efficiency_summary: 'No unacknowledged errors.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/system-errors?error_id=42', fix_label: 'Inspect Error #42', remediation_actions: [] },
+      { id: 'api_gate_traffic', name: 'API Gate, Rate Limiting & Traffic Shield', weight: 6, status: 'healthy', effectiveness_score: 100, impact_summary: 'Traffic shield', metrics: { requests_24h: 420 }, performance: { effectiveness_band: 'Optimal', weighted_contribution: 6, max_contribution: 6, points_lost: 0, check_duration_ms: 1.3, efficiency_summary: '420 requests in 24h.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/system-errors?group_type=rate_limit', fix_label: 'Inspect Traffic & Spikes', remediation_actions: [] },
+      { id: 'cloud_infrastructure', name: 'Cloud Hosting & Railway Infrastructure', weight: 6, status: 'healthy', effectiveness_score: 100, impact_summary: 'Railway runtime', metrics: { environment: 'production' }, performance: { effectiveness_band: 'Optimal', weighted_contribution: 6, max_contribution: 6, points_lost: 0, check_duration_ms: 0.7, efficiency_summary: 'Railway healthy.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/railway', fix_label: 'Open Railway Monitor', remediation_actions: [] },
+      { id: 'storage_backups', name: 'Storage & Disaster Recovery Backups', weight: 5, status: 'healthy', effectiveness_score: 100, impact_summary: 'Backups', metrics: {}, performance: { effectiveness_band: 'Optimal', weighted_contribution: 5, max_contribution: 5, points_lost: 0, check_duration_ms: 1.2, efficiency_summary: 'Backups current.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/backups', fix_label: 'Open Backup & Restore', remediation_actions: [] },
+      { id: 'media_pipeline', name: 'Media & Image Processing Pipeline', weight: 4, status: 'healthy', effectiveness_score: 100, impact_summary: 'Media', metrics: { webp_encoder: 'Ready' }, performance: { effectiveness_band: 'Optimal', weighted_contribution: 4, max_contribution: 4, points_lost: 0, check_duration_ms: 0.6, efficiency_summary: 'WebP ready.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/gallery', fix_label: 'Open Media & Gallery', remediation_actions: [] },
+      { id: 'catalogue_barbers', name: 'Catalogue, Barbers & Chair Operations', weight: 4, status: 'healthy', effectiveness_score: 100, impact_summary: 'Catalogue', metrics: { active_barbers: 3 }, performance: { effectiveness_band: 'Optimal', weighted_contribution: 4, max_contribution: 4, points_lost: 0, check_duration_ms: 1.0, efficiency_summary: '3 active barbers.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/barbers', fix_label: 'Manage Barbers & Chairs', remediation_actions: [] },
+      { id: 'storefront_cms', name: 'Website CMS, Gallery, Blog & Reviews', weight: 4, status: 'healthy', effectiveness_score: 100, impact_summary: 'CMS', metrics: { gallery_items: 12 }, performance: { effectiveness_band: 'Optimal', weighted_contribution: 4, max_contribution: 4, points_lost: 0, check_duration_ms: 0.9, efficiency_summary: 'Storefront active.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/websites/home', fix_label: 'Open Website CMS', remediation_actions: [] },
+      { id: 'governance_docs', name: 'Governance, Feature Flags, Consent & Docs Vault', weight: 4, status: 'healthy', effectiveness_score: 100, impact_summary: 'Governance', metrics: { docs_vault: 'Synced' }, performance: { effectiveness_band: 'Optimal', weighted_contribution: 4, max_contribution: 4, points_lost: 0, check_duration_ms: 0.5, efficiency_summary: 'Docs synced.', breakdown: [], affected_pillars: [] }, issues: [], fix_route: '/superadmin/feature-flags', fix_label: 'Manage Feature Flags', remediation_actions: [] },
     ],
     actionable_issues: [
       {
@@ -184,7 +200,7 @@ describe('OperationsPage', () => {
     mockRouteQuery.value = {};
   });
 
-  it('renders effectiveness score, pillars, 9 components, exact errors, redirect links, and runs 1-click fix', async () => {
+  it('renders effectiveness score, pillars, 15 components, exact errors, redirect links, and runs 1-click fix', async () => {
     mockOperations.mockResolvedValue({ data: { data: makeSampleReport() } });
     mockRemediate.mockResolvedValue({
       data: {
@@ -207,7 +223,7 @@ describe('OperationsPage', () => {
     expect(wrapper.text()).toContain('68%');
     expect(wrapper.text()).toContain('Customer Booking Flow');
     expect(wrapper.text()).toContain('Revenue, Payments & Refunds');
-    expect(wrapper.text()).toContain('System Components (9)');
+    expect(wrapper.text()).toContain('System Components (15)');
     expect(wrapper.text()).toContain('Paystack timeout 504');
     expect(wrapper.text()).toContain('Verify Paystack credentials.');
     expect(wrapper.html()).toContain('href="/superadmin/system-errors?error_id=42"');
@@ -354,6 +370,41 @@ describe('OperationsPage', () => {
 
     expect(mockRemediate).toHaveBeenCalledWith({ action: 'auto_fix_all' });
     expect(wrapper.text()).toContain('100%');
+  });
+
+  it('expands individual components on click to reveal performance metrics, efficiency verdict, and sub-checks', async () => {
+    mockOperations.mockResolvedValue({ data: { data: makeSampleReport() } });
+    const wrapper = mount(OperationsPage);
+    await flushPromises();
+
+    // All 15 cards start collapsed cleanly
+    expect(wrapper.findAll('[data-test="ops-comp-details"]')).toHaveLength(0);
+
+    // Click the Payments component toggle (index 2) to expand performance details
+    const toggles = wrapper.findAll('[data-test="ops-comp-toggle"]');
+    expect(toggles).toHaveLength(15);
+    await toggles[2].trigger('click');
+
+    expect(wrapper.findAll('[data-test="ops-comp-details"]')).toHaveLength(1);
+    const detailsText = wrapper.find('[data-test="ops-comp-details"]').text();
+    expect(detailsText).toContain('Score Contribution: 4.5 / 10 pts');
+    expect(detailsText).toContain('-5.5 pts drag');
+    expect(detailsText).toContain('Check latency: 2.8 ms');
+    expect(detailsText).toContain('Paystack breaker open, reducing effectiveness by 5.5 weighted pts.');
+    expect(detailsText).toContain('Paystack Breaker');
+
+    // Click again to collapse
+    await toggles[2].trigger('click');
+    expect(wrapper.findAll('[data-test="ops-comp-details"]')).toHaveLength(0);
+
+    // Expand All / Collapse All button toggles all 15 cards
+    const expandAllBtn = wrapper.find('[data-test="ops-expand-all-btn"]');
+    expect(expandAllBtn.text()).toContain('Expand All');
+    await expandAllBtn.trigger('click');
+    expect(wrapper.findAll('[data-test="ops-comp-details"]')).toHaveLength(15);
+    expect(expandAllBtn.text()).toContain('Collapse All');
+    await expandAllBtn.trigger('click');
+    expect(wrapper.findAll('[data-test="ops-comp-details"]')).toHaveLength(0);
   });
 });
 
