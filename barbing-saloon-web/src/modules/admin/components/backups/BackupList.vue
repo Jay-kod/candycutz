@@ -9,6 +9,8 @@ import {
   MagnifyingGlassIcon,
   XMarkIcon,
   PlusIcon,
+  EnvelopeIcon,
+  LockClosedIcon,
 } from '@heroicons/vue/24/outline'
 
 defineProps({
@@ -32,6 +34,10 @@ defineProps({
     type: Object,
     default: () => ({}),
   },
+  emailingFilename: {
+    type: String,
+    default: null,
+  },
   formatTime: {
     type: Function,
     required: true,
@@ -47,6 +53,7 @@ defineEmits([
   'update:extensionFilter',
   'download',
   'restore',
+  'emailBackup',
   'delete',
   'openCreate',
 ])
@@ -93,6 +100,7 @@ defineEmits([
           class="px-3 py-1.5 rounded-lg bg-theme-surface-subtle border border-theme-border text-theme-text text-xs focus:outline-none cursor-pointer"
         >
           <option value="">All Formats</option>
+          <option value="enc">Encrypted (.enc)</option>
           <option value="sql">SQL Dump (.sql)</option>
           <option value="sqlite">SQLite (.sqlite)</option>
           <option value="gz">Gzip (.gz)</option>
@@ -126,7 +134,7 @@ defineEmits([
     </div>
 
     <!-- Backups List -->
-    <div v-else class="divide-y divide-white/[0.06]">
+    <div v-else class="divide-y divide-[var(--color-border-subtle)] dark:divide-white/[0.06]">
       <div
         v-for="backup in backups"
         :key="backup.filename"
@@ -138,12 +146,19 @@ defineEmits([
             <DocumentIcon class="w-5 h-5 text-blue-700 dark:text-blue-400" />
           </div>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs text-theme-text font-mono font-semibold truncate" :title="backup.filename">
                 {{ backup.filename }}
               </span>
               <span :class="['text-[10px] px-2 py-0.5 rounded-full border font-bold uppercase tracking-wider', extColor(backup.extension)]">
                 {{ backup.extension }}
+              </span>
+              <span
+                v-if="backup.is_encrypted"
+                class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 font-bold uppercase"
+              >
+                <LockClosedIcon class="w-2.5 h-2.5" />
+                Encrypted
               </span>
               <span v-if="!backup.is_valid" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20 font-bold uppercase">
                 Corrupt
@@ -159,6 +174,18 @@ defineEmits([
 
         <!-- Row Actions -->
         <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+          <button
+            v-if="backup.is_valid"
+            type="button"
+            @click="$emit('emailBackup', backup.filename)"
+            :disabled="emailingFilename === backup.filename"
+            class="p-2 rounded-lg text-theme-muted hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors disabled:opacity-40"
+            title="Email Archive to Super Admin Inbox"
+          >
+            <ArrowPathIcon v-if="emailingFilename === backup.filename" class="w-4 h-4 animate-spin text-emerald-700 dark:text-emerald-400" />
+            <EnvelopeIcon v-else class="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             @click="$emit('download', backup.filename)"

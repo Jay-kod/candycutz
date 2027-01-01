@@ -177,6 +177,9 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
 
     // System Backups & Recovery
     Route::get('/admin/system/backups', [SystemBackupApiController::class, 'index']);
+    Route::get('/admin/system/backups/email-schedule', [SystemBackupApiController::class, 'emailSchedule']);
+    Route::put('/admin/system/backups/email-schedule', [SystemBackupApiController::class, 'updateEmailSchedule'])->middleware('step.up');
+    Route::post('/admin/system/backups/email-now', [SystemBackupApiController::class, 'emailNow'])->middleware('step.up');
     Route::post('/admin/system/backups', [SystemBackupApiController::class, 'create'])->middleware('step.up');
     Route::post('/admin/system/backups/restore', [SystemBackupApiController::class, 'restore'])->middleware('step.up');
     Route::post('/admin/system/backups/upload', [SystemBackupApiController::class, 'upload'])->middleware('step.up');

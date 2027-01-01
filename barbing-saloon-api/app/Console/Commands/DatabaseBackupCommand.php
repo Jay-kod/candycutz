@@ -20,6 +20,7 @@ class DatabaseBackupCommand extends Command
     protected $signature = 'db:backup 
                             {--filename= : Custom filename for the backup}
                             {--directory= : Custom storage directory}
+                            {--compress : Compress the backup snapshot with gzip before optional encryption}
                             {--encrypt : Encrypt the backup snapshot at rest using AES-256-CBC}';
 
     /**
@@ -64,11 +65,14 @@ class DatabaseBackupCommand extends Command
         $timestamp = date('Y-m-d_His');
         $ext = $connection === 'sqlite' ? 'sqlite' : 'sql';
         $shouldEncrypt = (bool) $this->option('encrypt');
-        $defaultFilename = "candycutz_backup_{$timestamp}.{$ext}".($shouldEncrypt ? '.enc' : '');
+        $shouldCompress = (bool) $this->option('compress');
+        $defaultFilename = "candycutz_backup_{$timestamp}.{$ext}"
+            .($shouldCompress ? '.gz' : '')
+            .($shouldEncrypt ? '.enc' : '');
         $filename = $this->option('filename') ?: $defaultFilename;
 
-        if (basename($filename) !== $filename || ! preg_match('/\.(sql|sqlite|enc)$/i', $filename)) {
-            $this->error('Backup filename must be a plain .sql, .sqlite, or .enc filename.');
+        if (basename($filename) !== $filename || ! preg_match('/\.(sql|sqlite|gz|enc)$/i', $filename)) {
+            $this->error('Backup filename must be a plain .sql, .sqlite, .gz, or .enc filename.');
 
             return self::FAILURE;
         }
@@ -76,9 +80,14 @@ class DatabaseBackupCommand extends Command
         if (str_ends_with(strtolower($filename), '.enc')) {
             $shouldEncrypt = true;
         }
+        if (str_contains(strtolower($filename), '.gz')) {
+            $shouldCompress = true;
+        }
 
         $destination = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $dir.DIRECTORY_SEPARATOR.$filename);
-        $dumpTarget = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $shouldEncrypt ? $destination.'.tmp_dump' : $destination);
+        $needsStaging = $shouldCompress || $shouldEncrypt;
+        $dumpTarget = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $needsStaging ? $destination.'.tmp_dump' : $destination);
+        $gzTarget = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $shouldCompress ? ($shouldEncrypt ? $destination.'.tmp_gz' : $destination) : '');
 
         try {
             if (file_exists($destination)) {
@@ -164,10 +173,17 @@ class DatabaseBackupCommand extends Command
                 return self::FAILURE;
             }
 
+            $stageSource = $dumpTarget;
+            if ($shouldCompress) {
+                $this->compressFileWithGzip($dumpTarget, $gzTarget);
+                @unlink($dumpTarget);
+                $stageSource = $gzTarget;
+            }
+
             if ($shouldEncrypt) {
                 $encryptionService = app(BackupEncryptionService::class);
-                $encryptionService->encryptFile($dumpTarget, $destination);
-                @unlink($dumpTarget);
+                $encryptionService->encryptFile($stageSource, $destination);
+                @unlink($stageSource);
             }
 
             @chmod($destination, 0600);
@@ -177,6 +193,9 @@ class DatabaseBackupCommand extends Command
             $this->line("Path: <comment>{$destination}</comment>");
             $this->line("Size: <comment>{$sizeKb} KB</comment>");
             $this->line("Timestamp: <comment>{$timestamp}</comment>");
+            if ($shouldCompress) {
+                $this->line('Compression: <comment>Gzip (level 9)</comment>');
+            }
             if ($shouldEncrypt) {
                 $this->line('Encryption: <comment>AES-256-CBC (HMAC-SHA256 authenticated)</comment>');
             }
@@ -186,6 +205,9 @@ class DatabaseBackupCommand extends Command
             if ($dumpTarget !== '' && file_exists($dumpTarget)) {
                 @unlink($dumpTarget);
             }
+            if ($gzTarget !== '' && file_exists($gzTarget)) {
+                @unlink($gzTarget);
+            }
             if (file_exists($destination)) {
                 @unlink($destination);
             }
@@ -193,6 +215,44 @@ class DatabaseBackupCommand extends Command
             $this->error('Backup encountered an error: '.$e->getMessage());
 
             return self::FAILURE;
+        }
+    }
+
+    private function compressFileWithGzip(string $sourcePath, string $targetPath): void
+    {
+        if (! function_exists('gzopen')) {
+            throw new \RuntimeException('PHP zlib extension is required for --compress backups.');
+        }
+
+        $in = @fopen($sourcePath, 'rb');
+        if ($in === false) {
+            throw new \RuntimeException("Unable to open dump file for gzip compression: {$sourcePath}");
+        }
+
+        $out = @gzopen($targetPath, 'wb9');
+        if ($out === false) {
+            fclose($in);
+            throw new \RuntimeException("Unable to open gzip output file: {$targetPath}");
+        }
+
+        try {
+            while (! feof($in)) {
+                $chunk = fread($in, 524288);
+                if ($chunk === false) {
+                    throw new \RuntimeException('Failed reading backup stream during gzip compression.');
+                }
+                if ($chunk !== '' && gzwrite($out, $chunk) === false) {
+                    throw new \RuntimeException('Failed writing compressed backup stream.');
+                }
+            }
+        } finally {
+            fclose($in);
+            gzclose($out);
+        }
+
+        clearstatcache(true, $targetPath);
+        if (! file_exists($targetPath) || filesize($targetPath) === 0) {
+            throw new \RuntimeException("Compressed backup output is empty: {$targetPath}");
         }
     }
 

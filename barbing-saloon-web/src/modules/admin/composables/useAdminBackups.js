@@ -17,6 +17,27 @@ export function useAdminBackups() {
   const restoring = ref(false)
   const uploading = ref(false)
   const deleting = ref({})
+  const loadingSchedule = ref(false)
+  const savingSchedule = ref(false)
+  const emailingBackup = ref(false)
+  const emailingFilename = ref(null)
+
+  const emailSchedule = ref({
+    enabled: true,
+    recipient: '',
+    default_super_admin_email: '',
+    weekly_enabled: true,
+    weekly_day: 0,
+    monthly_enabled: true,
+    monthly_day: 1,
+    time: '02:00',
+    max_attachment_mb: 12,
+    retention_count: 14,
+    timezone: 'Africa/Lagos',
+    next_weekly_run: null,
+    next_monthly_run: null,
+    last_delivery: {},
+  })
 
   // Modal States
   const showCreateModal = ref(false)
@@ -39,6 +60,81 @@ export function useAdminBackups() {
       console.error('Backups fetch error:', err)
     } finally {
       loading.value = false
+    }
+  }
+
+  const fetchEmailSchedule = async () => {
+    loadingSchedule.value = true
+    try {
+      const res = await client.get('/admin/system/backups/email-schedule')
+      const data = res.data?.data || res.data || null
+      if (data && typeof data === 'object') {
+        emailSchedule.value = { ...emailSchedule.value, ...data }
+      }
+    } catch (err) {
+      console.error('Failed to load backup email schedule:', err)
+    } finally {
+      loadingSchedule.value = false
+    }
+  }
+
+  const saveEmailSchedule = async () => {
+    savingSchedule.value = true
+    try {
+      const payload = {
+        enabled: Boolean(emailSchedule.value.enabled),
+        recipient: emailSchedule.value.recipient || null,
+        weekly_enabled: Boolean(emailSchedule.value.weekly_enabled),
+        weekly_day: Number(emailSchedule.value.weekly_day ?? 0),
+        monthly_enabled: Boolean(emailSchedule.value.monthly_enabled),
+        monthly_day: Number(emailSchedule.value.monthly_day ?? 1),
+        time: emailSchedule.value.time || '02:00',
+        max_attachment_mb: Number(emailSchedule.value.max_attachment_mb ?? 12),
+        retention_count: Number(emailSchedule.value.retention_count ?? 14),
+      }
+      const res = await client.put('/admin/system/backups/email-schedule', payload)
+      const data = res.data?.data || res.data || null
+      if (data && typeof data === 'object') {
+        emailSchedule.value = { ...emailSchedule.value, ...data }
+      }
+      toast.success('Automated backup email schedule saved')
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed saving backup email schedule'
+      toast.error(msg)
+      console.error('Save schedule error:', err)
+    } finally {
+      savingSchedule.value = false
+    }
+  }
+
+  const sendBackupEmailNow = async (filename = null) => {
+    if (filename) {
+      emailingFilename.value = filename
+    } else {
+      emailingBackup.value = true
+    }
+    try {
+      const payload = {
+        cadence: 'manual',
+        recipient: emailSchedule.value.recipient || null,
+      }
+      if (filename) {
+        payload.filename = filename
+      }
+      const res = await client.post('/admin/system/backups/email-now', payload)
+      const data = res.data?.data || res.data || {}
+      toast.success(`Encrypted backup emailed to ${data.recipient || 'Super Admin inbox'}`)
+      await Promise.all([fetchBackups(true), fetchEmailSchedule()])
+      return data
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to email backup archive'
+      toast.error(msg)
+      await fetchEmailSchedule()
+      console.error('Email backup error:', err)
+      return null
+    } finally {
+      emailingBackup.value = false
+      emailingFilename.value = null
     }
   }
 
@@ -170,7 +266,7 @@ export function useAdminBackups() {
 
   const executeUpload = async () => {
     if (!uploadFile.value) {
-      toast.error('Please select a valid backup archive (.sql, .sqlite, .gz)')
+      toast.error('Please select a valid backup archive (.sql, .sqlite, .gz, .enc)')
       return
     }
     uploading.value = true
@@ -243,14 +339,15 @@ export function useAdminBackups() {
 
   const extColor = (ext) => {
     const map = {
-      sql: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-      sqlite: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-      gz: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+      sql: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20',
+      sqlite: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-400 dark:border-purple-500/20',
+      gz: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20',
+      enc: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20',
     }
-    return map[ext] || 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
+    return map[ext] || 'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-500/10 dark:text-zinc-400 dark:border-zinc-500/20'
   }
 
-  onMounted(() => fetchBackups(true))
+  onMounted(() => Promise.all([fetchBackups(true), fetchEmailSchedule()]))
 
   return {
     backups,
@@ -264,12 +361,20 @@ export function useAdminBackups() {
     restoring,
     uploading,
     deleting,
+    loadingSchedule,
+    savingSchedule,
+    emailingBackup,
+    emailingFilename,
+    emailSchedule,
     showCreateModal,
     showRestoreModal,
     showUploadModal,
     selectedBackup,
     uploadFile,
     fetchBackups,
+    fetchEmailSchedule,
+    saveEmailSchedule,
+    sendBackupEmailNow,
     createBackup,
     openRestoreModal,
     closeRestoreModal,

@@ -64,18 +64,18 @@ const onFileChange = (e) => {
         <div class="space-y-4">
           <div>
             <label class="text-xs font-semibold text-theme-text block mb-1.5">
-              Select Archive (.sql, .sqlite, .gz)
+              Select Archive (.sql, .sqlite, .gz, .enc)
             </label>
             <div class="relative">
               <input
                 type="file"
-                accept=".sql,.sqlite,.gz"
+                accept=".sql,.sqlite,.gz,.enc"
                 @change="onFileChange"
                 class="w-full px-4 py-3 rounded-xl bg-theme-surface-subtle border border-theme-border border-dashed text-theme-muted text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border file:border-theme-border file:bg-theme-surface-subtle file:text-theme-text file:text-xs file:font-semibold focus:outline-none focus:border-indigo-500/40 transition-colors"
               />
             </div>
             <div class="flex items-center justify-between text-[10px] text-theme-muted mt-1.5 font-mono">
-              <span>Accepted: .sql, .sqlite, .gz</span>
+              <span>Accepted: .sql, .sqlite, .gz, .enc</span>
               <span>Max size: 100 MB</span>
             </div>
           </div>
@@ -102,7 +102,7 @@ const onFileChange = (e) => {
               type="button"
               @click="$emit('upload')"
               :disabled="uploading || !uploadFile"
-              class="flex-1 py-2.5 rounded-xl bg-indigo-600/25 border border-indigo-500/35 text-indigo-200 text-xs font-semibold hover:bg-indigo-600/35 transition-all shadow-lg shadow-indigo-600/15 disabled:opacity-40 flex items-center justify-center gap-2"
+              class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 dark:bg-indigo-600/25 dark:border dark:border-indigo-500/35 dark:text-indigo-200 dark:hover:bg-indigo-600/35 transition-all shadow-lg shadow-indigo-600/15 disabled:opacity-40 flex items-center justify-center gap-2"
             >
               <ArrowPathIcon v-if="uploading" class="w-4 h-4 animate-spin" />
               <span>{{ uploading ? 'Uploading…' : 'Upload Archive' }}</span>

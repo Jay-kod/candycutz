@@ -83,3 +83,41 @@ it('creates an encrypted database backup snapshot via db:backup --encrypt', func
         unlink($backupPath);
     }
 });
+
+it('creates and restores a compressed encrypted backup snapshot via db:backup --compress --encrypt', function () {
+    $canaryEmail = 'canary_gz_enc_'.uniqid().'@candycutz.com';
+    User::factory()->create([
+        'name' => 'Compressed Encrypted Canary',
+        'email' => $canaryEmail,
+    ]);
+
+    $filename = 'automated_compressed_encrypted_'.uniqid().'.sqlite.gz.enc';
+    $backupPath = storage_path('app/backups/'.$filename);
+
+    try {
+        $backupExit = Artisan::call('db:backup', [
+            '--filename' => $filename,
+            '--compress' => true,
+            '--encrypt' => true,
+        ]);
+
+        expect($backupExit)->toBe(0);
+        expect(file_exists($backupPath))->toBeTrue();
+        expect(app(BackupEncryptionService::class)->verifyIntegrity($backupPath))->toBeTrue();
+
+        User::where('email', $canaryEmail)->delete();
+        expect(User::where('email', $canaryEmail)->exists())->toBeFalse();
+
+        $restoreExit = Artisan::call('db:restore', [
+            'file' => $backupPath,
+            '--force' => true,
+        ]);
+
+        expect($restoreExit)->toBe(0);
+        expect(User::where('email', $canaryEmail)->exists())->toBeTrue();
+    } finally {
+        if (file_exists($backupPath)) {
+            @unlink($backupPath);
+        }
+    }
+});

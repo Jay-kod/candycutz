@@ -152,6 +152,7 @@ class Setting extends Model
             Cache::forget('policies.no_show');
             Cache::forget('policies.refund');
             Cache::forget('catalogue.shop_location');
+            Cache::forget('backup_email_schedule_config');
             Cache::forget("setting.{$setting->key}");
         });
 
@@ -168,6 +169,7 @@ class Setting extends Model
             Cache::forget('policies.no_show');
             Cache::forget('policies.refund');
             Cache::forget('catalogue.shop_location');
+            Cache::forget('backup_email_schedule_config');
             Cache::forget("setting.{$setting->key}");
         });
     }
@@ -247,6 +249,10 @@ class Setting extends Model
 
         if (str_starts_with($key, 'animation_')) {
             return 'animation';
+        }
+
+        if (str_starts_with($key, 'backup_')) {
+            return 'backup';
         }
 
         return 'general';

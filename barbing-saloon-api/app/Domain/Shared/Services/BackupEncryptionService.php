@@ -161,6 +161,47 @@ class BackupEncryptionService
     }
 
     /**
+     * Verify the magic header and HMAC-SHA256 integrity of an encrypted backup without writing temp files.
+     */
+    public function verifyIntegrity(string $sourcePath, ?string $key = null): bool
+    {
+        $sourcePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $sourcePath);
+        clearstatcache(true, $sourcePath);
+        if (! file_exists($sourcePath) || ! is_file($sourcePath)) {
+            return false;
+        }
+
+        $magicLen = strlen(self::MAGIC_HEADER);
+        $minLength = $magicLen + 32 + 16 + 1;
+        $size = @filesize($sourcePath);
+        if ($size === false || $size < $minLength) {
+            return false;
+        }
+
+        $raw = @file_get_contents($sourcePath);
+        if (! is_string($raw) || strlen($raw) < $minLength) {
+            return false;
+        }
+
+        if (substr($raw, 0, $magicLen) !== self::MAGIC_HEADER) {
+            return false;
+        }
+
+        try {
+            $encryptionKey = $this->deriveKey($key);
+        } catch (RuntimeException) {
+            return false;
+        }
+
+        $hmac = substr($raw, $magicLen, 32);
+        $iv = substr($raw, $magicLen + 32, 16);
+        $ciphertext = substr($raw, $magicLen + 48);
+        $expectedHmac = hash_hmac('sha256', $iv.$ciphertext, $encryptionKey, true);
+
+        return hash_equals($expectedHmac, $hmac);
+    }
+
+    /**
      * Derive a 256-bit binary encryption key.
      */
     protected function deriveKey(?string $key = null): string

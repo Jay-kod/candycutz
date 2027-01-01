@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Shared\Services\BackupEncryptionService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
@@ -44,7 +45,7 @@ class DatabaseRestoreCommand extends Command
                 return self::FAILURE;
             }
 
-            $files = glob($dir.DIRECTORY_SEPARATOR.'candycutz_backup_*.*');
+            $files = glob($dir.DIRECTORY_SEPARATOR.'candycutz_*backup_*.*');
             if (empty($files)) {
                 $this->error("No backup files found in: {$dir}");
 
@@ -70,20 +71,24 @@ class DatabaseRestoreCommand extends Command
             return self::SUCCESS;
         }
 
+        $tempFiles = [];
+
         try {
+            $workingPath = $this->prepareRestorePayload((string) $filePath, $connection, $tempFiles);
+
             if ($connection === 'sqlite') {
                 $dbPath = config('database.connections.sqlite.database');
 
                 if ($dbPath === ':memory:') {
-                    $source = new \PDO("sqlite:{$filePath}");
+                    $source = new \PDO("sqlite:{$workingPath}");
                     $target = DB::connection('sqlite')->getPdo();
                     $this->importSqliteDatabase($source, $target);
                 } else {
                     DB::purge('sqlite');
                     try {
-                        copy($filePath, $dbPath);
+                        copy($workingPath, $dbPath);
                     } catch (Throwable) {
-                        $source = new \PDO("sqlite:{$filePath}");
+                        $source = new \PDO("sqlite:{$workingPath}");
                         $target = DB::connection('sqlite')->getPdo();
                         $this->importSqliteDatabase($source, $target);
                     }
@@ -97,37 +102,40 @@ class DatabaseRestoreCommand extends Command
                 $password = config('database.connections.mysql.password');
 
                 $restoreExecutable = $this->resolveExecutable([
+                    'mariadb',
                     'mysql',
                     'C:\\xampp\\mysql\\bin\\mysql.exe',
                 ]);
 
-                if (! $restoreExecutable) {
-                    throw new \RuntimeException('The MySQL/MariaDB restore client is not available on this server.');
-                }
-
-                $sql = file_get_contents($filePath);
+                $sql = file_get_contents($workingPath);
                 if ($sql === false) {
                     throw new \RuntimeException('Unable to read the selected backup file.');
                 }
 
-                $process = new Process([
-                    $restoreExecutable,
-                    '--host='.(string) $host,
-                    '--port='.(string) $port,
-                    '--user='.(string) $username,
-                    '--default-character-set=utf8mb4',
-                    (string) $database,
-                ]);
-                $process->setTimeout(null);
-                $process->setInput($sql);
-                $process->run(null, ['MYSQL_PWD' => (string) $password]);
+                if (! $restoreExecutable) {
+                    $this->warn('mariadb/mysql CLI unavailable; executing SQL statements via PDO fallback...');
+                    DB::unprepared($sql);
+                } else {
+                    $process = new Process([
+                        $restoreExecutable,
+                        '--protocol=TCP',
+                        '--host='.(string) $host,
+                        '--port='.(string) $port,
+                        '--user='.(string) $username,
+                        '--default-character-set=utf8mb4',
+                        (string) $database,
+                    ]);
+                    $process->setTimeout(null);
+                    $process->setInput($sql);
+                    $process->run(null, ['MYSQL_PWD' => (string) $password]);
 
-                if (! $process->isSuccessful()) {
-                    $error = trim($process->getErrorOutput() ?: $process->getOutput());
-                    throw new \RuntimeException($error !== '' ? $error : 'MySQL restore exited unsuccessfully.');
+                    if (! $process->isSuccessful()) {
+                        $error = trim($process->getErrorOutput() ?: $process->getOutput());
+                        throw new \RuntimeException($error !== '' ? $error : 'MySQL restore exited unsuccessfully.');
+                    }
                 }
             } else {
-                $sql = file_get_contents($filePath);
+                $sql = file_get_contents($workingPath);
                 if ($sql) {
                     DB::unprepared($sql);
                 }
@@ -136,15 +144,13 @@ class DatabaseRestoreCommand extends Command
             // Post-restore integrity verification
             $this->info('Performing post-restore integrity check...');
 
-            $pdo = DB::connection()->getPdo();
-            $tableCount = 0;
+            DB::connection()->getPdo();
             if ($connection === 'sqlite') {
                 $tables = DB::select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
-                $tableCount = count($tables);
             } else {
                 $tables = DB::select('SHOW TABLES');
-                $tableCount = count($tables);
             }
+            $tableCount = count($tables);
 
             $userCount = DB::table('users')->count();
 
@@ -158,7 +164,120 @@ class DatabaseRestoreCommand extends Command
             $this->error('Restore failed: '.$e->getMessage());
 
             return self::FAILURE;
+        } finally {
+            foreach ($tempFiles as $tempFile) {
+                if (is_string($tempFile) && file_exists($tempFile)) {
+                    @unlink($tempFile);
+                }
+            }
         }
+    }
+
+    /**
+     * Unwrap optional AES-256-CBC encryption and gzip compression, then validate payload compatibility.
+     *
+     * @param  array<int, string>  $tempFiles
+     */
+    private function prepareRestorePayload(string $filePath, string $connection, array &$tempFiles): string
+    {
+        $workingPath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $filePath);
+        $tempDir = storage_path('app/backups/.tmp');
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0700, true);
+        }
+
+        $encryptionService = app(BackupEncryptionService::class);
+        if ($encryptionService->isEncrypted($workingPath) || str_ends_with(strtolower($workingPath), '.enc')) {
+            $this->line('Decrypting encrypted backup archive...');
+            $decryptedPath = $tempDir.DIRECTORY_SEPARATOR.'tmp_restore_dec_'.uniqid('', true);
+            $encryptionService->decryptFile($workingPath, $decryptedPath);
+            $tempFiles[] = $decryptedPath;
+            $workingPath = $decryptedPath;
+        }
+
+        if ($this->isGzipFile($workingPath)) {
+            $this->line('Decompressing gzip backup archive...');
+            $decompressedPath = $tempDir.DIRECTORY_SEPARATOR.'tmp_restore_raw_'.uniqid('', true);
+            $this->decompressGzipFile($workingPath, $decompressedPath);
+            $tempFiles[] = $decompressedPath;
+            $workingPath = $decompressedPath;
+        }
+
+        clearstatcache(true, $workingPath);
+        if (! file_exists($workingPath) || filesize($workingPath) === 0) {
+            throw new \RuntimeException('Backup snapshot payload is empty after decryption/decompression.');
+        }
+
+        $header = $this->readHeaderBytes($workingPath, 16);
+        $isSqliteHeader = $header === "SQLite format 3\0";
+
+        if ($connection === 'sqlite' && ! $isSqliteHeader) {
+            throw new \RuntimeException('Backup archive is not a valid SQLite database file.');
+        }
+
+        if ($connection === 'mysql' && $isSqliteHeader) {
+            throw new \RuntimeException('Cannot restore a SQLite snapshot into a MySQL database.');
+        }
+
+        return $workingPath;
+    }
+
+    private function isGzipFile(string $filePath): bool
+    {
+        $magic = $this->readHeaderBytes($filePath, 2);
+
+        return $magic === "\x1f\x8b" || str_ends_with(strtolower($filePath), '.gz');
+    }
+
+    private function readHeaderBytes(string $filePath, int $length): string
+    {
+        $handle = @fopen($filePath, 'rb');
+        if ($handle === false) {
+            return '';
+        }
+
+        try {
+            $bytes = fread($handle, $length);
+
+            return is_string($bytes) ? $bytes : '';
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    private function decompressGzipFile(string $sourcePath, string $targetPath): void
+    {
+        if (! function_exists('gzopen')) {
+            throw new \RuntimeException('PHP zlib extension is required to restore compressed .gz backups.');
+        }
+
+        $in = @gzopen($sourcePath, 'rb');
+        if ($in === false) {
+            throw new \RuntimeException("Unable to open compressed backup archive: {$sourcePath}");
+        }
+
+        $out = @fopen($targetPath, 'wb');
+        if ($out === false) {
+            gzclose($in);
+            throw new \RuntimeException("Unable to write decompressed temporary backup: {$targetPath}");
+        }
+
+        try {
+            while (! gzeof($in)) {
+                $chunk = gzread($in, 524288);
+                if ($chunk === false) {
+                    throw new \RuntimeException('Failed reading compressed backup archive.');
+                }
+                if ($chunk !== '' && fwrite($out, $chunk) === false) {
+                    throw new \RuntimeException('Failed writing decompressed backup payload.');
+                }
+            }
+        } finally {
+            gzclose($in);
+            fclose($out);
+        }
+
+        @chmod($targetPath, 0600);
     }
 
     private function resolveExecutable(array $candidates): ?string
@@ -184,20 +303,28 @@ class DatabaseRestoreCommand extends Command
 
     private function importSqliteDatabase(\PDO $source, \PDO $target): void
     {
-        $target->exec('PRAGMA foreign_keys = OFF;');
         $inTx = $target->inTransaction();
         if (! $inTx) {
+            $target->exec('PRAGMA foreign_keys = OFF;');
             $target->beginTransaction();
+        } else {
+            $target->exec('PRAGMA defer_foreign_keys = ON;');
         }
 
         try {
             $tables = $source->query("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchAll(\PDO::FETCH_ASSOC);
+            $orderedTables = $this->orderSqliteTablesByDependencies($source, $tables);
 
-            foreach ($tables as $table) {
+            // Drop child tables before parent tables so active-transaction restores never trip FK constraints
+            foreach (array_reverse($orderedTables) as $table) {
+                $tableName = $table['name'];
+                $target->exec("DROP TABLE IF EXISTS \"{$tableName}\"");
+            }
+
+            foreach ($orderedTables as $table) {
                 $tableName = $table['name'];
                 $tableSql = $table['sql'];
 
-                $target->exec("DROP TABLE IF EXISTS \"{$tableName}\"");
                 if (! empty($tableSql)) {
                     $target->exec($tableSql);
                 }
@@ -234,7 +361,57 @@ class DatabaseRestoreCommand extends Command
             }
             throw $e;
         } finally {
-            $target->exec('PRAGMA foreign_keys = ON;');
+            if (! $inTx) {
+                $target->exec('PRAGMA foreign_keys = ON;');
+            }
         }
+    }
+
+    /**
+     * Order SQLite tables so referenced parent tables come before child tables.
+     *
+     * @param  array<int, array<string, mixed>>  $tables
+     * @return array<int, array<string, mixed>>
+     */
+    private function orderSqliteTablesByDependencies(\PDO $source, array $tables): array
+    {
+        $byName = [];
+        $deps = [];
+        foreach ($tables as $table) {
+            $name = (string) $table['name'];
+            $byName[$name] = $table;
+            $deps[$name] = [];
+            $fkStmt = $source->query("PRAGMA foreign_key_list(\"{$name}\")");
+            $fks = $fkStmt ? $fkStmt->fetchAll(\PDO::FETCH_ASSOC) : [];
+            foreach ($fks as $fk) {
+                $ref = (string) ($fk['table'] ?? '');
+                if ($ref !== '' && $ref !== $name) {
+                    $deps[$name][$ref] = true;
+                }
+            }
+        }
+
+        $ordered = [];
+        $visited = [];
+        $visiting = [];
+
+        $visit = function (string $name) use (&$visit, &$ordered, &$visited, &$visiting, $byName, $deps): void {
+            if (isset($visited[$name]) || isset($visiting[$name]) || ! isset($byName[$name])) {
+                return;
+            }
+            $visiting[$name] = true;
+            foreach (array_keys($deps[$name] ?? []) as $parent) {
+                $visit($parent);
+            }
+            unset($visiting[$name]);
+            $visited[$name] = true;
+            $ordered[] = $byName[$name];
+        };
+
+        foreach (array_keys($byName) as $tableName) {
+            $visit($tableName);
+        }
+
+        return $ordered;
     }
 }

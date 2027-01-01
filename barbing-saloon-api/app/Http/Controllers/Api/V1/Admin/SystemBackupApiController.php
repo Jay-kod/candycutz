@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\Shared\Services\BackupEncryptionService;
+use App\Domain\Shared\Services\ScheduledBackupEmailService;
 use App\Http\Responses\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -207,6 +208,10 @@ class SystemBackupApiController
                 return ApiResponse::error('Database restoration failed: '.$output, [], 500, 'RESTORE_FAILED');
             }
 
+            AuditLogger::log('backup_restored', 'SystemBackup', null, [], [
+                'filename' => $safeFilename,
+            ]);
+
             return ApiResponse::success([
                 'restored_file' => $safeFilename,
                 'restored_at' => now()->toIso8601String(),
@@ -233,22 +238,111 @@ class SystemBackupApiController
         $safeName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '', $origName);
 
         $ext = strtolower($uploadedFile->getClientOriginalExtension());
-        if (! in_array($ext, ['sql', 'sqlite', 'gz'], true)) {
-            return ApiResponse::error('Invalid backup format. Only .sql, .sqlite, and .gz are allowed.', [], 422, 'UPLOAD_INVALID');
+        if (! in_array($ext, ['sql', 'sqlite', 'gz', 'enc'], true)) {
+            return ApiResponse::error('Invalid backup format. Only .sql, .sqlite, .gz, and .enc archives are allowed.', [], 422, 'UPLOAD_INVALID');
         }
 
-        $dir = $this->getBackupDirectory();
-        $finalFilename = 'upload_'.date('Y-m-d_His').'_'.$safeName;
-        $uploadedFile->move($dir, $finalFilename);
+        $tempPath = $uploadedFile->getRealPath() ?: $uploadedFile->getPathname();
+        $isEncrypted = ($tempPath && $this->encryptionService->isEncrypted($tempPath)) || $ext === 'enc';
 
+        if ($isEncrypted) {
+            if (! $tempPath || ! $this->encryptionService->verifyIntegrity($tempPath)) {
+                return ApiResponse::error(
+                    'Encrypted backup archive failed integrity verification. Ensure the file is intact and matches this server APP_KEY.',
+                    [],
+                    422,
+                    'UPLOAD_INVALID_ENCRYPTED'
+                );
+            }
+        } elseif ($ext === 'gz' && $tempPath) {
+            $handle = @fopen($tempPath, 'rb');
+            $magic = $handle ? fread($handle, 2) : '';
+            if ($handle) {
+                fclose($handle);
+            }
+            if ($magic !== "\x1f\x8b") {
+                return ApiResponse::error('Uploaded .gz file is not a valid gzip archive.', [], 422, 'UPLOAD_INVALID_GZIP');
+            }
+        }
+
+        $dir = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $this->getBackupDirectory());
+        $finalFilename = 'upload_'.date('Y-m-d_His').'_'.$safeName;
         $savedPath = $dir.DIRECTORY_SEPARATOR.$finalFilename;
+
+        if (! $tempPath || ! @copy($tempPath, $savedPath)) {
+            $uploadedFile->move($dir, $finalFilename);
+        } else {
+            @chmod($savedPath, 0600);
+            if (! app()->runningUnitTests() && is_uploaded_file($tempPath)) {
+                @unlink($tempPath);
+            }
+        }
+
+        $sizeBytes = File::size($savedPath);
+
+        AuditLogger::log('backup_uploaded', 'SystemBackup', null, [], [
+            'filename' => $finalFilename,
+            'is_encrypted' => $isEncrypted,
+            'size_bytes' => $sizeBytes,
+        ]);
 
         return ApiResponse::success([
             'filename' => $finalFilename,
-            'size_bytes' => File::size($savedPath),
-            'size_formatted' => $this->formatBytes(File::size($savedPath)),
+            'size_bytes' => $sizeBytes,
+            'size_formatted' => $this->formatBytes($sizeBytes),
             'created_at' => now()->toIso8601String(),
-        ], 'Backup file uploaded and registered successfully');
+            'extension' => $ext,
+            'is_encrypted' => $isEncrypted,
+            'is_valid' => true,
+            'sha256' => hash_file('sha256', $savedPath) ?: null,
+        ], 'Backup file uploaded and verified successfully');
+    }
+
+    public function emailSchedule(ScheduledBackupEmailService $service): JsonResponse
+    {
+        return ApiResponse::success($service->getConfig(), 'Backup email schedule retrieved successfully');
+    }
+
+    public function updateEmailSchedule(Request $request, ScheduledBackupEmailService $service): JsonResponse
+    {
+        $validated = $request->validate([
+            'enabled' => 'sometimes|boolean',
+            'recipient' => 'sometimes|nullable|email|max:255',
+            'weekly_enabled' => 'sometimes|boolean',
+            'weekly_day' => 'sometimes|integer|between:0,6',
+            'monthly_enabled' => 'sometimes|boolean',
+            'monthly_day' => 'sometimes|integer|between:1,28',
+            'time' => ['sometimes', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+            'max_attachment_mb' => 'sometimes|integer|between:1,18',
+            'retention_count' => 'sometimes|integer|between:3,60',
+        ]);
+
+        $config = $service->updateConfig($validated);
+
+        return ApiResponse::success($config, 'Backup email schedule updated successfully');
+    }
+
+    public function emailNow(Request $request, ScheduledBackupEmailService $service): JsonResponse
+    {
+        $validated = $request->validate([
+            'filename' => 'nullable|string|max:180',
+            'recipient' => 'nullable|email|max:255',
+            'cadence' => 'nullable|string|in:manual,weekly,monthly',
+        ]);
+
+        try {
+            $result = $service->generateAndEmail(
+                cadence: (string) ($validated['cadence'] ?? 'manual'),
+                overrideRecipient: $validated['recipient'] ?? null,
+                existingFilename: $validated['filename'] ?? null,
+            );
+
+            return ApiResponse::success($result, 'Encrypted backup emailed to Super Admin inbox');
+        } catch (Throwable $e) {
+            $statusCode = str_contains($e->getMessage(), 'recipient') || str_contains($e->getMessage(), 'not found') ? 422 : 500;
+
+            return ApiResponse::error('Backup email delivery failed: '.$e->getMessage(), [], $statusCode, 'BACKUP_EMAIL_FAILED');
+        }
     }
 
     public function download(string $filename, Request $request): StreamedResponse|BinaryFileResponse|JsonResponse
