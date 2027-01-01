@@ -166,6 +166,7 @@ Route::middleware(['auth:sanctum', 'check.role:admin,super_admin'])->group(funct
     Route::post('/admin/system/errors/bulk-update', [SystemHealthApiController::class, 'bulkUpdateErrors'])->middleware('throttle:30,1');
     Route::get('/admin/system/errors/{id}', [SystemHealthApiController::class, 'showError'])->whereNumber('id');
     Route::patch('/admin/system/errors/{id}', [SystemHealthApiController::class, 'updateError'])->whereNumber('id');
+    Route::post('/admin/system/errors/{id}/remediate', [SystemHealthApiController::class, 'remediateError'])->whereNumber('id')->middleware('throttle:20,1');
     Route::get('/admin/system/trace/{requestId}', [SystemHealthApiController::class, 'trace']);
     Route::get('/admin/system/failed-jobs', [SystemHealthApiController::class, 'failedJobs']);
     Route::post('/admin/system/failed-jobs/retry-all', [SystemHealthApiController::class, 'retryAllFailedJobs'])->middleware('throttle:15,1');

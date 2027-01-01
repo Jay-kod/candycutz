@@ -67,6 +67,7 @@ class ApiExceptionRenderer
 
         // 2. Validation
         if ($e instanceof ValidationException) {
+            $this->reportQuietException($e, $request);
             $firstMessage = collect($e->errors())->flatten()->first();
             $message = is_string($firstMessage) && $firstMessage !== ''
                 ? $firstMessage
@@ -92,6 +93,8 @@ class ApiExceptionRenderer
 
         // 4. Authorization & Access Denied
         if ($e instanceof AuthorizationException || $e instanceof AccessDeniedHttpException) {
+            $this->reportQuietException($e, $request);
+
             return ApiResponse::error(
                 message: $e->getMessage() ?: 'Forbidden.',
                 errors: [],
@@ -121,6 +124,7 @@ class ApiExceptionRenderer
 
         // 6. Not Found
         if ($e instanceof ModelNotFoundException) {
+            $this->reportQuietException($e, $request);
             $modelName = class_basename($e->getModel());
 
             return ApiResponse::error(
@@ -132,6 +136,8 @@ class ApiExceptionRenderer
         }
 
         if ($e instanceof NotFoundHttpException) {
+            $this->reportQuietException($e, $request);
+
             return ApiResponse::error(
                 message: 'The requested resource was not found.',
                 errors: [],
@@ -142,6 +148,8 @@ class ApiExceptionRenderer
 
         // 7. Method Not Allowed
         if ($e instanceof MethodNotAllowedHttpException) {
+            $this->reportQuietException($e, $request);
+
             return ApiResponse::error(
                 message: 'The method is not allowed for this route.',
                 errors: [],
@@ -152,6 +160,8 @@ class ApiExceptionRenderer
 
         // 8. CSRF / Token Mismatch
         if ($e instanceof TokenMismatchException) {
+            $this->reportQuietException($e, $request);
+
             return ApiResponse::error(
                 message: 'Your session token has expired. Please refresh and try again.',
                 errors: [],
@@ -229,5 +239,22 @@ class ApiExceptionRenderer
             status: 500,
             errorCode: ErrorCode::SERVER_ERROR
         );
+    }
+
+    /**
+     * Capture exceptions that Laravel omits from default exception reporting so operators
+     * still see what failed, without ever creating a feedback loop on client error ingestion.
+     */
+    private function reportQuietException(Throwable $e, Request $request): void
+    {
+        if (! ($request->is('api/*') || $request->expectsJson()) || $request->is('api/v1/client-errors*')) {
+            return;
+        }
+
+        try {
+            app(ErrorReporter::class)->report($e, $request);
+        } catch (Throwable) {
+            // Never disrupt API error rendering
+        }
     }
 }

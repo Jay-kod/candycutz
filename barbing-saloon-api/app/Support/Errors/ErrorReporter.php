@@ -8,11 +8,21 @@ use App\Models\ErrorEvent;
 use App\Models\ErrorGroup;
 use App\Support\RequestContext;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\File;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 class ErrorReporter
@@ -351,6 +361,38 @@ class ErrorReporter
             return $e->getErrorCode();
         }
 
+        if ($e instanceof ThrottleRequestsException) {
+            return ErrorCode::RATE_LIMITED;
+        }
+
+        if ($e instanceof ValidationException) {
+            return ErrorCode::VALIDATION_FAILED;
+        }
+
+        if ($e instanceof AuthenticationException) {
+            return ErrorCode::AUTH_TOKEN_INVALID;
+        }
+
+        if ($e instanceof AuthorizationException || $e instanceof AccessDeniedHttpException) {
+            return ErrorCode::AUTH_FORBIDDEN_ROLE;
+        }
+
+        if ($e instanceof ModelNotFoundException || $e instanceof NotFoundHttpException) {
+            return ErrorCode::RESOURCE_NOT_FOUND;
+        }
+
+        if ($e instanceof MethodNotAllowedHttpException) {
+            return ErrorCode::METHOD_NOT_ALLOWED;
+        }
+
+        if ($e instanceof TokenMismatchException) {
+            return ErrorCode::AUTH_TOKEN_EXPIRED;
+        }
+
+        if ($e instanceof RequestException) {
+            return ErrorCode::EXTERNAL_SERVICE_ERROR;
+        }
+
         if ($e instanceof QueryException) {
             $state = $e->getCode();
 
@@ -430,6 +472,10 @@ class ErrorReporter
             $context['details'] = $this->redactData($e->getDetails());
         }
 
+        if ($e instanceof ValidationException) {
+            $context['validation_errors'] = $this->redactData($e->errors());
+        }
+
         if ($request) {
             // Request payload sanitized
             $allInput = $request->all();
@@ -485,7 +531,7 @@ class ErrorReporter
     {
         $date = Carbon::now()->format('Y-m-d');
         $filePath = storage_path("logs/error-fallback-{$date}.log");
-        $jsonIndexPath = storage_path("logs/db-disconnects.json");
+        $jsonIndexPath = storage_path('logs/db-disconnects.json');
 
         $sql = null;
         $sqlState = null;

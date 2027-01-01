@@ -6,12 +6,14 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\Shared\Services\CircuitBreakerService;
+use App\Domain\System\Services\IncidentRemediationService;
 use App\Domain\System\Services\OperationsHealthService;
 use App\Http\Responses\ApiResponse;
 use App\Models\ApiRequestLog;
 use App\Models\ErrorEvent;
 use App\Models\ErrorGroup;
 use App\Support\Errors\ErrorReporter;
+use App\Support\Errors\RateLimitForensicsService;
 use Carbon\Carbon;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -32,8 +34,9 @@ class SystemHealthApiController
         $this->circuitBreaker ??= app(CircuitBreakerService::class);
     }
 
-    public function overview(): JsonResponse
+    public function overview(RateLimitForensicsService $rateLimitForensics): JsonResponse
     {
+        $rateLimitForensics->syncPendingSpool();
         $now = Carbon::now();
         $twentyFourHoursAgo = $now->copy()->subHours(24);
 
@@ -455,9 +458,17 @@ class SystemHealthApiController
         return $file === '' ? ':memory:' : basename($file);
     }
 
-    public function errors(Request $request): JsonResponse
-    {
+    public function errors(
+        Request $request,
+        IncidentRemediationService $remediationService,
+        RateLimitForensicsService $rateLimitForensics
+    ): JsonResponse {
+        $rateLimitForensics->syncPendingSpool();
         $query = ErrorGroup::query();
+
+        if ($groupType = $request->input('group_type')) {
+            $remediationService->applyGroupTypeFilter($query, (string) $groupType);
+        }
 
         if ($status = $request->input('status')) {
             $query->where('status', $status);
@@ -480,6 +491,11 @@ class SystemHealthApiController
         }
 
         $errors = $query->orderByDesc('last_seen_at')->paginate(15);
+        $errors->getCollection()->transform(function (ErrorGroup $group) use ($remediationService): ErrorGroup {
+            $group->setAttribute('triage', $remediationService->describe($group));
+
+            return $group;
+        });
 
         $summaryRow = ErrorGroup::query()
             ->selectRaw(
@@ -490,6 +506,21 @@ class SystemHealthApiController
                  SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) as resolved_count"
             )
             ->first();
+
+        $systemBugsOpen = ErrorGroup::query()->where('status', 'open');
+        $remediationService->applyGroupTypeFilter($systemBugsOpen, 'system');
+
+        $rateLimitOpen = ErrorGroup::query()->where('status', 'open');
+        $remediationService->applyGroupTypeFilter($rateLimitOpen, 'rate_limit');
+
+        $userEventsOpen = ErrorGroup::query()->where('status', 'open');
+        $remediationService->applyGroupTypeFilter($userEventsOpen, 'user_auth');
+
+        $autoFixableOpen = ErrorGroup::query()
+            ->whereIn('status', ['open', 'acknowledged'])
+            ->get(['id', 'error_code', 'category', 'exception_class', 'sample_message'])
+            ->filter(fn (ErrorGroup $group): bool => $remediationService->describe($group)['can_remediate'])
+            ->count();
 
         $formattedFailedJobs = [];
         $failedJobsCount = 0;
@@ -528,18 +559,25 @@ class SystemHealthApiController
             'acknowledged' => (int) ($summaryRow->acknowledged_count ?? 0),
             'resolved' => (int) ($summaryRow->resolved_count ?? 0),
             'failed_jobs_count' => $failedJobsCount,
+            'system_bugs_open' => $systemBugsOpen->count(),
+            'rate_limit_open' => $rateLimitOpen->count(),
+            'user_events_open' => $userEventsOpen->count(),
+            'auto_fixable_open' => $autoFixableOpen,
         ];
+        $payload['meta']['rate_limit_spikes'] = $rateLimitForensics->recentSpikes(24, 10);
         $payload['meta']['failed_jobs'] = $formattedFailedJobs;
 
         return response()->json($payload, $response->getStatusCode(), $response->headers->all());
     }
 
-    public function showError(int $id): JsonResponse
+    public function showError(int $id, IncidentRemediationService $remediationService): JsonResponse
     {
         $group = ErrorGroup::query()->with(['assignee', 'resolvedByUser'])->findOrFail($id);
+        $group->setAttribute('triage', $remediationService->describe($group));
 
         $events = ErrorEvent::query()
             ->where('group_id', $id)
+            ->with('user:id,name,email,role')
             ->orderByDesc('occurred_at')
             ->limit(20)
             ->get();
@@ -548,6 +586,25 @@ class SystemHealthApiController
             'group' => $group,
             'events' => $events,
         ], 'Error group details retrieved');
+    }
+
+    public function remediateError(
+        int $id,
+        Request $request,
+        IncidentRemediationService $remediationService
+    ): JsonResponse {
+        $group = ErrorGroup::findOrFail($id);
+        $result = $remediationService->remediate($group, $request->user());
+        $result['group']->setAttribute('triage', $remediationService->describe($result['group']));
+
+        return ApiResponse::success([
+            'ok' => $result['ok'],
+            'resolved' => $result['resolved'],
+            'action' => $result['action'],
+            'message' => $result['message'],
+            'details' => $result['details'],
+            'group' => $result['group'],
+        ], $result['message']);
     }
 
     public function updateError(int $id, Request $request): JsonResponse

@@ -95,12 +95,15 @@ defineEmits([
         class="px-3.5 py-2.5 rounded-xl bg-theme-surface border border-theme-border text-theme-text text-xs focus:outline-none focus:border-theme-border cursor-pointer appearance-none pr-8 transition-colors"
       >
         <option value="">All Categories</option>
-        <option value="auth">Auth & Security</option>
+        <option value="infra">Infrastructure &amp; Server</option>
+        <option value="rate_limit">Rate Limits &amp; Spikes</option>
+        <option value="auth">Auth &amp; Security</option>
+        <option value="validation">Validation</option>
         <option value="booking">Booking Service</option>
         <option value="payment">Payment Gateway</option>
         <option value="upload">Asset Uploads</option>
-        <option value="external">External API</option>
-        <option value="system">Core System</option>
+        <option value="client">Client Browser</option>
+        <option value="routing">Routing / 404</option>
       </select>
       <FunnelIcon class="w-3 h-3 text-theme-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
     </div>

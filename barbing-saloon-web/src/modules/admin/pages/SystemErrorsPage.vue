@@ -12,12 +12,15 @@ const {
   isSuperAdminPortal,
   errors,
   failedJobs,
+  rateLimitSpikes,
   loading,
   totalPages,
   currentPage,
   totalCount,
   selectedIds,
   quickBusyId,
+  remediatingId,
+  remediationOutput,
   bulkBusy,
   resolvingAll,
   jobBusyKey,
@@ -25,6 +28,7 @@ const {
   statusFilter,
   severityFilter,
   categoryFilter,
+  groupTypeFilter,
   drawerOpen,
   drawerLoading,
   selectedGroup,
@@ -42,6 +46,7 @@ const {
   closeDrawer,
   updateStatus,
   quickUpdateStatus,
+  remediateIncident,
   bulkUpdateStatus,
   retryFailedJob,
   dismissFailedJob,
@@ -84,6 +89,39 @@ const {
         @close-trace="closeTrace"
       />
 
+      <!-- Classification Focus Tabs (keeps all errors, lets operators separate bugs vs traffic spikes vs user mistakes) -->
+      <div
+        data-test="error-classification-tabs"
+        class="flex flex-wrap items-center gap-2"
+      >
+        <button
+          v-for="tab in [
+            { value: '', label: 'All Captured', count: stats.open },
+            { value: 'system', label: 'System & Infra Bugs', count: stats.systemBugsOpen },
+            { value: 'rate_limit', label: 'Rate Limits & Spikes', count: stats.rateLimitOpen },
+            { value: 'user_auth', label: 'User & Auth Events', count: stats.userEventsOpen },
+          ]"
+          :key="tab.value || 'all'"
+          type="button"
+          :data-test="`group-tab-${tab.value || 'all'}`"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer"
+          :class="
+            groupTypeFilter === tab.value
+              ? 'border-rose-500/45 bg-rose-500/12 text-rose-700 dark:text-rose-300'
+              : 'border-theme-border bg-theme-surface text-theme-muted hover:text-theme-text'
+          "
+          @click="groupTypeFilter = tab.value"
+        >
+          <span>{{ tab.label }}</span>
+          <span
+            v-if="tab.count > 0"
+            class="px-1.5 py-0.2 rounded-md bg-[var(--color-bg-tertiary)] text-[10px] font-mono font-bold text-theme-text"
+          >
+            {{ tab.count }}
+          </span>
+        </button>
+      </div>
+
       <!-- Search & Classification Filters -->
       <SystemErrorsFilters
         v-model:search="search"
@@ -92,6 +130,90 @@ const {
         v-model:category-filter="categoryFilter"
         @clear-filters="clearFilters"
       />
+
+      <!-- Active Rate-Limit & Request Spike Forensics -->
+      <section
+        v-if="rateLimitSpikes.length > 0"
+        data-test="rate-limit-spikes-panel"
+        class="rounded-2xl bg-theme-surface border border-amber-500/35 p-4 sm:p-5 space-y-3 shadow-sm"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-theme-text tracking-tight">
+              Traffic Spikes &amp; Too Many Requests (24h)
+            </h2>
+            <p class="text-xs text-theme-muted" style="text-align: left; hyphens: none;">
+              Shows who triggered rate limits, which endpoint they hit, and why it happened.
+            </p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg border border-amber-500/35 bg-amber-500/10 text-[11px] font-mono font-bold text-amber-800 dark:text-amber-300">
+            {{ rateLimitSpikes.length }} actor spike(s)
+          </span>
+        </div>
+
+        <div class="space-y-2.5">
+          <article
+            v-for="spike in rateLimitSpikes"
+            :key="`${spike.group_id}-${spike.actor_label}-${spike.route_uri}`"
+            data-test="rate-limit-spike-row"
+            class="rounded-xl border border-theme-border bg-[var(--color-bg-primary)] p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+          >
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-theme-text">
+                  {{ spike.actor_label }}
+                </span>
+                <span
+                  v-if="spike.user_role"
+                  class="px-2 py-0.5 rounded-md border border-theme-border bg-theme-surface-subtle text-[10px] font-mono uppercase text-theme-muted"
+                >
+                  {{ spike.user_role }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md border border-rose-500/30 bg-rose-500/10 text-[10px] font-mono font-bold text-rose-700 dark:text-rose-300">
+                  {{ spike.hits_window }}x blocked
+                </span>
+                <span class="px-2 py-0.5 rounded-md border border-amber-500/30 bg-amber-500/10 text-[10px] font-mono font-semibold text-amber-800 dark:text-amber-300">
+                  {{ spike.probable_cause }}
+                </span>
+              </div>
+
+              <p class="text-[11px] font-mono text-theme-muted break-all" style="text-align: left; hyphens: none;">
+                {{ spike.method }} /{{ String(spike.route_uri || '').replace(/^\/+/, '') }}
+                <span v-if="spike.limit"> · Limit {{ spike.limit }}/min</span>
+              </p>
+
+              <p class="text-xs text-theme-text leading-relaxed" style="text-align: left; hyphens: none;">
+                <strong class="font-semibold">Why:</strong> {{ spike.why_it_happened }}
+              </p>
+              <p v-if="spike.recommended_action" class="text-[11px] text-theme-muted" style="text-align: left; hyphens: none;">
+                {{ spike.recommended_action }}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                v-if="spike.group_id"
+                type="button"
+                data-test="spike-clear-btn"
+                :disabled="remediatingId === spike.group_id"
+                class="px-2.5 py-1.5 rounded-lg border border-sky-500/35 bg-sky-500/10 text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white disabled:opacity-50 cursor-pointer"
+                @click="remediateIncident({ id: spike.group_id })"
+              >
+                {{ remediatingId === spike.group_id ? 'Clearing…' : 'Clear Cooldown' }}
+              </button>
+              <button
+                v-if="spike.group_id"
+                type="button"
+                data-test="spike-inspect-btn"
+                class="px-2.5 py-1.5 rounded-lg border border-theme-border bg-theme-surface-subtle text-[11px] font-semibold text-theme-text hover:border-rose-500/40 cursor-pointer"
+                @click="openErrorDetail({ id: spike.group_id })"
+              >
+                Inspect Forensics
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
 
       <!-- Preloading Shimmer Skeleton on Initial Load -->
       <SystemErrorsSkeleton v-if="loading && !errors.length" />
@@ -102,6 +224,7 @@ const {
         :errors="errors"
         :selected-ids="selectedIds"
         :quick-busy-id="quickBusyId"
+        :remediating-id="remediatingId"
         :bulk-busy="bulkBusy"
         :loading="loading"
         :current-page="currentPage"
@@ -115,6 +238,7 @@ const {
         @toggle-select="toggleSelection"
         @toggle-select-all="toggleSelectAll"
         @quick-status="quickUpdateStatus"
+        @remediate="remediateIncident"
         @bulk-status="(status) => bulkUpdateStatus({ status })"
       />
 
@@ -202,11 +326,14 @@ const {
         :selected-group="selectedGroup"
         :selected-events="selectedEvents"
         :status-updating="statusUpdating"
+        :remediating-id="remediatingId"
+        :remediation-output="remediationOutput"
         :severity-color="severityColor"
         :status-color="statusColor"
         :format-time="formatTime"
         @close-drawer="closeDrawer"
         @update-status="updateStatus"
+        @remediate="remediateIncident"
         @trace-request="traceRequestId"
       />
     </div>

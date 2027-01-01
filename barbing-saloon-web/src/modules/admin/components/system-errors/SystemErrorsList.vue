@@ -22,6 +22,10 @@ const props = defineProps({
     type: [Number, String, null],
     default: null,
   },
+  remediatingId: {
+    type: [Number, String, null],
+    default: null,
+  },
   bulkBusy: {
     type: Boolean,
     default: false,
@@ -62,8 +66,24 @@ defineEmits([
   'toggleSelect',
   'toggleSelectAll',
   'quickStatus',
+  'remediate',
   'bulkStatus',
 ])
+
+function actionabilityClasses(actionability) {
+  switch (actionability) {
+    case 'auto_fixable':
+      return 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/30'
+    case 'verify_only':
+      return 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/30'
+    case 'code_fix_required':
+      return 'bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/30'
+    case 'user_action':
+      return 'bg-zinc-500/10 text-zinc-700 dark:text-zinc-300 border-zinc-500/25'
+    default:
+      return 'bg-theme-surface-subtle text-theme-muted border-theme-border'
+  }
+}
 
 const allSelected = computed(() => {
   return props.errors.length > 0 && props.errors.every((e) => props.selectedIds.includes(e.id))
@@ -169,6 +189,13 @@ const allSelected = computed(() => {
               <span v-if="err.category" class="text-[10px] px-2 py-0.5 rounded-full bg-theme-surface-subtle text-theme-muted border border-theme-border font-mono">
                 {{ err.category }}
               </span>
+              <span
+                v-if="err.triage?.actionability_label"
+                data-test="error-actionability-badge"
+                :class="['text-[10px] px-2 py-0.5 rounded-full border font-semibold', actionabilityClasses(err.triage.actionability)]"
+              >
+                {{ err.triage.actionability_label }}
+              </span>
             </div>
 
             <p class="text-xs text-theme-text truncate max-w-2xl font-mono mb-1.5" :title="err.sample_message">
@@ -190,6 +217,16 @@ const allSelected = computed(() => {
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0 pl-7 sm:pl-0" @click.stop>
+          <button
+            v-if="err.triage?.can_remediate && err.status !== 'resolved'"
+            type="button"
+            data-test="remediate-error-btn"
+            :disabled="remediatingId === err.id"
+            class="px-2.5 py-1 rounded-lg border border-sky-500/35 bg-sky-500/10 text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white disabled:opacity-50 cursor-pointer"
+            @click="$emit('remediate', err)"
+          >
+            {{ remediatingId === err.id ? 'Fixing…' : (err.triage.remediation_label || 'Fix & Verify') }}
+          </button>
           <button
             v-if="err.status === 'open'"
             type="button"

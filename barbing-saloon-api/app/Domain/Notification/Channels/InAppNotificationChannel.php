@@ -64,6 +64,7 @@ class InAppNotificationChannel implements NotificationChannel
             'refund_approved',
             'refund_rejected',
             'superadmin_media_upload',
+            'superadmin_rate_limit_spike',
         ], true)) {
             return true;
         }

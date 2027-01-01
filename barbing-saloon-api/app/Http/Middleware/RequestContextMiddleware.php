@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Errors\RateLimitForensicsService;
 use App\Support\RequestContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -26,6 +27,10 @@ class RequestContextMiddleware
         $response = $next($request);
 
         $response->headers->set('X-Request-Id', $context->requestId());
+
+        if ($response->getStatusCode() === 429 && ! $request->is('api/v1/client-errors*')) {
+            app(RateLimitForensicsService::class)->recordThrottledRequest($request, $response);
+        }
 
         return $response;
     }

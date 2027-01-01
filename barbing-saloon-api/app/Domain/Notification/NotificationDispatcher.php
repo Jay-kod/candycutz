@@ -88,7 +88,7 @@ class NotificationDispatcher
         $prefs = $user->notification_preferences ?? [];
 
         // Critical transaction/security types always bypass opt-outs
-        if (in_array($type, ['payment_failed', 'security_alert', 'password_changed', 'account_created', 'superadmin_media_upload'], true)) {
+        if (in_array($type, ['payment_failed', 'security_alert', 'password_changed', 'account_created', 'superadmin_media_upload', 'superadmin_rate_limit_spike'], true)) {
             return true;
         }
 

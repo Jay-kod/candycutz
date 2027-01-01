@@ -31,6 +31,7 @@ export function useAdminSystemErrors() {
   // ── List, Summary & Failed Queue State ──
   const errors = ref([])
   const failedJobs = ref([])
+  const rateLimitSpikes = ref([])
   const loading = ref(true)
   const totalPages = ref(1)
   const currentPage = ref(1)
@@ -40,6 +41,8 @@ export function useAdminSystemErrors() {
   // ── Multi-Select & Inline / Bulk Triage State ──
   const selectedIds = ref([])
   const quickBusyId = ref(null)
+  const remediatingId = ref(null)
+  const remediationOutput = ref(null)
   const bulkBusy = ref(false)
   const resolvingAll = ref(false)
   const jobBusyKey = ref('')
@@ -49,6 +52,7 @@ export function useAdminSystemErrors() {
   const statusFilter = ref('')
   const severityFilter = ref('')
   const categoryFilter = ref('')
+  const groupTypeFilter = ref('')
 
   // ── Drawer State ──
   const drawerOpen = ref(false)
@@ -72,6 +76,7 @@ export function useAdminSystemErrors() {
       if (statusFilter.value) params.status = statusFilter.value
       if (severityFilter.value) params.severity = severityFilter.value
       if (categoryFilter.value) params.category = categoryFilter.value
+      if (groupTypeFilter.value) params.group_type = groupTypeFilter.value
 
       const res = await client.get('/admin/system/errors', { params })
       const body = res?.data || {}
@@ -85,6 +90,7 @@ export function useAdminSystemErrors() {
         totalCount.value = meta.total ?? payloadData.length
         summaryMeta.value = meta.summary || null
         failedJobs.value = Array.isArray(meta.failed_jobs) ? meta.failed_jobs : []
+        rateLimitSpikes.value = Array.isArray(meta.rate_limit_spikes) ? meta.rate_limit_spikes : []
       } else {
         const inner = payloadData && typeof payloadData === 'object' ? payloadData : {}
         const items = Array.isArray(inner.data) ? inner.data : []
@@ -94,6 +100,7 @@ export function useAdminSystemErrors() {
         totalCount.value = inner.total ?? items.length
         summaryMeta.value = inner.summary || null
         failedJobs.value = Array.isArray(inner.failed_jobs) ? inner.failed_jobs : []
+        rateLimitSpikes.value = Array.isArray(inner.rate_limit_spikes) ? inner.rate_limit_spikes : []
       }
 
       // Prune stale selections not on current page
@@ -145,6 +152,7 @@ export function useAdminSystemErrors() {
     drawerOpen.value = false
     selectedGroup.value = null
     selectedEvents.value = []
+    remediationOutput.value = null
   }
 
   const updateStatus = async (newStatus, note = null) => {
@@ -183,6 +191,31 @@ export function useAdminSystemErrors() {
       console.error('Quick status update failed:', err)
     } finally {
       quickBusyId.value = null
+    }
+  }
+
+  const remediateIncident = async (group) => {
+    if (!group?.id) return
+    remediatingId.value = group.id
+    try {
+      const res = await client.post(`/admin/system/errors/${group.id}/remediate`)
+      const data = res?.data?.data || {}
+      remediationOutput.value = { groupId: group.id, ...data }
+      if (data.group && selectedGroup.value?.id === group.id) {
+        selectedGroup.value = data.group
+      }
+      if (data.ok) {
+        toast.success(data.message || 'Verification passed and incident resolved.')
+      } else {
+        toast.error(data.message || 'Verification did not pass — manual action required.')
+      }
+      await fetchErrors()
+    } catch (err) {
+      const msg = err?.response?.data?.message || 'Unable to execute incident remediation.'
+      remediationOutput.value = { groupId: group.id, ok: false, resolved: false, message: msg, details: {} }
+      toast.error(msg)
+    } finally {
+      remediatingId.value = null
     }
   }
 
@@ -327,6 +360,7 @@ export function useAdminSystemErrors() {
     statusFilter.value = ''
     severityFilter.value = ''
     categoryFilter.value = ''
+    groupTypeFilter.value = ''
     currentPage.value = 1
     fetchErrors()
   }
@@ -339,6 +373,10 @@ export function useAdminSystemErrors() {
         open: Number(summaryMeta.value.open ?? 0),
         critical: Number(summaryMeta.value.critical ?? 0),
         resolved: Number(summaryMeta.value.resolved ?? 0),
+        systemBugsOpen: Number(summaryMeta.value.system_bugs_open ?? 0),
+        rateLimitOpen: Number(summaryMeta.value.rate_limit_open ?? 0),
+        userEventsOpen: Number(summaryMeta.value.user_events_open ?? 0),
+        autoFixableOpen: Number(summaryMeta.value.auto_fixable_open ?? 0),
       }
     }
     const list = errors.value || []
@@ -347,6 +385,10 @@ export function useAdminSystemErrors() {
       open: list.filter(e => e.status === 'open').length,
       critical: list.filter(e => e.severity === 'critical').length,
       resolved: list.filter(e => e.status === 'resolved').length,
+      systemBugsOpen: 0,
+      rateLimitOpen: 0,
+      userEventsOpen: 0,
+      autoFixableOpen: 0,
     }
   })
 
@@ -360,7 +402,7 @@ export function useAdminSystemErrors() {
     }, 400)
   })
 
-  watch([statusFilter, severityFilter, categoryFilter], () => {
+  watch([statusFilter, severityFilter, categoryFilter, groupTypeFilter], () => {
     currentPage.value = 1
     fetchErrors()
   })
@@ -402,12 +444,15 @@ export function useAdminSystemErrors() {
     isSuperAdminPortal,
     errors,
     failedJobs,
+    rateLimitSpikes,
     loading,
     totalPages,
     currentPage,
     totalCount,
     selectedIds,
     quickBusyId,
+    remediatingId,
+    remediationOutput,
     bulkBusy,
     resolvingAll,
     jobBusyKey,
@@ -415,6 +460,7 @@ export function useAdminSystemErrors() {
     statusFilter,
     severityFilter,
     categoryFilter,
+    groupTypeFilter,
     drawerOpen,
     drawerLoading,
     selectedGroup,
@@ -432,6 +478,7 @@ export function useAdminSystemErrors() {
     closeDrawer,
     updateStatus,
     quickUpdateStatus,
+    remediateIncident,
     bulkUpdateStatus,
     retryFailedJob,
     dismissFailedJob,

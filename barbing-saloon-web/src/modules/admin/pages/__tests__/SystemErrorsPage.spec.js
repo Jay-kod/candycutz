@@ -66,6 +66,16 @@ function makePaginatedPayload() {
           exception_class: 'RuntimeException',
           occurrences: 7,
           last_seen_at: '2026-12-30T15:00:00Z',
+          triage: {
+            group_type: 'system',
+            actionability: 'auto_fixable',
+            actionability_label: 'Auto-Fixable',
+            can_remediate: true,
+            remediation_action: 'fix_payment',
+            remediation_label: 'Reset Paystack & Reconcile',
+            operator_hint: 'Resets Paystack breaker.',
+            honest_note: 'Resets Paystack breaker and reconciles pending payments.',
+          },
         },
         {
           id: 12,
@@ -77,6 +87,14 @@ function makePaginatedPayload() {
           exception_class: 'RuntimeException',
           occurrences: 2,
           last_seen_at: '2026-12-30T14:55:00Z',
+          triage: {
+            group_type: 'system',
+            actionability: 'auto_fixable',
+            actionability_label: 'Auto-Fixable',
+            can_remediate: true,
+            remediation_action: 'fix_mail',
+            remediation_label: 'Reset Mail & Retry Queue',
+          },
         },
       ],
       meta: {
@@ -91,7 +109,26 @@ function makePaginatedPayload() {
           acknowledged: 1,
           resolved: 1,
           failed_jobs_count: 1,
+          system_bugs_open: 2,
+          rate_limit_open: 1,
+          user_events_open: 0,
+          auto_fixable_open: 2,
         },
+        rate_limit_spikes: [
+          {
+            group_id: 45,
+            error_code: 'RATE_LIMITED',
+            actor_label: 'John Burst (john@candycutz.com)',
+            user_role: 'customer',
+            method: 'GET',
+            route_uri: 'api/v1/customer/dashboard',
+            limit: 120,
+            hits_window: 6,
+            probable_cause: 'polling_or_refresh_loop',
+            why_it_happened: 'Rapid GET requests from John Burst exceeded 120 req/min.',
+            recommended_action: 'Check open tabs and clear cooldown.',
+          },
+        ],
         failed_jobs: [
           {
             id: 99,
@@ -168,5 +205,96 @@ describe('SystemErrorsPage.vue', () => {
     await clearQueueBtn.trigger('click')
     await flushPromises()
     expect(mockDelete).toHaveBeenCalledWith('/admin/system/failed-jobs')
+  })
+
+  it('renders traffic spikes, classification tabs, contextual remediation buttons, and full drawer forensics', async () => {
+    document.body.innerHTML = ''
+    mockGet.mockImplementation((url) => {
+      if (url === '/admin/system/errors/11') {
+        return Promise.resolve({
+          data: {
+            data: {
+              group: makePaginatedPayload().data.data[0],
+              events: [
+                {
+                  id: 501,
+                  severity: 'error',
+                  http_status: 429,
+                  method: 'GET',
+                  url_redacted: 'https://api.candycutz.com/api/v1/customer/dashboard',
+                  file: 'app/Http/Middleware/RequestContextMiddleware.php',
+                  line: 30,
+                  message: 'Rapid GET requests triggered limit',
+                  request_id: 'req_spike_123',
+                  occurred_at: '2026-12-30T15:00:00Z',
+                  user: { id: 7, name: 'John Burst', email: 'john@candycutz.com', role: 'customer' },
+                  role: 'customer',
+                  trace: '#0 app/Support/Errors/RateLimitForensicsService.php:40',
+                  context: {
+                    rate_limit: {
+                      actor_label: 'John Burst (john@candycutz.com)',
+                      probable_cause: 'polling_or_refresh_loop',
+                      burst_count_5m: 6,
+                      retry_after_seconds: 42,
+                      masked_ip: '102.89.14.*',
+                      why_it_happened: 'Too many open tabs polling dashboard.',
+                      recommended_action: 'Safe to clear cooldown once verified.',
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        })
+      }
+      return Promise.resolve(makePaginatedPayload())
+    })
+    mockPost.mockResolvedValue({
+      data: {
+        data: {
+          ok: true,
+          resolved: true,
+          action: 'fix_payment',
+          message: 'Paystack circuit breaker reset and reconciled.',
+        },
+      },
+    })
+
+    const wrapper = mount(SystemErrorsPage, { attachTo: document.body })
+    await flushPromises()
+
+    // Traffic spikes panel displays WHO / WHAT / WHY
+    const spikesPanel = wrapper.find('[data-test="rate-limit-spikes-panel"]')
+    expect(spikesPanel.exists()).toBe(true)
+    expect(spikesPanel.text()).toContain('John Burst (john@candycutz.com)')
+    expect(spikesPanel.text()).toContain('polling_or_refresh_loop')
+    expect(spikesPanel.text()).toContain('6x blocked')
+
+    // Inline Fix & Verify button triggers real remediation endpoint
+    const remediateBtn = wrapper.find('[data-test="remediate-error-btn"]')
+    expect(remediateBtn.text()).toContain('Reset Paystack & Reconcile')
+    await remediateBtn.trigger('click')
+    await flushPromises()
+    expect(mockPost).toHaveBeenCalledWith('/admin/system/errors/11/remediate')
+
+    // Switch classification tab passes group_type query
+    await wrapper.find('[data-test="group-tab-rate_limit"]').trigger('click')
+    await flushPromises()
+    expect(mockGet).toHaveBeenLastCalledWith('/admin/system/errors', {
+      params: { page: 1, group_type: 'rate_limit' },
+    })
+
+    // Drawer displays actor, trace, rate-limit WHO/WHAT/WHY box & remediation action
+    const inspectBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Inspect')
+    await inspectBtn.trigger('click')
+    await flushPromises()
+
+    const bodyText = document.body.textContent
+    expect(bodyText).toContain('John Burst (john@candycutz.com)')
+    expect(bodyText).toContain('app/Support/Errors/RateLimitForensicsService.php:40')
+    expect(bodyText).toContain('Too many open tabs polling dashboard.')
+    expect(document.body.querySelector('[data-test="drawer-remediate-btn"]')).not.toBeNull()
+
+    wrapper.unmount()
   })
 })
