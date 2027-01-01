@@ -1,6 +1,9 @@
 import { ref, computed, onMounted } from 'vue'
+import { getActivePinia } from 'pinia'
 import client from '@/shared/api/client'
 import { useToast } from '@/core/composables/useToast'
+import { splitBrandName, applyBrandSettings } from '@/shared/composables/useBrandIdentity'
+import { usePublicContentStore } from '@/core/stores/publicContent.store'
 
 export const SETTINGS_CATEGORIES = [
   { id: 'general', label: 'General & Business' },
@@ -127,6 +130,40 @@ export function useAdminSettings() {
         if (!(key in flat)) flat[key] = ''
       }
 
+      const pickNonEmpty = (...keys) => {
+        for (const key of keys) {
+          const val = flat[key]
+          if (typeof val === 'string' && val.trim() !== '') return val.trim()
+        }
+        return ''
+      }
+
+      // Client-side alias fallback so inputs show live values even if older backend cache is warm
+      if (!String(flat.site_name || '').trim()) {
+        flat.site_name = pickNonEmpty('brand_name', 'saloon_name', 'shop_name', 'business_name') || 'CandyCutz'
+      }
+      if (!String(flat.brand_name || '').trim()) {
+        flat.brand_name = pickNonEmpty('saloon_name', 'shop_name', 'site_name', 'business_name') || 'CandyCutz'
+      }
+      if (!String(flat.brand_tagline || '').trim()) {
+        flat.brand_tagline = pickNonEmpty('tagline', 'hero_subtitle')
+      }
+      if (!String(flat.site_description || '').trim()) {
+        flat.site_description = pickNonEmpty('meta_description', 'about_teaser_text', 'about_shop_text_1', 'tagline')
+      }
+      if (!String(flat.currency || '').trim()) {
+        flat.currency = 'NGN'
+      }
+      if (!String(flat.timezone || '').trim()) {
+        flat.timezone = pickNonEmpty('shop_timezone') || 'Africa/Lagos'
+      }
+
+      const [derivedFirst, derivedSecond, derivedSep] = splitBrandName(flat.brand_name || flat.site_name || 'CandyCutz')
+      if (!String(flat.brand_name_part_one || '').trim()) flat.brand_name_part_one = derivedFirst
+      if (!String(flat.brand_name_part_two || '').trim()) flat.brand_name_part_two = derivedSecond
+      if (!String(flat.brand_name_separator || '').trim()) flat.brand_name_separator = derivedSep
+      if (!String(flat.brand_gold_part || '').trim()) flat.brand_gold_part = 'second'
+
       rawSettings.value = { ...flat }
       originalSettings.value = { ...flat }
     } catch (err) {
@@ -143,20 +180,26 @@ export function useAdminSettings() {
     try {
       const payload = { settings: {} }
       for (const [key, value] of Object.entries(rawSettings.value)) {
-        payload.settings[key] = value ?? ''
+        if (value !== originalSettings.value[key]) {
+          payload.settings[key] = value ?? ''
+        }
       }
-      if (rawSettings.value.bank_name) {
+      if ('bank_name' in payload.settings && rawSettings.value.bank_name) {
         payload.settings.manual_transfer_bank = rawSettings.value.bank_name
       }
-      if (rawSettings.value.account_name) {
+      if ('account_name' in payload.settings && rawSettings.value.account_name) {
         payload.settings.manual_transfer_account_name = rawSettings.value.account_name
       }
-      if (rawSettings.value.account_number) {
+      if ('account_number' in payload.settings && rawSettings.value.account_number) {
         payload.settings.manual_transfer_account_number = rawSettings.value.account_number
       }
 
       await client.post('/admin/settings', payload)
       originalSettings.value = { ...rawSettings.value }
+      applyBrandSettings(rawSettings.value)
+      if (getActivePinia()) {
+        usePublicContentStore().invalidate('settings')
+      }
       toast.success('System configuration saved successfully')
     } catch (err) {
       console.error('Failed to save settings:', err)

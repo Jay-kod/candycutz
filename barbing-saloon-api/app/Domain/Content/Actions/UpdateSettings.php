@@ -53,6 +53,7 @@ class UpdateSettings
 
         $this->syncHomeHeroHeight($savedFlat);
         $this->syncGoogleAuthSettings($savedFlat);
+        $this->syncBrandAndGeneralAliases($savedFlat);
         $this->syncShopLocationAndBranch($savedFlat, $previousCoords->all());
 
         app(SettingsService::class)->clearCache();
@@ -117,6 +118,44 @@ class UpdateSettings
             $this->persistSetting('page_hero_home_height', $savedFlat['hero_height'], 'hero');
         } elseif ($hasPageHomeHeight && ! $hasHeroHeight) {
             $this->persistSetting('hero_height', $savedFlat['page_hero_home_height'], 'hero');
+        }
+    }
+
+    /**
+     * Keep legacy storefront identity and channel keys synchronized with canonical Admin/SuperAdmin settings.
+     *
+     * @param  array<string, mixed>  $savedFlat
+     */
+    private function syncBrandAndGeneralAliases(array $savedFlat): void
+    {
+        $brandCandidate = trim((string) ($savedFlat['brand_name'] ?? $savedFlat['site_name'] ?? ''));
+        if ($brandCandidate !== '') {
+            foreach (['saloon_name', 'shop_name'] as $alias) {
+                if (! array_key_exists($alias, $savedFlat)) {
+                    $this->persistSetting($alias, $brandCandidate, 'general');
+                }
+            }
+        }
+
+        if (array_key_exists('brand_tagline', $savedFlat) && ! array_key_exists('tagline', $savedFlat)) {
+            $tagline = trim((string) ($savedFlat['brand_tagline'] ?? ''));
+            if ($tagline !== '') {
+                $this->persistSetting('tagline', $tagline, 'general');
+            }
+        }
+
+        if (array_key_exists('timezone', $savedFlat) && ! array_key_exists('shop_timezone', $savedFlat)) {
+            $tz = trim((string) ($savedFlat['timezone'] ?? ''));
+            if ($tz !== '') {
+                $this->persistSetting('shop_timezone', $tz, 'general');
+            }
+        }
+
+        foreach (['instagram', 'facebook', 'whatsapp', 'twitter', 'tiktok', 'youtube'] as $channel) {
+            $socialKey = "social_{$channel}";
+            if (array_key_exists($channel, $savedFlat) && ! array_key_exists($socialKey, $savedFlat)) {
+                $this->persistSetting($socialKey, trim((string) ($savedFlat[$channel] ?? '')), 'social');
+            }
         }
     }
 

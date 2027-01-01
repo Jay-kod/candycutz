@@ -123,6 +123,7 @@ const displayedCategories = computed(() => {
             <textarea
               v-if="field.type === 'textarea'"
               v-model="rawSettings[field.key]"
+              :data-test="`setting-input-${field.key}`"
               rows="3"
               :placeholder="field.placeholder"
               class="w-full p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] text-xs text-theme-text dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-[#FF6700]/50 focus:ring-1 focus:ring-[#FF6700]/30 transition-all font-sans leading-relaxed"
@@ -132,6 +133,7 @@ const displayedCategories = computed(() => {
             <input
               v-else-if="field.type === 'number'"
               v-model="rawSettings[field.key]"
+              :data-test="`setting-input-${field.key}`"
               type="number"
               :placeholder="field.placeholder"
               class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] text-xs font-mono text-theme-text dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-[#FF6700]/50 focus:ring-1 focus:ring-[#FF6700]/30 transition-all"
@@ -141,6 +143,7 @@ const displayedCategories = computed(() => {
             <input
               v-else
               v-model="rawSettings[field.key]"
+              :data-test="`setting-input-${field.key}`"
               type="text"
               :placeholder="field.placeholder"
               class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-theme-border dark:border-white/[0.08] text-xs text-theme-text dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-[#FF6700]/50 focus:ring-1 focus:ring-[#FF6700]/30 transition-all"
