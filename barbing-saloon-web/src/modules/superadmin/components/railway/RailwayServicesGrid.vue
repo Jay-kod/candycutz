@@ -91,14 +91,23 @@
           </p>
 
           <div
-            v-if="svc.usage"
+            v-if="svc.usage || svc.ships_count !== undefined"
             class="flex flex-wrap items-center gap-2 text-[10px] font-mono text-[var(--color-text-muted)]"
           >
-            <span class="font-bold text-[var(--color-text-primary)]">${{ Number(svc.usage.current_spend_usd || 0).toFixed(2) }}</span>
-            <span>·</span>
-            <span>{{ Number(svc.usage.cpu_vcpu_min || 0).toLocaleString() }} vCPUm</span>
-            <span>·</span>
-            <span>{{ Number(svc.usage.memory_gb_min || 0).toLocaleString() }} GBm RAM</span>
+            <template v-if="svc.usage">
+              <span class="font-bold text-[var(--color-text-primary)]">${{ Number(svc.usage.current_spend_usd || 0).toFixed(2) }}</span>
+              <span>·</span>
+              <span>{{ Number(svc.usage.cpu_vcpu_min || 0).toLocaleString() }} vCPUm</span>
+              <span>·</span>
+              <span>{{ Number(svc.usage.memory_gb_min || 0).toLocaleString() }} GBm RAM</span>
+            </template>
+            <span
+              v-if="svc.ships_count !== undefined && svc.ships_count !== null"
+              data-test="service-ships-badge"
+              class="px-1.5 py-0.5 rounded bg-[var(--color-bg-secondary)] border border-[var(--color-border)] font-bold text-[var(--color-text-secondary)]"
+            >
+              {{ svc.ships_count }} {{ Number(svc.ships_count) === 1 ? 'ship' : 'ships' }}
+            </span>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/10 dark:border-white/10">

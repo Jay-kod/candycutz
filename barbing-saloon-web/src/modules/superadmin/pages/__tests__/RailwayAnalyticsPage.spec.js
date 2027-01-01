@@ -125,6 +125,7 @@ function makeOverview(overrides = {}) {
         url: 'candycutz-api.up.railway.app',
         commit_message: 'security hardening',
         commit_hash: 'ce6a7af',
+        ships_count: 14,
         usage: {
           service_id: 'svc_api',
           service_name: 'candycutz-api',
@@ -145,6 +146,7 @@ function makeOverview(overrides = {}) {
         url: 'candycutz-web.up.railway.app',
         commit_message: 'walk-in redesign',
         commit_hash: '1e7ac1a',
+        ships_count: 10,
       },
     ],
     recent_deployments: [
@@ -155,6 +157,44 @@ function makeOverview(overrides = {}) {
         created_at: '2026-12-26T15:00:00Z',
       },
     ],
+    shipping_stats: {
+      total_ships: 24,
+      has_more: false,
+      today_ships: 3,
+      last_7d_ships: 9,
+      last_30d_ships: 21,
+      this_month_ships: 21,
+      live_ships: 1,
+      superseded_ships: 22,
+      completed_ships: 23,
+      failed_ships: 1,
+      in_progress_ships: 0,
+      success_rate_percent: 95.8,
+      last_shipped_at: '2026-12-26T15:00:00Z',
+      last_shipped_service: 'candycutz-web',
+      by_service: [
+        {
+          service_id: 'svc_api',
+          service_name: 'candycutz-api',
+          total_ships: 14,
+          completed_ships: 14,
+          failed_ships: 0,
+          share_percent: 58.3,
+        },
+        {
+          service_id: 'svc_web',
+          service_name: 'candycutz-web',
+          total_ships: 10,
+          completed_ships: 9,
+          failed_ships: 1,
+          share_percent: 41.7,
+        },
+      ],
+      daily_trend: [
+        { date: '2026-12-25', label: 'Dec 25', total: 4, failed: 0 },
+        { date: '2026-12-26', label: 'Dec 26', total: 3, failed: 1 },
+      ],
+    },
     checked_at: '2026-12-26T16:00:00Z',
     ...overrides,
   };
@@ -277,6 +317,19 @@ describe('Railway Monitor exclusivity & upgraded dashboard', () => {
     expect(wrapper.find('[data-test="railway-kpi-spend"]').text()).toContain('~5d left');
     expect(wrapper.find('[data-test="railway-kpi-compute"]').text()).toContain('GBm RAM');
 
+    // Railway Shipments counter, cadence & service breakdown
+    expect(wrapper.find('[data-test="shipping-total-pill"]').text()).toContain('24 shipped');
+    expect(wrapper.find('[data-test="shipping-kpi-total"]').text()).toContain('24');
+    expect(wrapper.find('[data-test="shipping-kpi-total"]').text()).toContain('23 delivered · 1 failed');
+    expect(wrapper.find('[data-test="shipping-kpi-7d"]').text()).toContain('9');
+    expect(wrapper.find('[data-test="shipping-kpi-7d"]').text()).toContain('3 shipped today');
+    expect(wrapper.find('[data-test="shipping-kpi-30d"]').text()).toContain('21');
+    expect(wrapper.find('[data-test="shipping-kpi-rate"]').text()).toContain('95.8%');
+    expect(wrapper.find('[data-test="shipping-by-service"]').text()).toContain('candycutz-api');
+    expect(wrapper.find('[data-test="shipping-by-service"]').text()).toContain('14 ships');
+    expect(wrapper.find('[data-test="deployments-count-badge"]').text()).toContain('1 of 24 ships');
+    expect(wrapper.findAll('[data-test="service-ships-badge"]')[0].text()).toContain('14 ships');
+
     // Volumes & Cost Breakdown
     expect(wrapper.find('[data-test="railway-volumes-section"]').text()).toContain('candycutz-api-volume');
     expect(wrapper.find('[data-test="railway-volumes-section"]').text()).toContain('104.5 MB / 500 MB');
@@ -325,5 +378,49 @@ describe('Railway Monitor exclusivity & upgraded dashboard', () => {
     expect(modal.textContent).toContain('Quota exceeded');
 
     wrapper.unmount();
+  });
+
+  it('renders capped plus suffix and empty shipping state appropriately', async () => {
+    mockOverview.mockResolvedValueOnce({
+      data: {
+        data: makeOverview({
+          shipping_stats: {
+            total_ships: 500,
+            has_more: true,
+            today_ships: 2,
+            last_7d_ships: 18,
+            last_30d_ships: 65,
+            this_month_ships: 65,
+            completed_ships: 480,
+            failed_ships: 20,
+            success_rate_percent: 96,
+            last_shipped_service: 'candycutz-api',
+            by_service: [],
+            daily_trend: [],
+          },
+        }),
+      },
+    });
+
+    const cappedWrapper = mount(RailwayAnalyticsPage, { attachTo: document.body });
+    await flushPromises();
+    expect(cappedWrapper.find('[data-test="shipping-total-pill"]').text()).toContain('500+ shipped');
+    expect(cappedWrapper.find('[data-test="deployments-count-badge"]').text()).toContain('1 of 500+ ships');
+    cappedWrapper.unmount();
+
+    mockOverview.mockResolvedValueOnce({
+      data: {
+        data: makeOverview({
+          recent_deployments: [],
+          shipping_stats: { total_ships: 0, has_more: false, by_service: [], daily_trend: [] },
+        }),
+      },
+    });
+
+    const emptyWrapper = mount(RailwayAnalyticsPage, { attachTo: document.body });
+    await flushPromises();
+    expect(emptyWrapper.find('[data-test="shipping-empty-state"]').exists()).toBe(true);
+    expect(emptyWrapper.find('[data-test="deployments-count-badge"]').text()).toContain('0 recent');
+    emptyWrapper.unmount();
   });
 });

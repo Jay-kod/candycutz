@@ -362,3 +362,124 @@ it('fetches normalized time-series metrics, probes public services, and executes
         ->assertJsonPath('data.ok', true)
         ->assertJsonPath('data.action', 'redeploy');
 });
+
+it('aggregates railway ship counts across cursor pages with time-window, status, and service breakdowns', function () {
+    $superAdmin = User::factory()->create(['role' => 'super_admin']);
+
+    Setting::updateOrCreate(['key' => 'railway_api_token'], ['value' => 'rw_tok_ships_7777', 'group' => 'infrastructure']);
+    Setting::updateOrCreate(['key' => 'railway_project_id'], ['value' => 'proj_ships_1', 'group' => 'infrastructure']);
+
+    $todayTs = now()->subHours(2)->toIso8601String();
+    $threeDaysTs = now()->subDays(3)->toIso8601String();
+    $fifteenDaysTs = now()->subDays(15)->toIso8601String();
+    $fortyFiveDaysTs = now()->subDays(45)->toIso8601String();
+
+    $page1Edges = [
+        ['node' => ['id' => 'dep_01', 'status' => 'SUCCESS', 'createdAt' => $todayTs, 'staticUrl' => 'api.up.railway.app', 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+        ['node' => ['id' => 'dep_02', 'status' => 'SUCCESS', 'createdAt' => $todayTs, 'staticUrl' => 'web.up.railway.app', 'service' => ['id' => 'svc_web_2', 'name' => 'candycutz-web']]],
+        ['node' => ['id' => 'dep_03', 'status' => 'REMOVED', 'createdAt' => $threeDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+        ['node' => ['id' => 'dep_04', 'status' => 'FAILED', 'createdAt' => $threeDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_web_2', 'name' => 'candycutz-web']]],
+        ['node' => ['id' => 'dep_05', 'status' => 'REMOVED', 'createdAt' => $fifteenDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+        ['node' => ['id' => 'dep_06', 'status' => 'REMOVED', 'createdAt' => $fifteenDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+        ['node' => ['id' => 'dep_07', 'status' => 'REMOVED', 'createdAt' => $fifteenDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_web_2', 'name' => 'candycutz-web']]],
+        ['node' => ['id' => 'dep_08', 'status' => 'CRASHED', 'createdAt' => $fifteenDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_web_2', 'name' => 'candycutz-web']]],
+        ['node' => ['id' => 'dep_09', 'status' => 'REMOVED', 'createdAt' => $fortyFiveDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+        ['node' => ['id' => 'dep_10', 'status' => 'REMOVED', 'createdAt' => $fortyFiveDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+        ['node' => ['id' => 'dep_11', 'status' => 'REMOVED', 'createdAt' => $fortyFiveDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+        ['node' => ['id' => 'dep_12', 'status' => 'REMOVED', 'createdAt' => $fortyFiveDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_web_2', 'name' => 'candycutz-web']]],
+        ['node' => ['id' => 'dep_13', 'status' => 'SUCCESS', 'createdAt' => $fortyFiveDaysTs, 'staticUrl' => null, 'service' => ['id' => 'svc_db_3', 'name' => 'MySQL']]],
+    ];
+
+    $page2Edges = [
+        ['node' => ['id' => 'dep_14', 'status' => 'REMOVED', 'createdAt' => $fortyFiveDaysTs, 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+        ['node' => ['id' => 'dep_15', 'status' => 'REMOVED', 'createdAt' => $fortyFiveDaysTs, 'service' => ['id' => 'svc_api_1', 'name' => 'candycutz-api']]],
+    ];
+
+    Http::fake([
+        'https://backboard.railway.com/graphql/v2' => function ($request) use ($page1Edges, $page2Edges, $todayTs) {
+            $query = (string) ($request->data()['query'] ?? '');
+            $vars = (array) ($request->data()['variables'] ?? []);
+
+            if (str_contains($query, 'ProjectOverview')) {
+                return Http::response([
+                    'data' => [
+                        'project' => [
+                            'id' => 'proj_ships_1',
+                            'name' => 'candycutz',
+                            'createdAt' => '2026-12-01T00:00:00Z',
+                            'environments' => [
+                                'edges' => [[
+                                    'node' => [
+                                        'id' => 'env_prod',
+                                        'name' => 'production',
+                                        'serviceInstances' => [
+                                            'edges' => [
+                                                ['node' => ['id' => 'si_1', 'serviceId' => 'svc_api_1', 'serviceName' => 'candycutz-api', 'latestDeployment' => ['id' => 'dep_01', 'status' => 'SUCCESS', 'createdAt' => $todayTs, 'staticUrl' => 'api.up.railway.app', 'meta' => []]]],
+                                                ['node' => ['id' => 'si_2', 'serviceId' => 'svc_web_2', 'serviceName' => 'candycutz-web', 'latestDeployment' => ['id' => 'dep_02', 'status' => 'SUCCESS', 'createdAt' => $todayTs, 'staticUrl' => 'web.up.railway.app', 'meta' => []]]],
+                                                ['node' => ['id' => 'si_3', 'serviceId' => 'svc_db_3', 'serviceName' => 'MySQL', 'latestDeployment' => ['id' => 'dep_13', 'status' => 'SUCCESS', 'createdAt' => $todayTs, 'staticUrl' => null, 'meta' => []]]],
+                                            ],
+                                        ],
+                                        'volumeInstances' => ['edges' => []],
+                                    ],
+                                ]],
+                            ],
+                        ],
+                        'deployments' => [
+                            'edges' => $page1Edges,
+                            'pageInfo' => [
+                                'hasNextPage' => true,
+                                'endCursor' => 'cursor_page_2',
+                            ],
+                        ],
+                    ],
+                ], 200);
+            }
+
+            if (str_contains($query, 'DeploymentHistoryPage')) {
+                expect($vars['after'] ?? null)->toBe('cursor_page_2');
+
+                return Http::response([
+                    'data' => [
+                        'deployments' => [
+                            'edges' => $page2Edges,
+                            'pageInfo' => [
+                                'hasNextPage' => false,
+                                'endCursor' => null,
+                            ],
+                        ],
+                    ],
+                ], 200);
+            }
+
+            return Http::response(['data' => ['usage' => [], 'estimatedUsage' => [], 'serviceUsage' => []]], 200);
+        },
+    ]);
+
+    $res = $this->actingAs($superAdmin)->getJson('/api/v1/super-admin/railway/overview?force=1');
+    $res->assertOk()
+        ->assertJsonPath('data.summary.total_ships', 15)
+        ->assertJsonPath('data.summary.ships_has_more', false)
+        ->assertJsonPath('data.summary.ships_today', 2)
+        ->assertJsonPath('data.summary.ships_7d', 4)
+        ->assertJsonPath('data.summary.ships_30d', 8)
+        ->assertJsonPath('data.shipping_stats.total_ships', 15)
+        ->assertJsonPath('data.shipping_stats.live_ships', 3)
+        ->assertJsonPath('data.shipping_stats.superseded_ships', 10)
+        ->assertJsonPath('data.shipping_stats.completed_ships', 13)
+        ->assertJsonPath('data.shipping_stats.failed_ships', 2)
+        ->assertJsonPath('data.shipping_stats.success_rate_percent', 86.7)
+        ->assertJsonPath('data.shipping_stats.last_shipped_service', 'candycutz-api')
+        ->assertJsonPath('data.shipping_stats.by_service.0.service_name', 'candycutz-api')
+        ->assertJsonPath('data.shipping_stats.by_service.0.total_ships', 9)
+        ->assertJsonPath('data.shipping_stats.by_service.1.service_name', 'candycutz-web')
+        ->assertJsonPath('data.shipping_stats.by_service.1.total_ships', 5)
+        ->assertJsonPath('data.shipping_stats.by_service.1.failed_ships', 2)
+        ->assertJsonPath('data.shipping_stats.by_service.2.service_name', 'MySQL')
+        ->assertJsonPath('data.shipping_stats.by_service.2.total_ships', 1)
+        ->assertJsonPath('data.services.0.ships_count', 9)
+        ->assertJsonPath('data.services.1.ships_count', 5)
+        ->assertJsonPath('data.services.2.ships_count', 1);
+
+    expect($res->json('data.recent_deployments'))->toHaveCount(12);
+    expect($res->json('data.shipping_stats.daily_trend'))->toHaveCount(14);
+});

@@ -14,8 +14,11 @@
           </p>
         </div>
       </div>
-      <span class="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-2.5 py-1 text-[11px] font-bold tabular-nums text-[var(--color-text-secondary)]">
-        {{ deployments.length }} recent
+      <span
+        data-test="deployments-count-badge"
+        class="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-2.5 py-1 text-[11px] font-bold tabular-nums text-[var(--color-text-secondary)] shrink-0"
+      >
+        {{ badgeLabel }}
       </span>
     </div>
 
@@ -78,13 +81,24 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { ClockIcon } from '@heroicons/vue/24/outline';
 
-defineProps({
+const props = defineProps({
   deployments: { type: Array, default: () => [] },
+  shippingStats: { type: Object, default: () => ({}) },
 });
 
 defineEmits(['view-logs']);
+
+const badgeLabel = computed(() => {
+  const total = Number(props.shippingStats?.total_ships ?? 0);
+  if (total > 0) {
+    const totalLabel = props.shippingStats?.has_more ? `${total}+` : String(total);
+    return `${props.deployments.length} of ${totalLabel} ships`;
+  }
+  return `${props.deployments.length} recent`;
+});
 
 function getStatusPillClasses(status) {
   const s = String(status || '').toUpperCase();
@@ -92,7 +106,7 @@ function getStatusPillClasses(status) {
   if (['BUILDING', 'DEPLOYING', 'INITIALIZING', 'WAITING', 'QUEUED'].includes(s)) {
     return 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30';
   }
-  if (['FAILED', 'CRASHED', 'REMOVED'].includes(s)) {
+  if (['FAILED', 'CRASHED'].includes(s)) {
     return 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
   }
   return 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/25';

@@ -1,4 +1,4 @@
-﻿# CandyCutz Platform
+# CandyCutz Platform
 
 **Enterprise grooming, chair scheduling, express walk-in desk, and omnichannel booking platform for CandyCutz Grooming Ltd. (Keffi, Nasarawa State, Nigeria).**
 

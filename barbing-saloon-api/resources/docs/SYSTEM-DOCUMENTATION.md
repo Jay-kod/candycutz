@@ -1,4 +1,4 @@
-﻿# CandyCutz Platform — Complete Technical System Documentation
+# CandyCutz Platform — Complete Technical System Documentation
 
 **Last Verified:** December 30, 2026  
 **Authoritative Architecture:** [`ARCHITECTURE.md`](../ARCHITECTURE.md)  
@@ -141,6 +141,7 @@ The Super Admin portal (`/superadmin/*`) governs multi-portal operations, RBAC, 
 ### 9.1 Railway Infrastructure Monitor (`/superadmin/railway`)
 Powered by `RailwayAnalyticsApiController` and `RailwayAnalyticsService` (`/api/v1/superadmin/railway/*` & `/api/v1/super-admin/railway/*` aliases):
 - **Overview & Cost Budget (`/overview`):** Live deployment state across `MySQL`, `candycutz-api`, and `candycutz-web`, spend vs. `RAILWAY_MONTHLY_BUDGET_USD`, CPU/Memory/Network/Disk rollups, and persistent volume telemetry.
+- **Release & Ship Counter (`shipping_stats`):** Aggregates deployment history via bounded Railway GraphQL cursor pagination (up to `500` deployments across `100`-item pages, cached for `45s` inside `/overview`) into total ship counts, Today / 7d / 30d / Month-to-Date rollups, delivery success rate (`SUCCESS` live + `REMOVED`/`SLEEPING` superseded vs. `FAILED`/`CRASHED`), `14`-day release cadence bars, per-service ship totals (`candycutz-api`, `candycutz-web`, `MySQL`), and recent rollout counts.
 - **Time-Series Metrics (`/metrics`):** Interactive usage breakdowns across `1h`, `6h`, `24h`, and `7d` windows, filterable by `service_id`.
 - **Parallel Live Service Probes (`/probe`):** Probes public HTTP endpoints concurrently for latency and status verification.
 - **Smart Deployment Logs (`/deployments/{id}/logs`):** Fetches build/runtime logs with error highlighting and log-level filtering.

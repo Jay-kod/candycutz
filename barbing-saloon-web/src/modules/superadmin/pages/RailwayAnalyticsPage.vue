@@ -60,6 +60,8 @@
             :usage="overview.usage || {}"
           />
 
+          <RailwayShippingCard :shipping-stats="overview.shipping_stats || {}" />
+
           <RailwayMetricsCharts
             :metrics="metricsData"
             :services="overview.services || []"
@@ -88,6 +90,7 @@
 
           <RailwayDeploymentsList
             :deployments="overview.recent_deployments || []"
+            :shipping-stats="overview.shipping_stats || {}"
             @view-logs="openLogs"
           />
         </template>
@@ -135,6 +138,7 @@ import { useConfirm } from '@/core/composables/useConfirm';
 import RailwayHeader from '../components/railway/RailwayHeader.vue';
 import RailwayConfigPanel from '../components/railway/RailwayConfigPanel.vue';
 import RailwayUsageSummary from '../components/railway/RailwayUsageSummary.vue';
+import RailwayShippingCard from '../components/railway/RailwayShippingCard.vue';
 import RailwayMetricsCharts from '../components/railway/RailwayMetricsCharts.vue';
 import RailwayVolumesCard from '../components/railway/RailwayVolumesCard.vue';
 import RailwayServiceCostBreakdown from '../components/railway/RailwayServiceCostBreakdown.vue';

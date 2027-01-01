@@ -7,6 +7,7 @@ namespace App\Domain\System\Services;
 use App\Domain\Shared\Services\AuditLogger;
 use App\Domain\Shared\Services\CircuitBreakerService;
 use App\Models\Setting;
+use Carbon\Carbon;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -24,6 +25,12 @@ class RailwayAnalyticsService
         '24h' => ['sample_rate' => 900, 'hours' => 24],
         '7d' => ['sample_rate' => 3600, 'hours' => 168],
     ];
+
+    private const DEPLOYMENT_PAGE_SIZE = 100;
+
+    private const MAX_DEPLOYMENT_HISTORY_PAGES = 5;
+
+    private const RECENT_DEPLOYMENTS_LIMIT = 12;
 
     public function __construct(
         protected CircuitBreakerService $circuitBreaker
@@ -51,6 +58,7 @@ class RailwayAnalyticsService
                 'volumes' => [],
                 'service_usage' => [],
                 'recent_deployments' => [],
+                'shipping_stats' => $this->emptyShippingStats(),
                 'circuit_breaker' => $circuit,
                 'checked_at' => now()->toIso8601String(),
             ];
@@ -88,6 +96,7 @@ class RailwayAnalyticsService
                 'volumes' => [],
                 'service_usage' => [],
                 'recent_deployments' => [],
+                'shipping_stats' => $this->emptyShippingStats(),
                 'circuit_breaker' => $this->circuitBreaker->getStatus('railway'),
                 'checked_at' => now()->toIso8601String(),
             ];
@@ -551,13 +560,17 @@ query ProjectOverview($projectId: String!, $deploymentsLimit: Int) {
         }
       }
     }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
   }
 }
 GQL;
 
         $data = $this->graphql($config, $projectQuery, [
             'projectId' => $config['project_id'],
-            'deploymentsLimit' => 12,
+            'deploymentsLimit' => self::DEPLOYMENT_PAGE_SIZE,
         ]);
 
         $project = is_array($data['project'] ?? null) ? $data['project'] : [];
@@ -592,19 +605,80 @@ GQL;
 
         $volumes = $this->normalizeVolumes($targetEnv, $serviceNamesById);
 
-        $deployments = [];
-        $depEdges = is_array($data['deployments']['edges'] ?? null) ? $data['deployments']['edges'] : [];
-        foreach ($depEdges as $edge) {
-            $node = is_array($edge['node'] ?? null) ? $edge['node'] : [];
-            $svc = is_array($node['service'] ?? null) ? $node['service'] : [];
-            $deployments[] = [
-                'id' => (string) ($node['id'] ?? ''),
-                'service_name' => (string) ($svc['name'] ?? 'Service'),
-                'status' => strtoupper((string) ($node['status'] ?? 'UNKNOWN')),
-                'created_at' => $node['createdAt'] ?? null,
-                'static_url' => $node['staticUrl'] ?? null,
-            ];
+        $allDeployments = [];
+        $seenDeploymentIds = [];
+        $appendDeployments = static function (array $edges) use (&$allDeployments, &$seenDeploymentIds): void {
+            foreach ($edges as $edge) {
+                $node = is_array($edge['node'] ?? null) ? $edge['node'] : [];
+                $depId = (string) ($node['id'] ?? '');
+                if ($depId !== '' && isset($seenDeploymentIds[$depId])) {
+                    continue;
+                }
+                if ($depId !== '') {
+                    $seenDeploymentIds[$depId] = true;
+                }
+                $svc = is_array($node['service'] ?? null) ? $node['service'] : [];
+                $allDeployments[] = [
+                    'id' => $depId,
+                    'service_id' => isset($svc['id']) ? (string) $svc['id'] : null,
+                    'service_name' => (string) ($svc['name'] ?? 'Service'),
+                    'status' => strtoupper((string) ($node['status'] ?? 'UNKNOWN')),
+                    'created_at' => $node['createdAt'] ?? null,
+                    'static_url' => $node['staticUrl'] ?? null,
+                ];
+            }
+        };
+
+        $depConnection = is_array($data['deployments'] ?? null) ? $data['deployments'] : [];
+        $appendDeployments(is_array($depConnection['edges'] ?? null) ? $depConnection['edges'] : []);
+
+        $pageInfo = is_array($depConnection['pageInfo'] ?? null) ? $depConnection['pageInfo'] : [];
+        $hasNextPage = (bool) ($pageInfo['hasNextPage'] ?? false);
+        $cursor = isset($pageInfo['endCursor']) ? (string) $pageInfo['endCursor'] : '';
+
+        if ($hasNextPage && $cursor !== '') {
+            $historyPageQuery = <<<'GQL'
+query DeploymentHistoryPage($projectId: String!, $first: Int!, $after: String!) {
+  deployments(input: { projectId: $projectId }, first: $first, after: $after) {
+    edges {
+      node {
+        id
+        status
+        createdAt
+        service {
+          id
+          name
         }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+GQL;
+            for ($page = 2; $page <= self::MAX_DEPLOYMENT_HISTORY_PAGES && $hasNextPage && $cursor !== ''; $page++) {
+                try {
+                    $nextData = $this->graphql($config, $historyPageQuery, [
+                        'projectId' => $config['project_id'],
+                        'first' => self::DEPLOYMENT_PAGE_SIZE,
+                        'after' => $cursor,
+                    ]);
+                    $nextConn = is_array($nextData['deployments'] ?? null) ? $nextData['deployments'] : [];
+                    $appendDeployments(is_array($nextConn['edges'] ?? null) ? $nextConn['edges'] : []);
+                    $nextPageInfo = is_array($nextConn['pageInfo'] ?? null) ? $nextConn['pageInfo'] : [];
+                    $hasNextPage = (bool) ($nextPageInfo['hasNextPage'] ?? false);
+                    $cursor = isset($nextPageInfo['endCursor']) ? (string) $nextPageInfo['endCursor'] : '';
+                } catch (Throwable) {
+                    $hasNextPage = true;
+                    break;
+                }
+            }
+        }
+
+        $deployments = array_slice($allDeployments, 0, self::RECENT_DEPLOYMENTS_LIMIT);
+        $shippingStats = $this->buildShippingStats($allDeployments, $services, $hasNextPage);
 
         $usage = $this->emptyUsage();
         $serviceUsage = [];
@@ -643,6 +717,18 @@ GQL;
             $usageNotice = 'Usage/billing breakdown is unavailable for this token scope ('.$this->sanitizeError($e->getMessage()).').';
         }
 
+        $serviceShipsById = [];
+        $serviceShipsByName = [];
+        foreach ($shippingStats['by_service'] as $shipEntry) {
+            if (! empty($shipEntry['service_id'])) {
+                $serviceShipsById[(string) $shipEntry['service_id']] = (int) $shipEntry['total_ships'];
+            }
+            $nameKey = strtolower(trim((string) ($shipEntry['service_name'] ?? '')));
+            if ($nameKey !== '') {
+                $serviceShipsByName[$nameKey] = (int) $shipEntry['total_ships'];
+            }
+        }
+
         $serviceUsageById = [];
         foreach ($serviceUsage as $entry) {
             if ($entry['service_id'] !== '') {
@@ -651,6 +737,8 @@ GQL;
         }
         foreach ($services as &$svc) {
             $svc['usage'] = $serviceUsageById[$svc['id']] ?? null;
+            $svcNameKey = strtolower(trim((string) ($svc['name'] ?? '')));
+            $svc['ships_count'] = $serviceShipsById[$svc['id']] ?? ($serviceShipsByName[$svcNameKey] ?? 0);
         }
         unset($svc);
 
@@ -697,12 +785,18 @@ GQL;
                 'budget_used_percent' => $budgetPercent,
                 'quota_status' => $quotaStatus,
                 'days_until_budget_cap' => $daysUntilCap,
+                'total_ships' => $shippingStats['total_ships'],
+                'ships_has_more' => $shippingStats['has_more'],
+                'ships_today' => $shippingStats['today_ships'],
+                'ships_7d' => $shippingStats['last_7d_ships'],
+                'ships_30d' => $shippingStats['last_30d_ships'],
             ],
             'usage' => $usage,
             'services' => $services,
             'volumes' => $volumes,
             'service_usage' => $serviceUsage,
             'recent_deployments' => $deployments,
+            'shipping_stats' => $shippingStats,
             'circuit_breaker' => $this->circuitBreaker->getStatus('railway'),
             'checked_at' => now()->toIso8601String(),
         ];
@@ -1096,6 +1190,241 @@ GQL;
         ];
     }
 
+    /**
+     * @param  array<int, array<string, mixed>>  $deployments
+     * @param  array<int, array<string, mixed>>  $services
+     * @return array<string, mixed>
+     */
+    protected function buildShippingStats(array $deployments, array $services, bool $hasMore): array
+    {
+        $now = now();
+        $todayStart = $now->copy()->startOfDay();
+        $sevenDaysAgo = $now->copy()->subDays(7);
+        $thirtyDaysAgo = $now->copy()->subDays(30);
+        $monthStart = $now->copy()->startOfMonth();
+
+        // Build 14 consecutive daily buckets ending today
+        $trendBuckets = [];
+        for ($i = 13; $i >= 0; $i--) {
+            $day = $now->copy()->subDays($i)->startOfDay();
+            $key = $day->format('Y-m-d');
+            $trendBuckets[$key] = [
+                'date' => $key,
+                'label' => $day->format('M j'),
+                'total' => 0,
+                'failed' => 0,
+            ];
+        }
+
+        // Seed per-service buckets from active environment services so 0-ship services still appear
+        $byService = [];
+        $serviceIndexByName = [];
+        foreach ($services as $svc) {
+            $sid = trim((string) ($svc['id'] ?? ''));
+            $sname = trim((string) ($svc['name'] ?? 'Service'));
+            $bucketKey = $sid !== '' ? $sid : 'name:'.strtolower($sname);
+            $byService[$bucketKey] = [
+                'service_id' => $sid !== '' ? $sid : null,
+                'service_name' => $sname,
+                'total_ships' => 0,
+                'completed_ships' => 0,
+                'failed_ships' => 0,
+                'last_7d_ships' => 0,
+                'last_30d_ships' => 0,
+                'share_percent' => 0.0,
+                'last_shipped_at' => null,
+            ];
+            if ($sname !== '') {
+                $serviceIndexByName[strtolower($sname)] = $bucketKey;
+            }
+        }
+
+        $totalShips = count($deployments);
+        $todayShips = 0;
+        $last7dShips = 0;
+        $last30dShips = 0;
+        $thisMonthShips = 0;
+        $liveShips = 0;
+        $supersededShips = 0;
+        $failedShips = 0;
+        $inProgressShips = 0;
+        $lastShippedAt = null;
+        $lastShippedService = null;
+        $firstShippedAt = null;
+
+        foreach ($deployments as $idx => $dep) {
+            $status = strtoupper((string) ($dep['status'] ?? 'UNKNOWN'));
+            $createdAt = $dep['created_at'] ?? null;
+            $svcName = trim((string) ($dep['service_name'] ?? 'Service'));
+            $svcId = trim((string) ($dep['service_id'] ?? ''));
+
+            if ($idx === 0) {
+                $lastShippedAt = is_string($createdAt) && $createdAt !== '' ? $createdAt : null;
+                $lastShippedService = $svcName !== '' ? $svcName : null;
+            }
+            if ($idx === $totalShips - 1) {
+                $firstShippedAt = is_string($createdAt) && $createdAt !== '' ? $createdAt : null;
+            }
+
+            $isLive = $status === 'SUCCESS';
+            $isSuperseded = in_array($status, ['REMOVED', 'SLEEPING'], true);
+            $isFailed = in_array($status, ['FAILED', 'CRASHED'], true);
+            $isInProgress = in_array($status, ['BUILDING', 'DEPLOYING', 'INITIALIZING', 'WAITING', 'QUEUED'], true);
+
+            if ($isLive) {
+                $liveShips++;
+            } elseif ($isSuperseded) {
+                $supersededShips++;
+            } elseif ($isFailed) {
+                $failedShips++;
+            } elseif ($isInProgress) {
+                $inProgressShips++;
+            }
+
+            $isToday = false;
+            $is7d = false;
+            $is30d = false;
+            if (is_string($createdAt) && $createdAt !== '') {
+                try {
+                    $dt = Carbon::parse($createdAt)->setTimezone($now->timezone);
+                    if ($dt->greaterThanOrEqualTo($todayStart)) {
+                        $todayShips++;
+                        $isToday = true;
+                    }
+                    if ($dt->greaterThanOrEqualTo($sevenDaysAgo)) {
+                        $last7dShips++;
+                        $is7d = true;
+                    }
+                    if ($dt->greaterThanOrEqualTo($thirtyDaysAgo)) {
+                        $last30dShips++;
+                        $is30d = true;
+                    }
+                    if ($dt->greaterThanOrEqualTo($monthStart)) {
+                        $thisMonthShips++;
+                    }
+                    $dayKey = $dt->format('Y-m-d');
+                    if (isset($trendBuckets[$dayKey])) {
+                        $trendBuckets[$dayKey]['total']++;
+                        if ($isFailed) {
+                            $trendBuckets[$dayKey]['failed']++;
+                        }
+                    }
+                } catch (Throwable) {
+                    // Ignore unparseable timestamp
+                }
+            }
+            unset($isToday);
+
+            // Resolve service bucket (prefer service_id, fall back to service_name match)
+            $nameKey = strtolower($svcName);
+            $bucketKey = null;
+            if ($svcId !== '' && isset($byService[$svcId])) {
+                $bucketKey = $svcId;
+            } elseif ($nameKey !== '' && isset($serviceIndexByName[$nameKey])) {
+                $bucketKey = $serviceIndexByName[$nameKey];
+            } else {
+                $bucketKey = $svcId !== '' ? $svcId : 'name:'.($nameKey !== '' ? $nameKey : 'service');
+                if (! isset($byService[$bucketKey])) {
+                    $byService[$bucketKey] = [
+                        'service_id' => $svcId !== '' ? $svcId : null,
+                        'service_name' => $svcName !== '' ? $svcName : 'Service',
+                        'total_ships' => 0,
+                        'completed_ships' => 0,
+                        'failed_ships' => 0,
+                        'last_7d_ships' => 0,
+                        'last_30d_ships' => 0,
+                        'share_percent' => 0.0,
+                        'last_shipped_at' => null,
+                    ];
+                }
+                if ($nameKey !== '' && ! isset($serviceIndexByName[$nameKey])) {
+                    $serviceIndexByName[$nameKey] = $bucketKey;
+                }
+            }
+
+            $byService[$bucketKey]['total_ships']++;
+            if ($isLive || $isSuperseded) {
+                $byService[$bucketKey]['completed_ships']++;
+            }
+            if ($isFailed) {
+                $byService[$bucketKey]['failed_ships']++;
+            }
+            if ($is7d) {
+                $byService[$bucketKey]['last_7d_ships']++;
+            }
+            if ($is30d) {
+                $byService[$bucketKey]['last_30d_ships']++;
+            }
+            if ($byService[$bucketKey]['last_shipped_at'] === null && is_string($createdAt) && $createdAt !== '') {
+                $byService[$bucketKey]['last_shipped_at'] = $createdAt;
+            }
+        }
+
+        $completedShips = $liveShips + $supersededShips;
+        $terminalCount = $completedShips + $failedShips;
+        $successRate = $terminalCount > 0 ? round(($completedShips / $terminalCount) * 100, 1) : null;
+
+        $serviceList = array_values($byService);
+        foreach ($serviceList as &$svcRow) {
+            $svcRow['share_percent'] = $totalShips > 0
+                ? round(($svcRow['total_ships'] / $totalShips) * 100, 1)
+                : 0.0;
+        }
+        unset($svcRow);
+
+        usort($serviceList, static function (array $a, array $b): int {
+            $cmp = $b['total_ships'] <=> $a['total_ships'];
+
+            return $cmp !== 0 ? $cmp : strcmp((string) $a['service_name'], (string) $b['service_name']);
+        });
+
+        return [
+            'total_ships' => $totalShips,
+            'has_more' => $hasMore,
+            'history_limit' => self::DEPLOYMENT_PAGE_SIZE * self::MAX_DEPLOYMENT_HISTORY_PAGES,
+            'today_ships' => $todayShips,
+            'last_7d_ships' => $last7dShips,
+            'last_30d_ships' => $last30dShips,
+            'this_month_ships' => $thisMonthShips,
+            'live_ships' => $liveShips,
+            'superseded_ships' => $supersededShips,
+            'completed_ships' => $completedShips,
+            'failed_ships' => $failedShips,
+            'in_progress_ships' => $inProgressShips,
+            'success_rate_percent' => $successRate,
+            'last_shipped_at' => $lastShippedAt,
+            'last_shipped_service' => $lastShippedService,
+            'first_shipped_at' => $firstShippedAt,
+            'by_service' => $serviceList,
+            'daily_trend' => array_values($trendBuckets),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected function emptyShippingStats(): array
+    {
+        return [
+            'total_ships' => 0,
+            'has_more' => false,
+            'history_limit' => self::DEPLOYMENT_PAGE_SIZE * self::MAX_DEPLOYMENT_HISTORY_PAGES,
+            'today_ships' => 0,
+            'last_7d_ships' => 0,
+            'last_30d_ships' => 0,
+            'this_month_ships' => 0,
+            'live_ships' => 0,
+            'superseded_ships' => 0,
+            'completed_ships' => 0,
+            'failed_ships' => 0,
+            'in_progress_ships' => 0,
+            'success_rate_percent' => null,
+            'last_shipped_at' => null,
+            'last_shipped_service' => null,
+            'first_shipped_at' => null,
+            'by_service' => [],
+            'daily_trend' => [],
+        ];
+    }
+
     /** @return array<string, mixed> */
     protected function emptySummary(float $budgetUsd): array
     {
@@ -1110,6 +1439,11 @@ GQL;
             'budget_used_percent' => 0.0,
             'quota_status' => 'healthy',
             'days_until_budget_cap' => null,
+            'total_ships' => 0,
+            'ships_has_more' => false,
+            'ships_today' => 0,
+            'ships_7d' => 0,
+            'ships_30d' => 0,
         ];
     }
 

@@ -1,4 +1,4 @@
-﻿# CandyCutz — Live Project Context & Operational Snapshot
+# CandyCutz — Live Project Context & Operational Snapshot
 
 > **Purpose:** Fast, accurate orientation document for engineers working in this repository. Keep business rules and counts strictly synchronized with verified outputs.
 
